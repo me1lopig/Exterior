@@ -32,3 +32,28 @@ def test_leyenda_dxf_una_entrada_por_unidad_y_colores():
     muestras = list(doc.modelspace().query('HATCH[layer=="LEYENDA"]'))
     assert len(muestras) == 1
     assert muestras[0].dxf.true_color == 0xaa7744
+
+
+def test_trama_y_orden_dibujo_con_terreno_sta():
+    proyecto = Proyecto()
+    terreno = pd.DataFrame([{'s_m':0.,'cota_boca_m':10.},
+                            {'s_m':20.,'cota_boca_m':10.}])
+    zona = {'zona_id':'Z1','unidad_id':'UG-1','color':'#aa7744',
+            'trama':'horizontal','coordenadas':[[0,10],[20,10],[20,5],[0,5]],'huecos':[]}
+    from perfil_geologico.modelos.dominio import Contacto, VerticeContacto
+    contacto = Contacto('C1','Contacto','UG-1','UG-2',
+                        vertices=[VerticeContacto(0,5),VerticeContacto(20,5)])
+    contenido = contactos_a_dxf([contacto], [zona], proyecto=proyecto,
+                                terreno_puntos=terreno, rango_pk=(0.,20.))
+    doc = ezdxf.read(StringIO(contenido.decode('utf-8')))
+    model = doc.modelspace()
+    assert doc.units == 6
+    contacto_dxf = list(model.query('LWPOLYLINE[layer=="CONT_C1"]'))[0]
+    assert contacto_dxf.dxf.linetype == 'DASHED'
+    rellenos = list(model.query('HATCH[layer=="TRAMAS"]'))
+    tramado = next(h for h in rellenos if not h.dxf.solid_fill)
+    assert tramado.pattern.lines[0].angle % 180 == 0
+    orden = dict(model.get_redraw_order())
+    assert int(orden[tramado.dxf.handle],16) < int(orden[contacto_dxf.dxf.handle],16)
+    assert len(model.query('HATCH[layer=="LEYENDA"]')) == 2
+    assert len(model.query('LWPOLYLINE[layer=="TERRENO"]')) == 1
