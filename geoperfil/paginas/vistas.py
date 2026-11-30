@@ -35,21 +35,15 @@ from perfil_geologico.componentes.minicad import minicad_geologico, modelo_minic
 from perfil_geologico.modelos.dominio import Contacto, Proyecto, VerticeContacto
 from perfil_geologico.servicios.datos_demo import crear_datos_vacios
 from perfil_geologico.servicios.exportacion import (
-    contactos_a_csv,
     contactos_a_dxf,
     figura_html_autocontenida,
-    figura_perfil_pdf, figura_perfil_imagen,
-    vertices_zonas_a_csv,
-    zonas_a_csv,
-)
-from perfil_geologico.servicios.importar_excel import (
-    datos_a_excel,
+    figura_perfil_imagen,
 )
 from perfil_geologico.servicios.persistencia import (
     huella_proyecto, proyecto_a_json, proyecto_desde_json,
 )
 from perfil_geologico.servicios.paquete_salida import (
-    crear_manifest, crear_paquete_entrega, manifest_a_json, verificar_paquete,
+    crear_manifest,
 )
 from perfil_geologico.utiles.validacion import validar_datos
 from perfil_geologico.visualizacion.perfil_plotly import crear_figura_perfil
@@ -910,98 +904,37 @@ def vista_exportacion() -> None:
         zonas=st.session_state.zonas, escala_dpsh=escala, rango_pk=rango,
         paso_guitarra=proyecto.guitarra_paso_m, **extras,
     )
-    excel = datos_a_excel(datos, proyecto=proyecto, manifest=manifest_base)
     html = figura_html_autocontenida(figura, proyecto_json, manifest_base)
-    csv_contactos = contactos_a_csv(st.session_state.contactos, huella)
-    csv_zonas = zonas_a_csv(st.session_state.zonas, huella)
-    csv_vertices_zonas = vertices_zonas_a_csv(st.session_state.zonas, huella)
     dxf = contactos_a_dxf(
             st.session_state.contactos, st.session_state.zonas, proyecto=proyecto,
             sondeos=sondeos, dpsh=dpsh, lecturas_dpsh=datos["Lecturas_DPSH"],
             intervalos=datos["Intervalos"], unidades=datos["Unidades"],
             rango_pk=rango, escala_dpsh=escala, huella_proyecto=huella, **extras,
         )
-    pdf = png = svg = None
+    png = None
     try:
-        pdf = figura_perfil_pdf(
-            proyecto, sondeos, datos["Intervalos"], datos["Unidades"],
-            st.session_state.contactos, dpsh, datos["Lecturas_DPSH"], escala,
-            zonas=st.session_state.zonas, rango_pk=rango,
-            huella_proyecto=huella, **extras,
-        )
         png = figura_perfil_imagen(
             proyecto, sondeos, datos["Intervalos"], datos["Unidades"],
             st.session_state.contactos, dpsh, datos["Lecturas_DPSH"], escala,
             zonas=st.session_state.zonas, rango_pk=rango, formato="png",
             huella_proyecto=huella, **extras,
         )
-        svg = figura_perfil_imagen(
-            proyecto, sondeos, datos["Intervalos"], datos["Unidades"],
-            st.session_state.contactos, dpsh, datos["Lecturas_DPSH"], escala,
-            zonas=st.session_state.zonas, rango_pk=rango, formato="svg",
-            huella_proyecto=huella, **extras,
-        )
     except ImportError:
-        st.warning("Se necesita Matplotlib para generar PDF, PNG y SVG.")
-    archivos = {
-        "perfil_geologico.json": proyecto_json,
-        "datos_e_interpretacion.xlsx": excel,
-        "perfil_interactivo.html": html,
-        "contactos.csv": csv_contactos,
-        "zonas.csv": csv_zonas,
-        "vertices_zonas.csv": csv_vertices_zonas,
-        "perfil_geologico.dxf": dxf,
-    }
-    if pdf is not None:
-        archivos["perfil_geologico.pdf"] = pdf
-    if png is not None:
-        archivos["perfil_geologico.png"] = png
-    if svg is not None:
-        archivos["perfil_geologico.svg"] = svg
-    paquete, manifest_final = crear_paquete_entrega(proyecto, datos, archivos)
-    incidencias_paquete = verificar_paquete(paquete)
-    if incidencias_paquete:
-        st.error("El paquete no ha superado la verificacion interna: " + "; ".join(incidencias_paquete))
-    else:
-        st.success(f"Paquete verificado · SHA-256 del estado {huella[:16]}…")
+        st.warning("Se necesita Matplotlib para generar PNG.")
 
-    col1, col2, col3 = st.columns(3)
-    col1.download_button("Paquete maestro verificado", paquete, "paquete_perfil_geologico.zip",
-                         "application/zip", use_container_width=True,
-                         disabled=bool(incidencias_paquete))
-    col2.download_button("Proyecto JSON", proyecto_json, "perfil_geologico.json",
+    col1, col2 = st.columns(2)
+    col1.download_button("Proyecto JSON", proyecto_json, "perfil_geologico.json",
                          "application/json", use_container_width=True)
-    col3.download_button("Datos e interpretacion XLSX", excel, "datos_e_interpretacion.xlsx",
-                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                         use_container_width=True)
-    col4, col5, col6 = st.columns(3)
-    col4.download_button("Perfil HTML autonomo", html, "perfil_interactivo.html",
+    col2.download_button("Perfil HTML autonomo", html, "perfil_interactivo.html",
                          "text/html", use_container_width=True)
-    col5.download_button("Contactos CSV", csv_contactos, "contactos.csv", "text/csv",
-                         use_container_width=True)
-    col6.download_button("Zonas CSV", csv_zonas, "zonas.csv", "text/csv",
-                         use_container_width=True)
-    col7, col8, col9 = st.columns(3)
-    col7.download_button("Perfil DXF trazable", dxf, "perfil_geologico.dxf",
+    col3, col4 = st.columns(2)
+    col3.download_button("Perfil DXF trazable", dxf, "perfil_geologico.dxf",
                          "application/dxf", use_container_width=True)
-    col8.download_button("Manifest", manifest_a_json(manifest_final), "manifest.json",
-                         "application/json", use_container_width=True)
-    if pdf is not None:
-        col9.download_button("Plano PDF", pdf, "perfil_geologico.pdf", "application/pdf",
+    if png is not None:
+        col4.download_button("Imagen PNG", png, "perfil_geologico.png", "image/png",
                              use_container_width=True)
     else:
-        col9.warning("PDF no disponible")
-    if png is not None and svg is not None:
-        a, b, c = st.columns(3)
-        a.download_button("Vertices de zonas CSV", csv_vertices_zonas, "vertices_zonas.csv",
-                          "text/csv", use_container_width=True)
-        b.download_button("Imagen PNG", png, "perfil_geologico.png", "image/png",
-                          use_container_width=True)
-        c.download_button("Imagen SVG", svg, "perfil_geologico.svg", "image/svg+xml",
-                          use_container_width=True)
-    else:
-        st.download_button("Vertices de zonas CSV", csv_vertices_zonas, "vertices_zonas.csv",
-                           "text/csv", use_container_width=True)
+        col4.warning("PNG no disponible")
     st.caption("DXF en coordenadas locales del perfil: X = PK (m); Y = cota (m). "
                "La guitarra DXF se coloca bajo el perfil, fuera del dominio de cotas geologicas.")
 
