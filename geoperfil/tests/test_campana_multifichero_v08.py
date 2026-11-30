@@ -97,11 +97,35 @@ def test_cota_cero_aceptada():
     assert (d['Estaciones']['cota_m']==0).all()
 
 
-def test_reconocimiento_no_listado_invalida():
+def test_reconocimiento_no_listado_advierte_y_conserva():
+    import json
     libros=_libros()
     libros['foo.xlsx']=_xlsx([['ESTACIONES','Distancia','Cota'],['STA',0,0],['S-99',5,0],['P-01',8,0]])
-    with pytest.raises(ValueError,match='no figura en PERFIL1'):
-        importar_campana(libros)
+    datos, avisos=importar_campana(libros)
+    assert datos['Sondeos'].empty and datos['Intervalos'].empty
+    assert datos['SPT'].empty and datos['Laboratorio'].empty
+    assert len(datos['Ensayos_DPSH'])==1
+    pendientes=datos['Reconocimientos_sin_ubicacion']
+    assert len(pendientes)==5
+    assert set(pendientes['reconocimiento'])=={'S-01'}
+    assert set(pendientes['archivo'])=={'bar.xlsx','bee.xlsx','lab.xlsx'}
+    assert all(json.loads(v)['Descripción Muestra']=='S-01' for v in pendientes['datos_originales'])
+    assert any('bar.xlsx' in a and 'fila 2' in a and 'no figura en PERFIL1' in a for a in avisos)
+    _, restaurado=proyecto_desde_json(proyecto_a_json(Proyecto(),datos))
+    assert restaurado['Reconocimientos_sin_ubicacion'].to_dict('records')==pendientes.to_dict('records')
+
+
+def test_penetracion_no_listada_advierte_y_conserva():
+    libros=_libros()
+    libros['foo.xlsx']=_xlsx([['ESTACIONES','Distancia','Cota'],['STA',0,0],['S-01',5,120.75],['STA',8,118.2]])
+    datos, avisos=importar_campana(libros)
+    assert len(datos['Sondeos'])==1 and datos['Ensayos_DPSH'].empty
+    assert datos['Lecturas_DPSH'].empty
+    pendientes=datos['Reconocimientos_sin_ubicacion']
+    assert len(pendientes)==2
+    assert set(pendientes['tipo_archivo'])=={'DPRG'}
+    assert set(pendientes['reconocimiento'])=={'P-01'}
+    assert any('baz.xlsx' in a and 'no figura en PERFIL1' in a for a in avisos)
 
 
 def test_spt_discrepante_conserva_ispt_y_advierte():
