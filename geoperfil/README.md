@@ -2,6 +2,12 @@
 
 Aplicacion Python/Streamlit para dibujar perfiles geologicos manualmente a partir de sondeos y ensayos de campo. La geologia se interpreta mediante contactos y lentejones en el MiniCAD; los ensayos no generan correlaciones geologicas automaticas.
 
+### Laboratorio y DXF
+
+Al activar la capa Laboratorio, seleccione los campos que desea mostrar. La seleccion se guarda en el proyecto y se aplica al perfil y a sus exportaciones. Los resultados se representan a la profundidad de la muestra, sin atribuirlos automaticamente a toda la unidad; solo aparecen cuando existe el valor y el sondeo tiene ubicacion. La fuente y fila se conservan en los datos originales y en los atributos DXF.
+
+El DXF incluye una leyenda editable en la capa LEYENDA con codigo, nombre y muestra de color de cada unidad clasificada, y conserva las coordenadas X=PK e Y=cota en metros. Se trata de coordenadas de perfil, no UTM. Verifique siempre las capas, colores, tramas y la escala de impresion en su programa CAD; la presentacion puede variar entre visores.
+
 ## Correccion de archivos y puntos STA
 
 En Datos, el apartado **Visualizar y corregir archivos** permite editar las celdas de la primera hoja, incluida la cabecera, antes de validar. La primera fila mostrada corresponde a la fila 1 de Excel. Las modificaciones se guardan en una copia descargable; no cambian los archivos originales. Despues de cada modificacion es necesario validar de nuevo y confirmar expresamente la sustitucion de la campana y el descarte de la interpretacion previa. La tabla `Correcciones` guarda archivo, hoja, celda, valores anterior y corregido y SHA-256 del original; se conserva en el proyecto JSON. Conserve tambien los archivos originales.
@@ -130,4 +136,5 @@ La versión **v0.8.5 ha superado 97 pruebas automatizadas** (incluidas las 88 an
 - Los formatos editables JSON y XLSX incluyen los campos de estado y texto original para su posterior auditoría; el DXF lleva esos atributos en XDATA cuando la capa SPT está activada.
 
 **Comprobación de esta entrega v0.9.1:** 119 pruebas automatizadas superadas en el entorno de ejecución. Los cinco libros facilitados se importaron sin error (3 sondeos, 12 intervalos, 8 SPT, 3 rechazos); se comprobó la ida y vuelta JSON, la tabla SPT del XLSX y la reapertura de DXF con ezdxf y atributos XDATA. No se ha ejecutado la interfaz completa de Streamlit en este entorno.
+
 

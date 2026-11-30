@@ -262,14 +262,14 @@ def crear_figura_perfil(
     if laboratorio is not None and len(laboratorio) and capas.get('laboratorio',False):
         labs=laboratorio.loc[laboratorio['tipo'].ne('SPT')].copy()
         ubi={str(r.sondeo_id):(float(r.s_m),float(r.cota_boca_m)) for r in sondeos.itertuples(index=False)}
+        from perfil_geologico.calculos.laboratorio import texto_laboratorio
         for r in labs.itertuples(index=False):
             if r.reconocimiento not in ubi: continue
             pk,cota=ubi[r.reconocimiento]
-            campos=[str(r.unidad_geotecnica)]
-            if str(r.uscs).strip(): campos.append('USCS '+str(r.uscs))
-            if pd.notna(r.ip_pct): campos.append(f'IP={float(r.ip_pct):g}%')
-            if pd.notna(r.rcs_kpa): campos.append(f'RCS={float(r.rcs_kpa):g} kPa')
-            figura.add_annotation(x=pk,y=cota-float(r.profundidad_m),text=' | '.join(campos),
+            contenido=texto_laboratorio(r, proyecto.campos_laboratorio)
+            if not contenido: continue
+            origen=f"{getattr(r, 'archivo', '')}, fila {getattr(r, 'fila', '')}; {getattr(r, 'tipo', '')}"
+            figura.add_annotation(x=pk,y=cota-float(r.profundidad_m),text=contenido, hovertext=origen,
                showarrow=False,xanchor='left',xshift=15,yshift=-max(12,proyecto.texto_ensayos_pt+3),
                font={'size':proyecto.texto_ensayos_pt,'color':'#6A5B4B'})
 
@@ -341,3 +341,4 @@ def crear_figura_perfil(
         modebar={"bgcolor": "rgba(255,255,255,0.85)"},
     )
     return figura
+

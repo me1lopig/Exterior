@@ -142,10 +142,13 @@ def contactos_a_dxf(
     model = doc.modelspace()
     capas = ('TERRENO','SONDEOS','CONTACTOS','LENTEJONES','UNIDADES',
              'TRAMAS','DPSH','GUITARRA','TEXTOS','SPT','MUESTRAS','LABORATORIO',
-             'METADATOS')
+             'METADATOS','LEYENDA')
     for capa in capas:
         if not doc.layers.has_entry(capa):
             doc.layers.new(name=capa)
+    for capa, color in {'TERRENO': 7, 'DPSH': 1, 'SPT': 5, 'MUESTRAS': 30,
+                        'LABORATORIO': 30}.items():
+        doc.layers.get(capa).color = color
     if not doc.appids.has_entry('GEOPERFIL'):
         doc.appids.add('GEOPERFIL')
     def nombre_capa(prefijo, identificador):
@@ -178,8 +181,13 @@ def contactos_a_dxf(
         asegurar_capa(capa)
         return model.add_lwpolyline([(float(x),float(y)) for x,y in puntos], close=cerrado,
                                     dxfattribs={'layer':capa})
-    def texto(valor, x, y, tam=1.3, capa='TEXTOS'):
+    extension = (float(rango_pk[1] - rango_pk[0]) if rango_pk else
+                 float(sondeos['s_m'].max() - sondeos['s_m'].min()) if sondeos is not None and not sondeos.empty else 100.0)
+    tam_general = max(.15, min(1.0, extension * float(proyecto.texto_general_pt) / 1500))
+    def texto(valor, x, y, tam=None, capa='TEXTOS'):
         asegurar_capa(capa)
+        if tam is None:
+            tam = tam_general
         return model.add_text(str(valor),dxfattribs={'layer':capa,'height':tam,'insert':(float(x),float(y))})
     for contacto in contactos if proyecto.capas.get('contactos', True) else []:
         if not contacto.visible:
@@ -190,6 +198,13 @@ def contactos_a_dxf(
         cerrado = len(vertices)>=3 and abs(vertices[0][0]-vertices[-1][0])<1e-7 and abs(vertices[0][1]-vertices[-1][1])<1e-7
         capa_contacto=nombre_capa('LENTE' if cerrado else 'CONT',contacto.contacto_id)
         entidad=linea(vertices,capa_contacto,cerrado=cerrado)
+        try:
+            from ezdxf.colors import rgb2int
+            color_contacto=str(contacto.color).lstrip('#')
+            if len(color_contacto)==6:
+                entidad.dxf.true_color=rgb2int(tuple(int(color_contacto[i:i+2],16) for i in (0,2,4)))
+        except ValueError:
+            pass
         xdata(entidad,'contacto',{
             'contacto_id':contacto.contacto_id,'nombre':contacto.nombre,
             'unidad_superior':contacto.unidad_superior,'unidad_inferior':contacto.unidad_inferior,
@@ -224,15 +239,21 @@ def contactos_a_dxf(
             })
         if not zona.get('unidad_id'):
             continue   # No se rellena una zona no clasificada.
-        hatch=model.add_hatch(color=8,dxfattribs={'layer':'TRAMAS'})
         color_hex=str(zona.get('color','#B7BEC8')).lstrip('#')
-        if len(color_hex)==6:
-            try:
-                from ezdxf.colors import rgb2int
-                hatch.dxf.true_color=rgb2int(tuple(int(color_hex[i:i+2],16) for i in (0,2,4)))
-            except ValueError:
-                pass
         patron=str(zona.get('trama','sin_trama'))
+        if patron in patrones:
+            fondo=model.add_hatch(color=8,dxfattribs={'layer':'TRAMAS'})
+            fondo.set_solid_fill(color=8)
+            if len(color_hex)==6:
+                try:
+                    from ezdxf.colors import rgb2int
+                    fondo.dxf.true_color=rgb2int(tuple(int(color_hex[i:i+2],16) for i in (0,2,4)))
+                except ValueError:
+                    pass
+            fondo.paths.add_polyline_path([(float(x),float(y)) for x,y in exterior], is_closed=True, flags=1)
+            for hueco in huecos:
+                fondo.paths.add_polyline_path([(float(x),float(y)) for x,y in hueco], is_closed=True, flags=0)
+        hatch=model.add_hatch(color=8,dxfattribs={'layer':'TRAMAS'})
         if patron in patrones:
             angulo={'vertical':90,'horizontal':0,'diagonal_45':45,'diagonal_135':135}.get(patron,0)
             try:
@@ -241,6 +262,12 @@ def contactos_a_dxf(
                 hatch.set_pattern_fill('ANSI31',scale=1.5)
         else:
             hatch.set_solid_fill(color=8)
+        if patron not in patrones and len(color_hex)==6:
+            try:
+                from ezdxf.colors import rgb2int
+                hatch.dxf.true_color=rgb2int(tuple(int(color_hex[i:i+2],16) for i in (0,2,4)))
+            except ValueError:
+                pass
         hatch.paths.add_polyline_path([(float(x),float(y)) for x,y in exterior], is_closed=True, flags=1)
         for hueco in huecos:
             hatch.paths.add_polyline_path([(float(x),float(y)) for x,y in hueco], is_closed=True, flags=0)
@@ -261,7 +288,7 @@ def contactos_a_dxf(
         nombres_unidad = dict(zip(
             unidades['unidad_id'].astype(str), unidades['nombre'].astype(str)
         )) if unidades is not None and not unidades.empty else {}
-        ancho_lito=max(float(terreno['s_m'].max()-terreno['s_m'].min())*.003,.20)
+        ancho_lito=max(float(terreno['s_m'].max()-terreno['s_m'].min())*.007,.55)
         for fila in sondeos.itertuples(index=False) if proyecto.capas.get('sondeos',True) else []:
             eje_sondeo=linea([(fila.s_m,fila.cota_boca_m),(fila.s_m,fila.cota_boca_m-fila.profundidad_m)],'SONDEOS')
             xdata(eje_sondeo,'sondeo',{
@@ -272,7 +299,7 @@ def contactos_a_dxf(
             boca=model.add_circle((float(fila.s_m),float(fila.cota_boca_m)),
                                   radius=0.10,dxfattribs={'layer':'SONDEOS'})
             xdata(boca,'boca_sondeo',{'sondeo_id':fila.sondeo_id})
-            texto(fila.sondeo_id, fila.s_m, fila.cota_boca_m+1.0)
+            texto(fila.sondeo_id, fila.s_m, fila.cota_boca_m+0.65)
             if intervalos is not None and not intervalos.empty:
                 tramos=intervalos[intervalos['sondeo_id']==fila.sondeo_id].sort_values('desde_m')
                 for tramo in tramos.itertuples(index=False):
@@ -286,6 +313,15 @@ def contactos_a_dxf(
                     ]
                     entidad=linea(rectangulo,capa_lito,cerrado=True)
                     color_hex=colores_unidad.get(unidad_id,'').lstrip('#')
+                    if len(color_hex)==6:
+                        try:
+                            from ezdxf.colors import rgb2int
+                            relleno=model.add_hatch(dxfattribs={'layer':capa_lito})
+                            relleno.set_solid_fill(color=8)
+                            relleno.dxf.true_color=rgb2int(tuple(int(color_hex[i:i+2],16) for i in (0,2,4)))
+                            relleno.paths.add_polyline_path(rectangulo, is_closed=True, flags=1)
+                        except ValueError:
+                            pass
                     if entidad is not None and len(color_hex)==6:
                         try:
                             from ezdxf.colors import rgb2int
@@ -299,7 +335,6 @@ def contactos_a_dxf(
                         'archivo':getattr(tramo,'archivo',''),'fila':getattr(tramo,'fila',''),
                         'sha256_estado_canonico':huella_proyecto,
                     })
-                    texto(unidad_id,fila.s_m,muro+(techo-muro)/2,max(.35,ancho_lito*.55),capa_lito)
         if dpsh is not None and not dpsh.empty and proyecto.capas.get('penetracion',True):
             escala_efectiva, sentidos = distribucion_curvas(dpsh,lecturas_dpsh,escala_dpsh,sondeos,rango_pk or
                     (float(terreno['s_m'].min()),float(terreno['s_m'].max())))
@@ -361,7 +396,7 @@ def contactos_a_dxf(
     # Las anotaciones de ensayo son texto CAD real, en capas independientes.
     if sondeos is not None and not sondeos.empty:
         ubicaciones={str(x.sondeo_id):(float(x.s_m),float(x.cota_boca_m)) for x in sondeos.itertuples(index=False)}
-        alto=max(0.55,min(2.5,float(proyecto.texto_ensayos_pt)*0.11))
+        alto=max(.15,min(1.0,extension*float(proyecto.texto_ensayos_pt)/1500))
         if spt is not None and len(spt) and proyecto.capas.get('spt',True):
             for r in spt.itertuples(index=False):
                 if r.sondeo_id in ubicaciones:
@@ -378,10 +413,9 @@ def contactos_a_dxf(
             for r in laboratorio.itertuples(index=False):
                 if r.tipo=='SPT' or r.reconocimiento not in ubicaciones: continue
                 x,z=ubicaciones[r.reconocimiento]
-                contenido=str(r.unidad_geotecnica)
-                if r.uscs: contenido+=' | USCS '+str(r.uscs)
-                if pd.notna(r.ip_pct): contenido+=f' | IP={float(r.ip_pct):g}%'
-                if pd.notna(r.rcs_kpa): contenido+=f' | RCS={float(r.rcs_kpa):g} kPa'
+                from perfil_geologico.calculos.laboratorio import texto_laboratorio
+                contenido=texto_laboratorio(r, proyecto.campos_laboratorio)
+                if not contenido: continue
                 entidad=texto(contenido,x+0.7,z-float(r.profundidad_m)-alto,alto,'LABORATORIO')
                 xdata(entidad,'laboratorio',{**r._asdict(),'sha256_estado_canonico':huella_proyecto})
         punto_meta=model.add_point((float(terreno['s_m'].min()),float(terreno['cota_boca_m'].min())),
@@ -393,6 +427,44 @@ def contactos_a_dxf(
             'exageracion_vertical':proyecto.exageracion_vertical,
             'sha256_estado_canonico':huella_proyecto,
         })
+        if proyecto.capas.get('rellenos', True) and zonas:
+            nombres = dict(zip(unidades['unidad_id'].astype(str), unidades['nombre'].astype(str))) if unidades is not None and not unidades.empty else {}
+            mostradas = set()
+            x_leyenda = float(terreno['s_m'].max()) + max(extension * .04, 1.0)
+            y_leyenda = float(terreno['cota_boca_m'].max())
+            alto_muestra = max(tam_general * 1.5, .3)
+            ancho_muestra = alto_muestra * 2
+            texto('UNIDADES', x_leyenda, y_leyenda + alto_muestra, tam_general, 'LEYENDA')
+            for zona in zonas:
+                unidad = str(zona.get('unidad_id') or '')
+                if not unidad or unidad in mostradas:
+                    continue
+                mostradas.add(unidad)
+                y = y_leyenda - (len(mostradas) - 1) * alto_muestra * 2
+                rect = [(x_leyenda,y), (x_leyenda+ancho_muestra,y),
+                        (x_leyenda+ancho_muestra,y-alto_muestra), (x_leyenda,y-alto_muestra)]
+                linea(rect, 'LEYENDA', cerrado=True)
+                try:
+                    from ezdxf.colors import rgb2int
+                    color_hex = str(zona.get('color', '#B7BEC8')).lstrip('#')
+                    relleno = model.add_hatch(dxfattribs={'layer':'LEYENDA'})
+                    relleno.set_solid_fill(color=8)
+                    relleno.dxf.true_color = rgb2int(tuple(int(color_hex[i:i+2],16) for i in (0,2,4)))
+                    relleno.paths.add_polyline_path(rect, is_closed=True, flags=1)
+                    xdata(relleno, 'leyenda_unidad', {'unidad_id':unidad, 'color':zona.get('color',''), 'trama':zona.get('trama','')})
+                    patron = str(zona.get('trama', 'sin_trama'))
+                    if patron in patrones:
+                        tramado = model.add_hatch(color=7, dxfattribs={'layer':'LEYENDA'})
+                        angulo = {'vertical':90,'horizontal':0,'diagonal_45':45,'diagonal_135':135}.get(patron,0)
+                        try:
+                            tramado.set_pattern_fill(patrones[patron], scale=1.5, angle=angulo)
+                        except ValueError:
+                            tramado.set_pattern_fill('ANSI31', scale=1.5)
+                        tramado.paths.add_polyline_path(rect, is_closed=True, flags=1)
+                except (ValueError, IndexError):
+                    pass
+                texto(f"{unidad} - {nombres.get(unidad, unidad)}", x_leyenda+ancho_muestra+tam_general,
+                      y-alto_muestra*.75, tam_general, 'LEYENDA')
     out=StringIO()
     doc.write(out)
     return out.getvalue().encode('utf-8')
@@ -550,10 +622,9 @@ def _figura_perfil_documento(
         for r in laboratorio.itertuples(index=False):
             if r.tipo=='SPT' or r.reconocimiento not in ubicaciones: continue
             x,z=ubicaciones[r.reconocimiento]
-            contenido=str(r.unidad_geotecnica)
-            if r.uscs: contenido+=' | USCS '+str(r.uscs)
-            if pd.notna(r.ip_pct): contenido+=f' | IP={float(r.ip_pct):g}%'
-            if pd.notna(r.rcs_kpa): contenido+=f' | RCS={float(r.rcs_kpa):g} kPa'
+            from perfil_geologico.calculos.laboratorio import texto_laboratorio
+            contenido=texto_laboratorio(r, proyecto.campos_laboratorio)
+            if not contenido: continue
             ax.annotate(contenido,(x,z-float(r.profundidad_m)),
                         xytext=(5,-12),textcoords='offset points',ha='left',va='center',
                         fontsize=proyecto.texto_ensayos_pt,color='#6A5B4B',zorder=9)
@@ -680,3 +751,4 @@ def figura_perfil_imagen(
                                    zonas=zonas,rango_pk=rango_pk,formato=formato,
                                    terreno_puntos=terreno_puntos,spt=spt,muestras=muestras,laboratorio=laboratorio,
                                    huella_proyecto=huella_proyecto)
+

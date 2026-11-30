@@ -21,6 +21,7 @@ from perfil_geologico.calculos.contactos import (
 from perfil_geologico.calculos.proyeccion import proyectar_puntos, longitud_eje
 from perfil_geologico.calculos.terreno import terreno_de_campana, incidencias_cota_inicio
 from perfil_geologico.calculos.dpsh import distribucion_curvas
+from perfil_geologico.calculos.laboratorio import CAMPOS_LABORATORIO
 from perfil_geologico.servicios.importar_campana import importar_campana
 from perfil_geologico.servicios.correccion_campana import leer_tabla, corregir_libro
 from perfil_geologico.calculos.presentacion import limites_perfil
@@ -146,6 +147,12 @@ def _estado_sidebar(pagina: str) -> None:
                         etiqueta, value=bool(proyecto.capas.get(clave, False)),
                         key=f"capa-{clave}",
                     )
+            if proyecto.capas.get('laboratorio', False):
+                proyecto.campos_laboratorio = st.multiselect(
+                    'Datos de laboratorio', list(CAMPOS_LABORATORIO),
+                    default=proyecto.campos_laboratorio,
+                    format_func=lambda clave: CAMPOS_LABORATORIO[clave][0],
+                )
             st.divider()
             st.markdown("**Tamaño de letra**")
             proyecto.texto_general_pt = st.slider(
@@ -1018,4 +1025,5 @@ def ejecutar_aplicacion() -> None:
         st.info("Importe una campaña mediante varios archivos Excel en la pestaña Datos.")
         return
     vistas[pagina]()
+
 

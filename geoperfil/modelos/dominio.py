@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 import math
 from typing import Any
+from perfil_geologico.calculos.laboratorio import CAMPOS_LABORATORIO, LABORATORIO_PREDETERMINADO
 
 
 @dataclass(slots=True)
@@ -68,6 +69,7 @@ class Proyecto:
     texto_general_pt: int = 10
     texto_ensayos_pt: int = 9
     texto_guitarra_pt: int = 8
+    campos_laboratorio: list[str] = field(default_factory=lambda: list(LABORATORIO_PREDETERMINADO))
     escala_penetracion_m_golpe: float = 0.12
     contactos: list[Contacto] = field(default_factory=list)
     zonas: list[dict[str, Any]] = field(default_factory=list)
@@ -132,10 +134,12 @@ class Proyecto:
             texto_general_pt=max(6,min(18,int(data.get('texto_general_pt',10)))),
             texto_ensayos_pt=max(6,min(18,int(data.get('texto_ensayos_pt',9)))),
             texto_guitarra_pt=max(6,min(18,int(data.get('texto_guitarra_pt',8)))),
+            campos_laboratorio=[x for x in data.get('campos_laboratorio', LABORATORIO_PREDETERMINADO) if x in CAMPOS_LABORATORIO],
             escala_penetracion_m_golpe=max(0.005,min(1.0,float(data.get('escala_penetracion_m_golpe',0.12)))),
             contactos=contactos,
             zonas=list(data.get("zonas", [])),
             hipotesis=list(data.get("hipotesis", [])),
             version_formato=str(data.get("version_formato", "1.2")),
         )
+
 
