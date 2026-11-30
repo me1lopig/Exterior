@@ -38,6 +38,7 @@ def main() -> None:
     st.markdown("")
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
     st.markdown("")
+    st.markdown("")
     ejecutar_aplicacion()
 
 
