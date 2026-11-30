@@ -138,7 +138,15 @@ def contactos_a_dxf(
         salida.write("0\nENDSEC\n0\nEOF\n")
         return salida.getvalue().encode('ascii',errors='replace')
     import ezdxf
+    from ezdxf.enums import TextEntityAlignment
+    from ezdxf.colors import rgb2int
     doc = ezdxf.new('R2010', setup=True)
+    doc.units = 6  # metros
+    doc.header['$SORTENTS'] = int(doc.header.get('$SORTENTS', 0)) | 16
+    proyecto = proyecto or Proyecto()
+    if sondeos is None:
+        sondeos = pd.DataFrame(columns=['sondeo_id','s_m','cota_boca_m','profundidad_m'])
+    fuente = terreno_puntos if terreno_puntos is not None and not terreno_puntos.empty else sondeos
     model = doc.modelspace()
     capas = ('TERRENO','SONDEOS','CONTACTOS','LENTEJONES','UNIDADES',
              'TRAMAS','DPSH','GUITARRA','TEXTOS','SPT','MUESTRAS','LABORATORIO',
@@ -182,13 +190,30 @@ def contactos_a_dxf(
         return model.add_lwpolyline([(float(x),float(y)) for x,y in puntos], close=cerrado,
                                     dxfattribs={'layer':capa})
     extension = (float(rango_pk[1] - rango_pk[0]) if rango_pk else
-                 float(sondeos['s_m'].max() - sondeos['s_m'].min()) if sondeos is not None and not sondeos.empty else 100.0)
+                 float(fuente['s_m'].max() - fuente['s_m'].min()) if not fuente.empty else 100.0)
     tam_general = max(.15, min(1.0, extension * float(proyecto.texto_general_pt) / 1500))
-    def texto(valor, x, y, tam=None, capa='TEXTOS'):
+    def texto(valor, x, y, tam=None, capa='TEXTOS', alineacion='LEFT'):
         asegurar_capa(capa)
-        if tam is None:
-            tam = tam_general
-        return model.add_text(str(valor),dxfattribs={'layer':capa,'height':tam,'insert':(float(x),float(y))})
+        entidad = model.add_text(str(valor), dxfattribs={'layer':capa,'height':tam if tam is not None else tam_general})
+        entidad.set_placement((float(x), float(y)), align=TextEntityAlignment[alineacion])
+        return entidad
+
+    def rgb(entidad, color):
+        entidad.dxf.true_color = rgb2int(tuple(int(color[i:i+2],16) for i in (0,2,4)))
+
+    # Desplazar solo las etiquetas, nunca las cotas medidas; conectar las desplazadas.
+    cajas_texto = []
+    def etiqueta_ensayo(valor, x, y, tam, capa, lado=1, separacion=.7):
+        ancho = max(tam, len(str(valor))*tam*.9)
+        xx = x + lado*separacion
+        izq, der = (xx, xx+ancho) if lado > 0 else (xx-ancho, xx)
+        yy = y
+        while any(izq < b[1] and der > b[0] and abs(yy-b[2]) < max(tam,b[3])*1.4 for b in cajas_texto):
+            yy -= tam*1.5
+        cajas_texto.append((izq,der,yy,tam))
+        if abs(yy-y) > 1e-8:
+            linea([(x,y),(xx,yy)],capa)
+        return texto(valor,xx,yy,tam,capa,'MIDDLE_LEFT' if lado>0 else 'MIDDLE_RIGHT')
     for contacto in contactos if proyecto.capas.get('contactos', True) else []:
         if not contacto.visible:
             continue
@@ -205,6 +230,8 @@ def contactos_a_dxf(
                 entidad.dxf.true_color=rgb2int(tuple(int(color_contacto[i:i+2],16) for i in (0,2,4)))
         except ValueError:
             pass
+        entidad.dxf.linetype = {'observado':'Continuous','proyectado':'DOT','interpretado':'DASHED'}.get(contacto.evidencia,'DASHED')
+        entidad.dxf.ltscale = max(.01, extension/100.)
         xdata(entidad,'contacto',{
             'contacto_id':contacto.contacto_id,'nombre':contacto.nombre,
             'unidad_superior':contacto.unidad_superior,'unidad_inferior':contacto.unidad_inferior,
@@ -218,6 +245,7 @@ def contactos_a_dxf(
     patrones={'horizontal':'ANSI31','vertical':'ANSI31','diagonal_45':'ANSI31',
               'diagonal_135':'ANSI31','cruzada':'ANSI32','puntos':'DOTS',
               'grava':'AR-SAND','roca':'ANSI37'}
+    angulos_trama = {'vertical':45,'horizontal':-45,'diagonal_45':0,'diagonal_135':90}
     for zona in (zonas or []) if proyecto.capas.get('rellenos',True) else []:
         exterior=zona.get('coordenadas',[])
         if len(exterior)<3:
@@ -255,9 +283,9 @@ def contactos_a_dxf(
                 fondo.paths.add_polyline_path([(float(x),float(y)) for x,y in hueco], is_closed=True, flags=0)
         hatch=model.add_hatch(color=8,dxfattribs={'layer':'TRAMAS'})
         if patron in patrones:
-            angulo={'vertical':90,'horizontal':0,'diagonal_45':45,'diagonal_135':135}.get(patron,0)
+            angulo=angulos_trama.get(patron,0)
             try:
-                hatch.set_pattern_fill(patrones[patron],scale=1.5,angle=angulo)
+                hatch.set_pattern_fill(patrones[patron],color=7,scale=1.5,angle=angulo)
             except ValueError:
                 hatch.set_pattern_fill('ANSI31',scale=1.5)
         else:
@@ -276,11 +304,12 @@ def contactos_a_dxf(
             'trama':zona.get('trama',''),'color':zona.get('color',''),
             'sha256_estado_canonico':huella_proyecto,
         })
-    if sondeos is not None and not sondeos.empty:
-        fuente=terreno_puntos if terreno_puntos is not None and not terreno_puntos.empty else sondeos
+    if not fuente.empty:
         terreno = fuente.groupby('s_m',as_index=False)['cota_boca_m'].mean().sort_values('s_m')
         if proyecto.capas.get('terreno',True):
             entidad_terreno=linea(terreno[['s_m','cota_boca_m']].to_numpy(float).tolist(),'TERRENO')
+            if entidad_terreno is not None:
+                rgb(entidad_terreno,'0A2239')
             xdata(entidad_terreno,'terreno',{'sha256_estado_canonico':huella_proyecto})
         colores_unidad = dict(zip(
             unidades['unidad_id'].astype(str), unidades['color'].astype(str)
@@ -299,7 +328,7 @@ def contactos_a_dxf(
             boca=model.add_circle((float(fila.s_m),float(fila.cota_boca_m)),
                                   radius=0.10,dxfattribs={'layer':'SONDEOS'})
             xdata(boca,'boca_sondeo',{'sondeo_id':fila.sondeo_id})
-            texto(fila.sondeo_id, fila.s_m, fila.cota_boca_m+0.65)
+            rgb(texto(fila.sondeo_id, fila.s_m, fila.cota_boca_m+0.65, alineacion='BOTTOM_CENTER'),'0A2239')
             if intervalos is not None and not intervalos.empty:
                 tramos=intervalos[intervalos['sondeo_id']==fila.sondeo_id].sort_values('desde_m')
                 for tramo in tramos.itertuples(index=False):
@@ -312,7 +341,7 @@ def contactos_a_dxf(
                         (fila.s_m+ancho_lito,muro),(fila.s_m-ancho_lito,muro),
                     ]
                     entidad=linea(rectangulo,capa_lito,cerrado=True)
-                    color_hex=colores_unidad.get(unidad_id,'').lstrip('#')
+                    color_hex=colores_unidad.get(unidad_id,'#C7CBD1').lstrip('#')
                     if len(color_hex)==6:
                         try:
                             from ezdxf.colors import rgb2int
@@ -325,7 +354,7 @@ def contactos_a_dxf(
                     if entidad is not None and len(color_hex)==6:
                         try:
                             from ezdxf.colors import rgb2int
-                            entidad.dxf.true_color=rgb2int(tuple(int(color_hex[i:i+2],16) for i in (0,2,4)))
+                            entidad.dxf.true_color=rgb2int((255,255,255))
                         except ValueError:
                             pass
                     xdata(entidad,'intervalo_litologico',{
@@ -335,6 +364,8 @@ def contactos_a_dxf(
                         'archivo':getattr(tramo,'archivo',''),'fila':getattr(tramo,'fila',''),
                         'sha256_estado_canonico':huella_proyecto,
                     })
+                    if unidad_id:
+                        etiqueta_ensayo(unidad_id, float(fila.s_m), (techo+muro)/2, max(.10,tam_general*.70), capa_lito, lado=-1, separacion=ancho_lito+tam_general*.3)
         if dpsh is not None and not dpsh.empty and proyecto.capas.get('penetracion',True):
             escala_efectiva, sentidos = distribucion_curvas(dpsh,lecturas_dpsh,escala_dpsh,sondeos,rango_pk or
                     (float(terreno['s_m'].min()),float(terreno['s_m'].max())))
@@ -342,6 +373,10 @@ def contactos_a_dxf(
                 profundidad=float(ensayo.profundidad_m)
                 eje_penetro=linea([(ensayo.s_m,ensayo.cota_inicio_m),
                                    (ensayo.s_m,ensayo.cota_inicio_m-profundidad)],'DPSH')
+                if eje_penetro is not None:
+                    rgb(eje_penetro,'E45658')
+                    eje_penetro.dxf.linetype = 'DOT'
+                    eje_penetro.dxf.ltscale = max(.01, extension/100.)
                 xdata(eje_penetro,'penetracion',{
                     'ensayo_id':ensayo.ensayo_id,'cota_inicio_m':ensayo.cota_inicio_m,
                     'profundidad_m':ensayo.profundidad_m,'fecha':getattr(ensayo,'fecha',''),
@@ -361,6 +396,7 @@ def contactos_a_dxf(
                         ]
                         curva=(linea(puntos_curva,'DPSH') if len(puntos_curva)>1 else
                                model.add_point(puntos_curva[0],dxfattribs={'layer':'DPSH'}))
+                        rgb(curva,'E45658')
                         xdata(curva,'lecturas_penetracion',{
                             'ensayo_id':ensayo.ensayo_id,
                             'profundidad_m':tramo['profundidad_m'].tolist(),
@@ -370,29 +406,36 @@ def contactos_a_dxf(
                             'escala_m_golpe':escala_efectiva,
                             'sentido':sentidos.get(str(ensayo.ensayo_id),1),
                         })
-                texto(ensayo.ensayo_id, ensayo.s_m, ensayo.cota_inicio_m+1.0)
+                rgb(texto(ensayo.ensayo_id, ensayo.s_m, ensayo.cota_inicio_m+0.65, alineacion='BOTTOM_CENTER'),'B6383B')
         if rango_pk is None:
             rango_pk=(float(terreno['s_m'].min()),float(terreno['s_m'].max()))
         guitarra=preparar_guitarra(sondeos,dpsh if dpsh is not None else pd.DataFrame(),
                    rango_pk,float(getattr(proyecto,'guitarra_paso_m',50.0)),terreno_puntos=terreno_puntos)
         inicio,fin=guitarra['limites']
         # La guitarra se sitúa bajo el último reconocimiento: Y son cotas CAD locales.
-        base=float((sondeos['cota_boca_m']-sondeos['profundidad_m']).min())-10.0
-        alto=max(1.5, (float(sondeos['cota_boca_m'].max())-float(sondeos['cota_boca_m'].min()))*0.06)
+        cotas_fondo = [float(terreno['cota_boca_m'].min())]
+        if not sondeos.empty:
+            cotas_fondo.append(float((sondeos['cota_boca_m']-sondeos['profundidad_m']).min()))
+        if dpsh is not None and not dpsh.empty:
+            cotas_fondo.append(float((dpsh['cota_inicio_m']-dpsh['profundidad_m']).min()))
+        cotas_fondo.extend(float(p[1]) for zona in (zonas or []) for p in zona.get('coordenadas',[]))
+        tam_guitarra = max(.12,min(.85,extension*float(proyecto.texto_guitarra_pt)/1500))
+        base=min(cotas_fondo)-max(2*tam_general,extension*.035,.5)
+        alto=max(tam_guitarra*2.7,.4)
         for h in range(5) if proyecto.capas.get('guitarra',True) else []:
             y=base-h*alto
             linea([(inicio,y),(fin,y)],'GUITARRA')
         for marca in guitarra['marcas'] if proyecto.capas.get('guitarra',True) else []:
             pk=float(marca['pk_m'])
             linea([(pk,base),(pk,base-4*alto)],'GUITARRA')
-            texto(f'{pk:g}',pk,base-.7*alto,max(0.7,alto*.30),'GUITARRA')
+            texto(f'{pk:g}',pk,base-.5*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER')
             z=marca['terreno_m']
-            texto(f'{z:.2f}' if z is not None else '-',pk,base-1.7*alto,max(0.7,alto*.30),'GUITARRA')
+            texto(f'{z:.2f}' if z is not None else '-',pk,base-1.5*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER')
         for rec in guitarra['reconocimientos'] if proyecto.capas.get('guitarra',True) else []:
-            altura = 2.7 if rec['tipo'] == 'Sondeo' else 3.7
-            texto(rec['nombre'],rec['pk_m'],base-altura*alto,max(0.7,alto*.30),'GUITARRA')
+            altura = 2.5 if rec['tipo'] == 'Sondeo' else 3.5
+            rgb(texto(rec['nombre'],rec['pk_m'],base-altura*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER'), '0A5E80' if rec['tipo']=='Sondeo' else 'B6383B')
         for n,etiqueta in enumerate(('PK (m)','Cota (m)','Sondeos','Penetrómetros')) if proyecto.capas.get('guitarra',True) else []:
-            texto(etiqueta,inicio-max((fin-inicio)*.10,5),base-(n+.7)*alto,max(.7,alto*.35),'GUITARRA')
+            texto(etiqueta,inicio-tam_guitarra,base-(n+.5)*alto,tam_guitarra,'GUITARRA','MIDDLE_RIGHT')
     # Las anotaciones de ensayo son texto CAD real, en capas independientes.
     if sondeos is not None and not sondeos.empty:
         ubicaciones={str(x.sondeo_id):(float(x.s_m),float(x.cota_boca_m)) for x in sondeos.itertuples(index=False)}
@@ -401,13 +444,14 @@ def contactos_a_dxf(
             for r in spt.itertuples(index=False):
                 if r.sondeo_id in ubicaciones:
                     x,z=ubicaciones[r.sondeo_id]
-                    entidad=texto('SPT '+str(r.secuencia),x+0.7,z-float(r.profundidad_m),alto,'SPT')
+                    entidad=etiqueta_ensayo('SPT '+str(r.secuencia),x,z-float(r.profundidad_m),alto,'SPT')
+                    rgb(entidad,'365E9C')
                     xdata(entidad,'spt',{**r._asdict(),'sha256_estado_canonico':huella_proyecto})
         if muestras is not None and len(muestras) and proyecto.capas.get('muestras',False):
             for r in muestras.itertuples(index=False):
                 if r.reconocimiento in ubicaciones:
                     x,z=ubicaciones[r.reconocimiento]
-                    entidad=texto(str(r.tipo)+' '+str(r.unidad_geotecnica),x-0.7,z-float(r.profundidad_m),alto,'MUESTRAS')
+                    entidad=etiqueta_ensayo(str(r.tipo)+' '+str(r.unidad_geotecnica),x,z-float(r.profundidad_m),alto,'MUESTRAS',lado=-1)
                     xdata(entidad,'muestra',{**r._asdict(),'sha256_estado_canonico':huella_proyecto})
         if laboratorio is not None and len(laboratorio) and proyecto.capas.get('laboratorio',False):
             for r in laboratorio.itertuples(index=False):
@@ -416,8 +460,10 @@ def contactos_a_dxf(
                 from perfil_geologico.calculos.laboratorio import texto_laboratorio
                 contenido=texto_laboratorio(r, proyecto.campos_laboratorio)
                 if not contenido: continue
-                entidad=texto(contenido,x+0.7,z-float(r.profundidad_m)-alto,alto,'LABORATORIO')
+                entidad=etiqueta_ensayo(contenido,x,z-float(r.profundidad_m),alto,'LABORATORIO')
+                rgb(entidad,'6A5B4B')
                 xdata(entidad,'laboratorio',{**r._asdict(),'sha256_estado_canonico':huella_proyecto})
+    if not fuente.empty:
         punto_meta=model.add_point((float(terreno['s_m'].min()),float(terreno['cota_boca_m'].min())),
                                    dxfattribs={'layer':'METADATOS'})
         xdata(punto_meta,'proyecto',{
@@ -430,14 +476,15 @@ def contactos_a_dxf(
         if proyecto.capas.get('rellenos', True) and zonas:
             nombres = dict(zip(unidades['unidad_id'].astype(str), unidades['nombre'].astype(str))) if unidades is not None and not unidades.empty else {}
             mostradas = set()
-            x_leyenda = float(terreno['s_m'].max()) + max(extension * .04, 1.0)
+            extremo = max([float(terreno['s_m'].max()), *[b[1] for b in cajas_texto], *[float(p[0]) for zona in zonas for p in zona.get('coordenadas',[])]])
+            x_leyenda = extremo + max(extension * .04, 1.0)
             y_leyenda = float(terreno['cota_boca_m'].max())
             alto_muestra = max(tam_general * 1.5, .3)
             ancho_muestra = alto_muestra * 2
-            texto('UNIDADES', x_leyenda, y_leyenda + alto_muestra, tam_general, 'LEYENDA')
+            texto('UNIDADES GEOTÉCNICAS', x_leyenda, y_leyenda + alto_muestra, tam_general, 'LEYENDA')
             for zona in zonas:
                 unidad = str(zona.get('unidad_id') or '')
-                if not unidad or unidad in mostradas:
+                if not unidad or unidad in mostradas or len(zona.get('coordenadas',[])) < 3:
                     continue
                 mostradas.add(unidad)
                 y = y_leyenda - (len(mostradas) - 1) * alto_muestra * 2
@@ -455,7 +502,7 @@ def contactos_a_dxf(
                     patron = str(zona.get('trama', 'sin_trama'))
                     if patron in patrones:
                         tramado = model.add_hatch(color=7, dxfattribs={'layer':'LEYENDA'})
-                        angulo = {'vertical':90,'horizontal':0,'diagonal_45':45,'diagonal_135':135}.get(patron,0)
+                        angulo = angulos_trama.get(patron,0)
                         try:
                             tramado.set_pattern_fill(patrones[patron], scale=1.5, angle=angulo)
                         except ValueError:
@@ -465,6 +512,19 @@ def contactos_a_dxf(
                     pass
                 texto(f"{unidad} - {nombres.get(unidad, unidad)}", x_leyenda+ancho_muestra+tam_general,
                       y-alto_muestra*.75, tam_general, 'LEYENDA')
+    # HATCH de zonas al fondo; contornos, contactos y etiquetas siempre encima.
+    def prioridad_dibujo(e):
+        capa = e.dxf.layer
+        if e.dxftype() == 'HATCH':
+            if capa == 'TRAMAS': return 0
+            if capa.startswith('LITO_'): return 2
+            if capa == 'LEYENDA': return 2
+        if capa.startswith('ZONA_'): return 1
+        return 3
+    entidades = list(model)
+    orden = sorted(entidades, key=prioridad_dibujo)
+    handles = sorted((e.dxf.handle for e in entidades), key=lambda h:int(h,16))
+    model.set_redraw_order([(e.dxf.handle,h) for e,h in zip(orden,handles)])
     out=StringIO()
     doc.write(out)
     return out.getvalue().encode('utf-8')
