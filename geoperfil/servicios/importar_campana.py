@@ -10,6 +10,7 @@ from collections import Counter
 from hashlib import sha256
 from io import BytesIO
 import math
+import json
 import re
 import unicodedata
 from typing import Mapping
@@ -177,18 +178,32 @@ def importar_campana(archivos: Mapping[str,bytes]) -> tuple[dict[str,pd.DataFram
             raise ValueError(f'PERFIL1: cotas incompatibles en el PK {pk:g} m.')
     ubicaciones={p['reconocimiento']:p for p in estaciones if p['tipo_punto'] != 'terreno'}
     sondeos_info={}
-    def validar_reconocimiento(idrec, fuente, n):
+    sin_ubicacion=[]
+    fuentes_por_tipo={f['tipo']:f for f in fuentes}
+
+    def validar_reconocimiento(idrec, fuente, n, row):
         if idrec == 'STA':
             raise ValueError(f'{fuente}, fila {n}: STA es un punto topografico, no un reconocimiento de campo.')
         if idrec not in ubicaciones:
-            raise ValueError(f'{fuente}, fila {n}: {idrec} no figura en PERFIL1.')
+            origen=fuentes_por_tipo[fuente]
+            motivo='No figura en PERFIL1; registro conservado sin ubicacion y excluido del perfil.'
+            avisos.append(f"{origen['archivo']} ({fuente}), hoja {origen['hoja']}, fila {n}: {idrec} no figura en PERFIL1. No se representa.")
+            sin_ubicacion.append({
+                'reconocimiento':idrec, 'tipo_archivo':fuente,
+                'archivo':origen['archivo'], 'hoja':origen['hoja'], 'fila':n,
+                'motivo':motivo,
+                'datos_originales':json.dumps(row,ensure_ascii=False,default=_fecha),
+            })
+            return False
         if ubicaciones[idrec]['tipo_punto']=='terreno':
             raise ValueError(f'{fuente}, fila {n}: {idrec} es un punto topografico, no un reconocimiento de campo.')
+        return True
     intervalos=[]
     unidad_detalles={}
     for n,row in registros.get('BKFL',[]):
         idrec=_id(_v(row,'Descripción Muestra','BKFL'),'BKFL',n)
-        validar_reconocimiento(idrec,'BKFL',n)
+        if not validar_reconocimiento(idrec,'BKFL',n,row):
+            continue
         desde=_numero(_v(row,'Profundidad inicial','BKFL'),'Profundidad inicial',n,'BKFL')
         hasta=_numero(_v(row,'Profundidad final','BKFL'),'Profundidad final',n,'BKFL')
         if desde<0 or hasta<=desde: raise ValueError(f'BKFL, fila {n}: intervalo de profundidad incorrecto.')
@@ -217,7 +232,8 @@ def importar_campana(archivos: Mapping[str,bytes]) -> tuple[dict[str,pd.DataFram
     lecturas=[]
     for n,row in registros.get('DPRG',[]):
         idrec=_id(_v(row,'Descripción Muestra','DPRG'),'DPRG',n)
-        validar_reconocimiento(idrec,'DPRG',n)
+        if not validar_reconocimiento(idrec,'DPRG',n,row):
+            continue
         prof=_numero(_v(row,'Profundidad','DPRG'),'Profundidad',n,'DPRG')
         golpe=_numero(_v(row,'Número de Golpes','DPRG'),'Numero de Golpes',n,'DPRG')
         if prof<0 or golpe<0: raise ValueError(f'DPRG, fila {n}: profundidades y golpes deben ser >= 0.')
@@ -236,7 +252,8 @@ def importar_campana(archivos: Mapping[str,bytes]) -> tuple[dict[str,pd.DataFram
     sptraw={}
     def _spt(n,row,fuente,overwrite=False):
         idrec=_id(_v(row,'Descripción Muestra',fuente),fuente,n)
-        validar_reconocimiento(idrec,fuente,n)
+        if not validar_reconocimiento(idrec,fuente,n,row):
+            return
         profundidad=_numero(_v(row,'Profundidad inicial',fuente),'Profundidad inicial',n,fuente)
         if profundidad<0: raise ValueError(f'{fuente}, fila {n}: profundidad negativa.')
         golpes=[]
@@ -286,7 +303,8 @@ def importar_campana(archivos: Mapping[str,bytes]) -> tuple[dict[str,pd.DataFram
     labs_raw=[]
     for n,row in registros.get('ListadoLab',[]):
         idrec=_id(_v(row,'Descripción Muestra','ListadoLab'),'ListadoLab',n)
-        validar_reconocimiento(idrec,'ListadoLab',n)
+        if not validar_reconocimiento(idrec,'ListadoLab',n,row):
+            continue
         tipo=str(_v(row,'Ensayo geotecnia','ListadoLab') or '').strip().upper()
         prof=_numero(_v(row,'Profundidad inicial','ListadoLab'),'Profundidad inicial',n,'ListadoLab')
         if prof<0: raise ValueError(f'ListadoLab, fila {n}: profundidad negativa.')
@@ -369,6 +387,8 @@ def importar_campana(archivos: Mapping[str,bytes]) -> tuple[dict[str,pd.DataFram
         'Laboratorio_original':pd.DataFrame(labs_raw),
         'Fuentes':pd.DataFrame(fuentes,columns=['archivo','tipo','hoja','filas','sha256']),
     }
+    if sin_ubicacion:
+        datos['Reconocimientos_sin_ubicacion']=pd.DataFrame(sin_ubicacion)
     errores, warnings=validar_datos(*(datos[x] for x in ('Sondeos','Intervalos','Unidades','Ensayos_DPSH','Lecturas_DPSH')))
     if errores: raise ValueError('Datos importados incompatibles: '+'; '.join(errores))
     orden_unidades = dict(zip(datos['Unidades']['unidad_id'].astype(str), datos['Unidades']['orden'].astype(int)))
