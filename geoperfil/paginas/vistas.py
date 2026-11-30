@@ -385,7 +385,7 @@ def vista_datos() -> None:
                 st.rerun()
     if "Estaciones" in st.session_state.datos:
         with st.expander("Datos complementarios importados y fuentes"):
-            for nombre in ("Estaciones","SPT","Muestras","Laboratorio","Fuentes","Correcciones"):
+            for nombre in ("Estaciones","SPT","Muestras","Laboratorio","Reconocimientos_sin_ubicacion","Fuentes","Correcciones"):
                 tabla_extra=st.session_state.datos.get(nombre)
                 if tabla_extra is not None:
                     st.markdown(f"**{nombre} — {len(tabla_extra)} registros**")
