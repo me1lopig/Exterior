@@ -35,7 +35,8 @@ def main() -> None:
         initial_sidebar_state="expanded",
     )
     css = Path(__file__).with_name("estilos.css").read_text(encoding="utf-8")
-    #st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+    st.markdown("")
+    st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
     st.markdown("Interpretación Geotécnica")
     ejecutar_aplicacion()
 
