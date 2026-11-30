@@ -37,7 +37,7 @@ def main() -> None:
     css = Path(__file__).with_name("estilos.css").read_text(encoding="utf-8")
     st.markdown("")
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
-    st.markdown("Interpretación Geotécnica")
+    st.markdown("")
     ejecutar_aplicacion()
 
 
