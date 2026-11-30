@@ -2,6 +2,12 @@
 
 Aplicacion Python/Streamlit para dibujar perfiles geologicos manualmente a partir de sondeos y ensayos de campo. La geologia se interpreta mediante contactos y lentejones en el MiniCAD; los ensayos no generan correlaciones geologicas automaticas.
 
+## Correccion de archivos y puntos STA
+
+En Datos, el apartado **Visualizar y corregir archivos** permite editar las celdas de la primera hoja, incluida la cabecera, antes de validar. La primera fila mostrada corresponde a la fila 1 de Excel. Las modificaciones se guardan en una copia descargable; no cambian los archivos originales. Despues de cada modificacion es necesario validar de nuevo y confirmar expresamente la sustitucion de la campana y el descarte de la interpretacion previa. La tabla `Correcciones` guarda archivo, hoja, celda, valores anterior y corregido y SHA-256 del original; se conserva en el proyecto JSON. Conserve tambien los archivos originales.
+
+Se admiten varios registros `STA` como puntos topograficos independientes. Deben tener PK y cotas validos y no pueden asignarse a ensayos. Cotas incompatibles en un mismo PK bloquean la importacion. Un proyecto nuevo inicia con escalas H 1:100 y V 1:100, ajustables independientemente. Los nombres que contienen `perfil` son validos, pero su contenido debe cumplir las cabeceras requeridas; el nombre no sustituye a la validacion.
+
 ## Importacion unica: libros originales de campana
 
 - **Importacion simultanea de varios archivos Excel**: `PERFIL1.xlsx` define PK y cotas reales, `BKFL.XLSX` litologias, `DPRG.XLSX` penetracion dinamica, `ISPT.XLSX` SPT y `ListadoLab.XLSX` laboratorio.
@@ -124,3 +130,4 @@ La versión **v0.8.5 ha superado 97 pruebas automatizadas** (incluidas las 88 an
 - Los formatos editables JSON y XLSX incluyen los campos de estado y texto original para su posterior auditoría; el DXF lleva esos atributos en XDATA cuando la capa SPT está activada.
 
 **Comprobación de esta entrega v0.9.1:** 119 pruebas automatizadas superadas en el entorno de ejecución. Los cinco libros facilitados se importaron sin error (3 sondeos, 12 intervalos, 8 SPT, 3 rechazos); se comprobó la ida y vuelta JSON, la tabla SPT del XLSX y la reapertura de DXF con ezdxf y atributos XDATA. No se ha ejecutado la interfaz completa de Streamlit en este entorno.
+

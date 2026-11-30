@@ -152,9 +152,11 @@ def importar_campana(archivos: Mapping[str,bytes]) -> tuple[dict[str,pd.DataFram
     ids=set()
     for n, row in registros['PERFIL1']:
         idrec=_id(_v(row,'Estación' if any(_norm(k)=='estacion' for k in row) else 'ESTACIONES','PERFIL1'), 'PERFIL1',n)
-        if idrec in ids:
+        es_sta = idrec == 'STA'
+        if not es_sta and idrec in ids:
             raise ValueError(f'PERFIL1: identificador repetido {idrec}.')
-        ids.add(idrec)
+        if not es_sta:
+            ids.add(idrec)
         pk=_numero(_v(row,'Distancia','PERFIL1'),'Distancia',n,'PERFIL1')
         z=_numero(_v(row,'Cota','PERFIL1'),'Cota',n,'PERFIL1')
         if pk<0: raise ValueError(f'PERFIL1, fila {n}: PK negativo.')
@@ -169,9 +171,15 @@ def importar_campana(archivos: Mapping[str,bytes]) -> tuple[dict[str,pd.DataFram
         avisos.append('PERFIL1: existen estaciones en el mismo PK; revise si es intencionado.')
     if max(distancias)<=min(distancias):
         raise ValueError('PERFIL1: la longitud del perfil debe ser positiva.')
-    ubicaciones={p['reconocimiento']:p for p in estaciones}
+    for pk in set(distancias):
+        cotas = [p['cota_m'] for p in estaciones if p['pk_m'] == pk]
+        if max(cotas) - min(cotas) > 1e-5:
+            raise ValueError(f'PERFIL1: cotas incompatibles en el PK {pk:g} m.')
+    ubicaciones={p['reconocimiento']:p for p in estaciones if p['tipo_punto'] != 'terreno'}
     sondeos_info={}
     def validar_reconocimiento(idrec, fuente, n):
+        if idrec == 'STA':
+            raise ValueError(f'{fuente}, fila {n}: STA es un punto topografico, no un reconocimiento de campo.')
         if idrec not in ubicaciones:
             raise ValueError(f'{fuente}, fila {n}: {idrec} no figura en PERFIL1.')
         if ubicaciones[idrec]['tipo_punto']=='terreno':
@@ -377,3 +385,4 @@ def importar_campana(archivos: Mapping[str,bytes]) -> tuple[dict[str,pd.DataFram
                 'revise lentejones, repeticiones o el orden estratigrafico en Unidades.'
             )
     return datos,avisos+warnings
+

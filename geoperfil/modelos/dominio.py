@@ -52,9 +52,9 @@ class Proyecto:
     autor: str = ""
     sistema_referencia: str = "ETRS89 / UTM"
     corredor_m: float = 50.0
-    escala_horizontal: float = 1000.0
-    escala_vertical: float = 200.0
-    exageracion_vertical: float = 5.0
+    escala_horizontal: float = 100.0
+    escala_vertical: float = 100.0
+    exageracion_vertical: float = 1.0
     extension_modo: str = "eje_completo"
     margen_pk_m: float = 10.0
     pk_inicio_m: float = 0.0
@@ -138,3 +138,4 @@ class Proyecto:
             hipotesis=list(data.get("hipotesis", [])),
             version_formato=str(data.get("version_formato", "1.2")),
         )
+

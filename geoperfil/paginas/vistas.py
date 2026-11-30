@@ -22,6 +22,7 @@ from perfil_geologico.calculos.proyeccion import proyectar_puntos, longitud_eje
 from perfil_geologico.calculos.terreno import terreno_de_campana, incidencias_cota_inicio
 from perfil_geologico.calculos.dpsh import distribucion_curvas
 from perfil_geologico.servicios.importar_campana import importar_campana
+from perfil_geologico.servicios.correccion_campana import leer_tabla, corregir_libro
 from perfil_geologico.calculos.presentacion import limites_perfil
 from perfil_geologico.calculos.zonas import (
     TRAMAS,
@@ -289,12 +290,49 @@ def vista_datos() -> None:
         if st.session_state.get("campana_huella_pendiente") != huella:
             st.session_state.pop("campana_pendiente", None)
             st.session_state.pop("campana_avisos_pendientes", None)
+        if st.session_state.get("edicion_huella") != huella:
+            st.session_state.edicion_huella = huella
+            st.session_state.libros_corregidos = {}
+            st.session_state.correcciones_campana = {}
+            st.session_state.revision_editor = st.session_state.get("revision_editor", 0) + 1
+        if libros and len({f.name for f in libros}) == len(libros):
+            with st.expander("Visualizar y corregir archivos", expanded=False):
+                st.caption("Primera hoja; la fila 1 contiene las cabeceras. Los cambios se aplican a una copia y requieren nueva validacion.")
+                nombre_editor = st.selectbox("Archivo", [f.name for f in libros], key="archivo-editor")
+                originales = {f.name: f.getvalue() for f in libros}
+                actual = st.session_state.libros_corregidos.get(nombre_editor, originales[nombre_editor])
+                try:
+                    tabla_editor = leer_tabla(actual)
+                    with st.form("formulario-editor"):
+                        editada = st.data_editor(tabla_editor, num_rows="fixed", use_container_width=True,
+                            key=f"editor-{nombre_editor}-{st.session_state.revision_editor}")
+                        guardar_edicion = st.form_submit_button("Guardar correcciones")
+                    if guardar_edicion:
+                        corregido, _ = corregir_libro(actual, editada, nombre_editor)
+                        _, cambios = corregir_libro(originales[nombre_editor], leer_tabla(corregido), nombre_editor)
+                        st.session_state.libros_corregidos[nombre_editor] = corregido
+                        st.session_state.correcciones_campana[nombre_editor] = cambios
+                        st.session_state.pop("campana_pendiente", None)
+                        st.session_state.revision_editor += 1
+                        st.rerun()
+                    if nombre_editor in st.session_state.libros_corregidos:
+                        st.download_button("Descargar copia corregida", actual,
+                            file_name=f"corregido_{nombre_editor}",
+                            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                    cambios = st.session_state.correcciones_campana.get(nombre_editor, [])
+                    if cambios:
+                        st.dataframe(pd.DataFrame(cambios), use_container_width=True, hide_index=True)
+                except Exception as exc:
+                    st.error(f"No se puede abrir el libro para editarlo: {exc}")
         if st.button("Validar archivos", disabled=not libros):
             try:
                 nombres = [f.name for f in libros]
                 if len(nombres) != len(set(nombres)):
                     raise ValueError("Existen archivos con el mismo nombre; cambie los nombres antes de cargar.")
-                nuevos, avisos = importar_campana({f.name:f.getvalue() for f in libros})
+                nuevos, avisos = importar_campana({f.name:st.session_state.libros_corregidos.get(f.name, f.getvalue()) for f in libros})
+                cambios = [c for registros in st.session_state.correcciones_campana.values() for c in registros]
+                if cambios:
+                    nuevos['Correcciones'] = pd.DataFrame(cambios)
                 st.session_state.campana_pendiente = nuevos
                 st.session_state.campana_huella_pendiente = huella
                 st.session_state.campana_avisos_pendientes = avisos
@@ -346,14 +384,14 @@ def vista_datos() -> None:
                 st.rerun()
     if "Estaciones" in st.session_state.datos:
         with st.expander("Datos complementarios importados y fuentes"):
-            for nombre in ("Estaciones","SPT","Muestras","Laboratorio","Fuentes"):
+            for nombre in ("Estaciones","SPT","Muestras","Laboratorio","Fuentes","Correcciones"):
                 tabla_extra=st.session_state.datos.get(nombre)
                 if tabla_extra is not None:
                     st.markdown(f"**{nombre} — {len(tabla_extra)} registros**")
                     if nombre == "Estaciones":
                         tabla_extra = tabla_extra.rename(columns={"reconocimiento": "punto_id"})
                     st.dataframe(tabla_extra, use_container_width=True, hide_index=True)
-            st.caption("Los datos de campana originales son de solo lectura. Para corregirlos modifique el Excel de origen y vuelva a importar.")
+            st.caption("Los datos aplicados son de solo lectura. Para corregirlos, use una copia y vuelva a validar la campana.")
         for aviso in st.session_state.get("avisos_importacion",[]): st.warning(aviso)
     if st.session_state.datos["Eje"].empty:
         st.info("No hay campana cargada. Seleccione PERFIL1.xlsx y los libros complementarios para comenzar.")
@@ -980,3 +1018,4 @@ def ejecutar_aplicacion() -> None:
         st.info("Importe una campaña mediante varios archivos Excel en la pestaña Datos.")
         return
     vistas[pagina]()
+
