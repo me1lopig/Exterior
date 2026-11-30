@@ -278,6 +278,7 @@ def contactos_a_dxf(
                     fondo.dxf.true_color=rgb2int(tuple(int(color_hex[i:i+2],16) for i in (0,2,4)))
                 except ValueError:
                     pass
+            fondo.transparency = .42
             fondo.paths.add_polyline_path([(float(x),float(y)) for x,y in exterior], is_closed=True, flags=1)
             for hueco in huecos:
                 fondo.paths.add_polyline_path([(float(x),float(y)) for x,y in hueco], is_closed=True, flags=0)
@@ -296,6 +297,8 @@ def contactos_a_dxf(
                 hatch.dxf.true_color=rgb2int(tuple(int(color_hex[i:i+2],16) for i in (0,2,4)))
             except ValueError:
                 pass
+        if patron not in patrones:
+            hatch.transparency = .42
         hatch.paths.add_polyline_path([(float(x),float(y)) for x,y in exterior], is_closed=True, flags=1)
         for hueco in huecos:
             hatch.paths.add_polyline_path([(float(x),float(y)) for x,y in hueco], is_closed=True, flags=0)
@@ -444,7 +447,10 @@ def contactos_a_dxf(
             for r in spt.itertuples(index=False):
                 if r.sondeo_id in ubicaciones:
                     x,z=ubicaciones[r.sondeo_id]
-                    entidad=etiqueta_ensayo('SPT '+str(r.secuencia),x,z-float(r.profundidad_m),alto,'SPT')
+                    cota_spt = z-float(r.profundidad_m)
+                    marca_spt = linea([(x-alto*.45,cota_spt),(x+alto*.45,cota_spt)],'SPT')
+                    rgb(marca_spt,'365E9C')
+                    entidad=etiqueta_ensayo('SPT '+str(r.secuencia),x,cota_spt,alto,'SPT')
                     rgb(entidad,'365E9C')
                     xdata(entidad,'spt',{**r._asdict(),'sha256_estado_canonico':huella_proyecto})
         if muestras is not None and len(muestras) and proyecto.capas.get('muestras',False):
@@ -455,10 +461,13 @@ def contactos_a_dxf(
                     xdata(entidad,'muestra',{**r._asdict(),'sha256_estado_canonico':huella_proyecto})
         if laboratorio is not None and len(laboratorio) and proyecto.capas.get('laboratorio',False):
             for r in laboratorio.itertuples(index=False):
-                if r.tipo=='SPT' or r.reconocimiento not in ubicaciones: continue
+                if r.reconocimiento not in ubicaciones: continue
                 x,z=ubicaciones[r.reconocimiento]
                 from perfil_geologico.calculos.laboratorio import texto_laboratorio
-                contenido=texto_laboratorio(r, proyecto.campos_laboratorio)
+                seleccion = proyecto.campos_laboratorio
+                if r.tipo == 'SPT' and not texto_laboratorio(r, [k for k in seleccion if k not in ('unidad_geotecnica','uscs')]):
+                    continue
+                contenido=texto_laboratorio(r, seleccion)
                 if not contenido: continue
                 entidad=etiqueta_ensayo(contenido,x,z-float(r.profundidad_m),alto,'LABORATORIO')
                 rgb(entidad,'6A5B4B')
@@ -496,8 +505,13 @@ def contactos_a_dxf(
                     color_hex = str(zona.get('color', '#B7BEC8')).lstrip('#')
                     relleno = model.add_hatch(dxfattribs={'layer':'LEYENDA'})
                     relleno.set_solid_fill(color=8)
-                    relleno.dxf.true_color = rgb2int(tuple(int(color_hex[i:i+2],16) for i in (0,2,4)))
                     relleno.paths.add_polyline_path(rect, is_closed=True, flags=1)
+                    try:
+                        if len(color_hex) == 6:
+                            rgb(relleno,color_hex)
+                    except ValueError:
+                        pass
+                    relleno.transparency = .42
                     xdata(relleno, 'leyenda_unidad', {'unidad_id':unidad, 'color':zona.get('color',''), 'trama':zona.get('trama','')})
                     patron = str(zona.get('trama', 'sin_trama'))
                     if patron in patrones:
@@ -680,10 +694,13 @@ def _figura_perfil_documento(
                         fontsize=proyecto.texto_ensayos_pt,color='#855F2E',zorder=9)
     if laboratorio is not None and len(laboratorio) and proyecto.capas.get('laboratorio',False):
         for r in laboratorio.itertuples(index=False):
-            if r.tipo=='SPT' or r.reconocimiento not in ubicaciones: continue
+            if r.reconocimiento not in ubicaciones: continue
             x,z=ubicaciones[r.reconocimiento]
             from perfil_geologico.calculos.laboratorio import texto_laboratorio
-            contenido=texto_laboratorio(r, proyecto.campos_laboratorio)
+            seleccion = proyecto.campos_laboratorio
+            if r.tipo == 'SPT' and not texto_laboratorio(r, [k for k in seleccion if k not in ('unidad_geotecnica','uscs')]):
+                continue
+            contenido=texto_laboratorio(r, seleccion)
             if not contenido: continue
             ax.annotate(contenido,(x,z-float(r.profundidad_m)),
                         xytext=(5,-12),textcoords='offset points',ha='left',va='center',
