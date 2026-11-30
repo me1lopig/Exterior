@@ -260,13 +260,16 @@ def crear_figura_perfil(
             textposition='middle left',textfont={'size':proyecto.texto_ensayos_pt,'color':'#855F2E'},
             marker={'symbol':'square','size':7,'color':'#855F2E'}, name='Muestras'))
     if laboratorio is not None and len(laboratorio) and capas.get('laboratorio',False):
-        labs=laboratorio.loc[laboratorio['tipo'].ne('SPT')].copy()
+        labs=laboratorio
         ubi={str(r.sondeo_id):(float(r.s_m),float(r.cota_boca_m)) for r in sondeos.itertuples(index=False)}
         from perfil_geologico.calculos.laboratorio import texto_laboratorio
         for r in labs.itertuples(index=False):
             if r.reconocimiento not in ubi: continue
             pk,cota=ubi[r.reconocimiento]
-            contenido=texto_laboratorio(r, proyecto.campos_laboratorio)
+            seleccion = proyecto.campos_laboratorio
+            if r.tipo == 'SPT' and not texto_laboratorio(r, [k for k in seleccion if k not in ('unidad_geotecnica','uscs')]):
+                continue
+            contenido=texto_laboratorio(r, seleccion)
             if not contenido: continue
             origen=f"{getattr(r, 'archivo', '')}, fila {getattr(r, 'fila', '')}; {getattr(r, 'tipo', '')}"
             figura.add_annotation(x=pk,y=cota-float(r.profundidad_m),text=contenido, hovertext=origen,
