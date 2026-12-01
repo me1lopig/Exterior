@@ -272,3 +272,45 @@ def test_proyecto_guardado_v08_migra_sta_como_punto_terreno():
     assert 'es_origen' not in puntos.columns
     assert puntos.set_index('reconocimiento').loc['STA','tipo_punto']=='terreno'
     assert terreno_de_campana(restaurado,proyectar_puntos(restaurado['Sondeos'],restaurado['Eje']))['s_m'].tolist()[0]==0.0
+
+
+@pytest.mark.parametrize("nombre", ["PERFIL-1.xlsx", "perfil_02.xlsx", "PeRfIl_Longitudinal.xlsx"])
+def test_perfil_nombre_flexible(nombre):
+    libros = _libros()
+    libros[nombre] = libros.pop("foo.xlsx")
+    datos, _ = importar_campana(libros)
+    assert len(datos["Sondeos"]) == 1
+
+
+def test_perfil_nombre_no_sustituye_cabeceras():
+    with pytest.raises(ValueError, match="cabeceras obligatorias"):
+        importar_campana({"PERFIL-1.xlsx": _xlsx([["nada"], [42]])})
+
+
+def test_perfil_varios_candidatos():
+    libros = _libros()
+    libros["PeRfIl_2.xlsx"] = libros["foo.xlsx"]
+    with pytest.raises(ValueError, match="varios archivos candidatos"):
+        importar_campana(libros)
+
+
+def test_rellenos_sucesivos_conservan_geometria_y_estilos():
+    from perfil_geologico.calculos.zonas import actualizar_rellenos
+    datos, _ = importar_campana(_libros())
+    unidades = datos["Unidades"]
+    ids = unidades["unidad_id"].tolist()
+    zonas = [{"zona_id": f"Z{i}", "coordenadas": [[i, 0], [i+1, 0], [i, 1]],
+              "unidad_id": "", "color": "#D9DDE2", "trama": "sin_trama"} for i in range(3)]
+    for i in range(3):
+        zonas = actualizar_rellenos(zonas, [{"zona_id": f"Z{i}", "unidad_id": ids[i % len(ids)],
+                     "trama": "horizontal"}], unidades)
+    assert all(z["unidad_id"] and z["trama"] == "horizontal" for z in zonas)
+    assert zonas[0]["coordenadas"] == [[0, 0], [1, 0], [0, 1]]
+    proyecto = Proyecto()
+    proyecto.zonas = zonas
+    proyecto.modo_sondeos = "original"
+    datos["Unidades_interpretadas"] = unidades.copy()
+    restaurado, tablas = proyecto_desde_json(proyecto_a_json(proyecto, datos))
+    assert restaurado.zonas == zonas
+    assert restaurado.modo_sondeos == "original"
+    assert len(tablas["Unidades_interpretadas"]) == len(unidades)
