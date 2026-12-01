@@ -467,9 +467,9 @@ def contactos_a_dxf(
             z=marca['terreno_m']
             texto(f'{z:.2f}' if z is not None else '-',pk,base-1.5*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER')
         for rec in guitarra['reconocimientos'] if proyecto.capas.get('guitarra',True) else []:
-            altura = 2.5 if rec['tipo'] == 'Sondeo' else 3.5
+            altura = 2.5 if rec['tipo'] != 'DPSH' else 3.5
             rgb(texto(rec['nombre'],rec['pk_m'],base-altura*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER'), '0A5E80' if rec['tipo']=='Sondeo' else 'B6383B')
-        for n,etiqueta in enumerate(('PK (m)','Cota (m)','Sondeos','Penetrómetros')) if proyecto.capas.get('guitarra',True) else []:
+        for n,etiqueta in enumerate(('PK (m)','Cota (m)','Sondeos / calicatas','Penetrómetros')) if proyecto.capas.get('guitarra',True) else []:
             texto(etiqueta,inicio-tam_guitarra,base-(n+.5)*alto,tam_guitarra,'GUITARRA','MIDDLE_RIGHT')
     # Las anotaciones de ensayo son texto CAD real, en capas independientes.
     if sondeos is not None and not sondeos.empty:
@@ -923,13 +923,13 @@ def _figura_perfil_documento(
         cot=m['terreno_m']
         ax_g.text(pk,2.5,f'{cot:.2f}' if cot is not None else '—',ha='center',va='center',fontsize=8)
     for item in guitarra['reconocimientos'] if proyecto.capas.get('guitarra',True) else []:
-        altura = 1.5 if item['tipo'] == 'Sondeo' else 0.5
+        altura = 1.5 if item['tipo'] != 'DPSH' else 0.5
         ax_g.text(item['pk_m'],altura,item['nombre'],ha='center',va='center',
                   fontsize=proyecto.texto_guitarra_pt,rotation=25,
                   color='#B6383B' if item['tipo']=='DPSH' else '#0A5E80')
     from matplotlib.transforms import blended_transform_factory
     left_axes=blended_transform_factory(ax_g.transAxes,ax_g.transData)
-    for y,texto in ((3.5,'PK (m)'),(2.5,'Cota (m)'),(1.5,'Sondeos'),(.5,'Penetrómetros')) if proyecto.capas.get('guitarra',True) else []:
+    for y,texto in ((3.5,'PK (m)'),(2.5,'Cota (m)'),(1.5,'Sondeos / calicatas'),(.5,'Penetrómetros')) if proyecto.capas.get('guitarra',True) else []:
         ax_g.text(-.008,y,texto,transform=left_axes,ha='right',va='center',fontsize=8,clip_on=False)
     ax_g.set_xlabel('Distancia sobre el perfil / PK (m)',fontsize=9)
     ax.tick_params(axis='x', bottom=False, labelbottom=False)
