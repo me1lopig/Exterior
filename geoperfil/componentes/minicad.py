@@ -28,6 +28,8 @@ def _rectangulos_sondeos(
     colores = dict(zip(unidades["unidad_id"].astype(str), unidades["color"].astype(str)))
     rectangulos: list[dict] = []
     observados: list[dict] = []
+    if sondeos.empty:
+        return rectangulos, observados
     ancho = max(float(sondeos["s_m"].max() - sondeos["s_m"].min()) * 0.006, 0.45)
     for sondeo in sondeos.itertuples(index=False):
         grupo = intervalos[intervalos["sondeo_id"] == sondeo.sondeo_id].sort_values("desde_m")
@@ -83,7 +85,7 @@ def modelo_minicad(
     s_terreno, z_terreno = linea_terreno(sondeos, terreno_puntos)
     rectangulos, observados = _rectangulos_sondeos(sondeos, intervalos, unidades)
     base = base_dominio(sondeos, dpsh, terreno_puntos=terreno_puntos)
-    zmax = float(max(float(z_terreno.max()), float(sondeos["cota_boca_m"].max()),
+    zmax = float(max(float(z_terreno.max()), float(sondeos["cota_boca_m"].max()) if not sondeos.empty else -np.inf,
                      float(dpsh["cota_inicio_m"].max()) if len(dpsh) else -np.inf)) + 1.5
     xmin, xmax = float(s_terreno.min()), float(s_terreno.max())
     margen_x = max((xmax - xmin) * 0.04, 2.0)
