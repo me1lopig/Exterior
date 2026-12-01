@@ -28,6 +28,7 @@ from perfil_geologico.calculos.presentacion import limites_perfil
 from perfil_geologico.calculos.zonas import (
     TRAMAS,
     asignar_estilos_zonas,
+    actualizar_rellenos,
     construir_zonas,
     validar_contactos_dominio,
 )
@@ -141,6 +142,9 @@ def _estado_sidebar(pagina: str) -> None:
                         etiqueta, value=bool(proyecto.capas.get(clave, False)),
                         key=f"capa-{clave}",
                     )
+            modos = {"interpretado": "Unidades interpretadas", "sin_relleno": "Sin relleno", "original": "Litología original"}
+            proyecto.modo_sondeos = st.selectbox("Representación de sondeos", list(modos),
+                index=list(modos).index(proyecto.modo_sondeos), format_func=modos.get, key="modo-sondeos")
             if proyecto.capas.get('laboratorio', False):
                 proyecto.campos_laboratorio = st.multiselect(
                     'Datos de laboratorio', list(CAMPOS_LABORATORIO),
@@ -179,9 +183,25 @@ def _estado_sidebar(pagina: str) -> None:
 def _limpiar_preferencias_widgets() -> None:
     """Evita que controles de la campana anterior sobrescriban el JSON cargado."""
     claves = [f"capa-{nombre}" for nombre, _ in CAPAS_PERFIL]
-    claves += ["texto-general", "texto-ensayos", "texto-guitarra", "escala_h", "escala_v"]
+    claves += ["texto-general", "texto-ensayos", "texto-guitarra", "escala_h", "escala_v", "modo-sondeos"]
     for clave in claves:
         st.session_state.pop(clave, None)
+
+
+def _catalogo_interpretacion():
+    datos = st.session_state.datos
+    return datos.get("Unidades_interpretadas", datos["Unidades"])
+
+
+def _limpiar_carga_campana():
+    for clave in ("archivos_campana", "campana_pendiente", "campana_huella_pendiente",
+                  "campana_avisos_pendientes", "campana_error", "edicion_huella",
+                  "libros_corregidos", "correcciones_campana", "archivo-editor"):
+        st.session_state.pop(clave, None)
+    st.session_state.carga_revision = st.session_state.get("carga_revision", 0) + 1
+    st.session_state.revision_editor = st.session_state.get("revision_editor", 0) + 1
+    st.session_state.ultimo_evento_cad = None
+    st.session_state.pop("error_guardado_cad", None)
 
 
 def _acciones_proyecto() -> None:
@@ -206,6 +226,7 @@ def _acciones_proyecto() -> None:
                 st.session_state.hipotesis_referencia = ""
                 st.session_state.revision_datos += 1
                 _limpiar_preferencias_widgets()
+                _limpiar_carga_campana()
                 for clave in ("campana_pendiente", "campana_huella_pendiente",
                               "campana_avisos_pendientes", "pagina_principal"):
                     st.session_state.pop(clave, None)
@@ -226,6 +247,7 @@ def _acciones_proyecto() -> None:
                     st.session_state.revision_datos += 1
                     st.session_state.avisos_importacion = []
                     _limpiar_preferencias_widgets()
+                    _limpiar_carga_campana()
                     st.rerun()
                 except (ValueError, KeyError, TypeError) as exc:
                     st.error(f"Proyecto no válido: {exc}")
@@ -281,21 +303,43 @@ def vista_datos() -> None:
     with st.expander("Datos generales del proyecto y escalas", expanded=False):
         vista_proyecto()
     with st.expander("Importar campana desde varios archivos Excel", expanded=True):
-        st.caption("PERFIL1.xlsx (obligatorio): PK acumulado y cota del terreno. BKFL, DPRG, ISPT y ListadoLab son opcionales. STA es un punto topografico del terreno, no una prospeccion.")
-        libros = st.file_uploader("Seleccionar archivos de campana", type=["xlsx"], accept_multiple_files=True, key="libros-campana")
-        if libros:
-            st.write("Archivos seleccionados:", ", ".join(f.name for f in libros))
-        # La previsualizacion solo vale para el conjunto exacto de archivos validado.
+        st.caption("Archivo de perfil (obligatorio): PK acumulado y cota del terreno. BKFL, DPRG, ISPT y ListadoLab son opcionales. STA es un punto topografico del terreno, no una prospeccion.")
         from hashlib import sha256
-        huella = tuple(sorted((f.name,sha256(f.getvalue()).hexdigest()) for f in libros)) if libros else ()
-        if st.session_state.get("campana_huella_pendiente") != huella:
-            st.session_state.pop("campana_pendiente", None)
-            st.session_state.pop("campana_avisos_pendientes", None)
+        from io import BytesIO
+        almacen = st.session_state.setdefault("archivos_campana", {})
+        cargas = st.file_uploader("Seleccionar archivos de campana", type=["xlsx"],
+            accept_multiple_files=True, key=f"libros-campana-{st.session_state.get('carga_revision', 0)}")
+        if cargas:
+            for f in cargas:
+                almacen[f.name] = f.getvalue()
+            st.session_state.carga_revision = st.session_state.get("carga_revision", 0) + 1
+            st.rerun()
+        if almacen:
+            st.write("Archivos conservados:", ", ".join(almacen))
+            quitar = st.multiselect("Archivos que desea retirar", list(almacen), key=f"retirar-{st.session_state.get('carga_revision', 0)}")
+            if st.button("Retirar seleccionados", disabled=not quitar):
+                for nombre in quitar:
+                    almacen.pop(nombre, None)
+                    st.session_state.get("libros_corregidos", {}).pop(nombre, None)
+                    st.session_state.get("correcciones_campana", {}).pop(nombre, None)
+                st.session_state.carga_revision = st.session_state.get("carga_revision", 0) + 1
+                st.rerun()
+        libros = []
+        for nombre, contenido in almacen.items():
+            libro = BytesIO(contenido)
+            libro.name = nombre
+            libros.append(libro)
+        huella = tuple(sorted((f.name,sha256(f.getvalue()).hexdigest()) for f in libros))
         if st.session_state.get("edicion_huella") != huella:
+            anteriores = dict(st.session_state.get("edicion_huella", ()))
+            vigentes = dict(huella)
+            conservados = {n for n, h in vigentes.items() if anteriores.get(n) == h}
+            for clave in ("libros_corregidos", "correcciones_campana"):
+                st.session_state[clave] = {n:v for n,v in st.session_state.get(clave, {}).items() if n in conservados}
             st.session_state.edicion_huella = huella
-            st.session_state.libros_corregidos = {}
-            st.session_state.correcciones_campana = {}
             st.session_state.revision_editor = st.session_state.get("revision_editor", 0) + 1
+            for clave in ("campana_pendiente", "campana_huella_pendiente", "campana_avisos_pendientes", "campana_error"):
+                st.session_state.pop(clave, None)
         if libros and len({f.name for f in libros}) == len(libros):
             with st.expander("Visualizar y corregir archivos", expanded=False):
                 st.caption("Primera hoja; la fila 1 contiene las cabeceras. Los cambios se aplican a una copia y requieren nueva validacion.")
@@ -314,6 +358,8 @@ def vista_datos() -> None:
                         st.session_state.libros_corregidos[nombre_editor] = corregido
                         st.session_state.correcciones_campana[nombre_editor] = cambios
                         st.session_state.pop("campana_pendiente", None)
+                        st.session_state.pop("campana_error", None)
+                        st.session_state.pop("campana_avisos_pendientes", None)
                         st.session_state.revision_editor += 1
                         st.rerun()
                     if nombre_editor in st.session_state.libros_corregidos:
@@ -334,6 +380,7 @@ def vista_datos() -> None:
                 cambios = [c for registros in st.session_state.correcciones_campana.values() for c in registros]
                 if cambios:
                     nuevos['Correcciones'] = pd.DataFrame(cambios)
+                st.session_state.pop("campana_error", None)
                 st.session_state.campana_pendiente = nuevos
                 st.session_state.campana_huella_pendiente = huella
                 st.session_state.campana_avisos_pendientes = avisos
@@ -342,7 +389,9 @@ def vista_datos() -> None:
             except (ValueError,KeyError,TypeError) as exc:
                 st.session_state.pop("campana_pendiente", None)
                 st.session_state.pop("campana_huella_pendiente", None)
-                st.error(str(exc))
+                st.session_state.campana_error = str(exc)
+        if st.session_state.get("campana_error"):
+            st.error(st.session_state.campana_error)
         if "campana_pendiente" in st.session_state:
             pendiente = st.session_state.campana_pendiente
             st.dataframe(pendiente["Estaciones"].rename(columns={"reconocimiento": "punto_id"}), use_container_width=True, hide_index=True)
@@ -362,6 +411,8 @@ def vista_datos() -> None:
             confirmar_campana=st.checkbox("Confirmo la sustitucion de datos y el descarte de la interpretacion actual", key="confirmar-campana")
             if st.button("Aplicar campana validada", type="primary", disabled=not confirmar_campana):
                 st.session_state.datos = pendiente
+                st.session_state.ultimo_evento_cad = None
+                st.session_state.pop("error_guardado_cad", None)
                 st.session_state.revision_datos += 1
                 st.session_state.contactos = []
                 st.session_state.zonas = []
@@ -395,7 +446,7 @@ def vista_datos() -> None:
             st.caption("Los datos aplicados son de solo lectura. Para corregirlos, use una copia y vuelva a validar la campana.")
         for aviso in st.session_state.get("avisos_importacion",[]): st.warning(aviso)
     if st.session_state.datos["Eje"].empty:
-        st.info("No hay campana cargada. Seleccione PERFIL1.xlsx y los libros complementarios para comenzar.")
+        st.info("No hay campana cargada. Seleccione el archivo de perfil y los libros complementarios para comenzar.")
         return
     with st.expander("Tablas internas de consulta (solo lectura)"):
         for nombre in TABLAS:
@@ -480,9 +531,46 @@ def vista_unidades() -> None:
     st.header("Unidades geológicas")
     st.caption("Personalice nombres y colores. Se conserva el código de estrato original "
                "para que los intervalos y contactos sigan vinculados a la misma unidad.")
-    tabla = st.session_state.datos["Unidades"]
+    tabla = _catalogo_interpretacion()
+    st.caption("El catálogo interpretado es independiente de los estratos originales de BKFL.")
+    with st.expander("Añadir o retirar unidades", expanded=False):
+        codigo = st.text_input("Código de nueva unidad", key="nueva-unidad-codigo").strip()
+        nombre = st.text_input("Nombre de nueva unidad", key="nueva-unidad-nombre").strip()
+        color = st.color_picker("Color de nueva unidad", "#A8B9CE", key="nueva-unidad-color")
+        if st.button("Añadir unidad", disabled=not codigo or not nombre):
+            if codigo in set(tabla["unidad_id"].astype(str)):
+                st.error("Código de unidad ya existente.")
+            else:
+                orden = int(tabla["orden"].max()) + 1 if not tabla.empty else 1
+                nueva = pd.DataFrame([{"unidad_id":codigo,"nombre":nombre,"orden":orden,"color":color}])
+                st.session_state.datos["Unidades_interpretadas"] = pd.concat([tabla,nueva],ignore_index=True)
+                st.session_state.revision_datos += 1
+                st.rerun()
+        retirar = st.selectbox("Unidad a retirar", [""] + tabla["unidad_id"].astype(str).tolist())
+        destino = st.selectbox("Reasignar referencias a", [""] + [x for x in tabla["unidad_id"].astype(str) if x != retirar],
+            format_func=lambda x:x or "Sin asignar")
+        confirmar_retirada = st.checkbox("Confirmo retirar la unidad y reasignar sus referencias")
+        if st.button("Retirar unidad", disabled=not retirar or not confirmar_retirada):
+            nueva = tabla.loc[tabla["unidad_id"].astype(str)!=retirar].copy()
+            colores = dict(zip(nueva["unidad_id"], nueva["color"]))
+            for zona in st.session_state.zonas:
+                if zona.get("unidad_id")==retirar:
+                    zona.update(unidad_id=destino,color=colores.get(destino,"#D9DDE2"))
+                    if not destino:
+                        zona["trama"]="sin_trama"
+            for contacto in st.session_state.contactos:
+                if contacto.unidad_superior==retirar:
+                    contacto.unidad_superior=destino
+                if contacto.unidad_inferior==retirar:
+                    contacto.unidad_inferior=destino
+                    contacto.color=colores.get(destino,"#334155")
+            st.session_state.datos["Unidades_interpretadas"]=nueva
+            st.session_state.proyecto.zonas=st.session_state.zonas
+            st.session_state.proyecto.contactos=st.session_state.contactos
+            st.session_state.revision_datos += 1
+            st.rerun()
     if tabla.empty:
-        st.info("Cargue un libro BKFL para definir las unidades geológicas.")
+        st.info("Añada una unidad para comenzar.")
         return
     from perfil_geologico.calculos.estilos_unidades import (
         aplicar_edicion_unidades, aplicar_paleta_contactos,
@@ -522,7 +610,7 @@ def vista_unidades() -> None:
         except ValueError as exc:
             st.error(f"No se pudieron actualizar las unidades: {exc}")
         else:
-            st.session_state.datos["Unidades"] = nuevas_unidades
+            st.session_state.datos["Unidades_interpretadas"] = nuevas_unidades
             st.session_state.zonas = nuevas_zonas
             aplicar_paleta_contactos(st.session_state.contactos, nuevas_unidades)
             st.session_state.proyecto.zonas = nuevas_zonas
@@ -683,7 +771,11 @@ def vista_interpretacion() -> None:
         texto_general_pt=st.session_state.proyecto.texto_general_pt,
         texto_ensayos_pt=st.session_state.proyecto.texto_ensayos_pt,
     )
-    respuesta = minicad_geologico(modelo, key="minicad-principal")
+    modelo["unidades"] = _catalogo_interpretacion()[["unidad_id","nombre","color"]].to_dict("records")
+    modelo["modo_sondeos"] = st.session_state.proyecto.modo_sondeos
+    modelo["evento_confirmado"] = st.session_state.ultimo_evento_cad
+    modelo["error_guardado"] = st.session_state.get("error_guardado_cad", "")
+    respuesta = minicad_geologico(modelo, key=f"minicad-principal-{st.session_state.revision_datos}")
     if isinstance(respuesta, str):
         try:
             respuesta = json.loads(respuesta)
@@ -704,6 +796,9 @@ def vista_interpretacion() -> None:
                     terreno_puntos=terreno_de_campana(st.session_state.datos, sondeos), dpsh=dpsh)
                 if respuesta.get("limpiar_interpretacion") and not contactos:
                     zonas, avisos = [], []
+                elif contactos == st.session_state.contactos and st.session_state.zonas:
+                    zonas = actualizar_rellenos(st.session_state.zonas, respuesta.get("zonas", []), _catalogo_interpretacion())
+                    avisos = st.session_state.get("avisos_topologia", [])
                 else:
                     zonas, avisos = construir_zonas(
                         sondeos, contactos, list(respuesta.get("zonas", [])),
@@ -714,11 +809,16 @@ def vista_interpretacion() -> None:
                 st.session_state.zonas = zonas
                 st.session_state.avisos_topologia = avisos
                 st.session_state.ultimo_evento_cad = evento
+                st.session_state.pop("error_guardado_cad", None)
                 st.session_state.proyecto.contactos = contactos
                 st.session_state.proyecto.zonas = zonas
                 st.rerun()
             except (ValueError, RuntimeError, KeyError, TypeError) as exc:
-                st.error(f"No se pudo guardar la interpretacion: {exc}")
+                st.session_state.ultimo_evento_cad = evento
+                st.session_state.error_guardado_cad = f"No se pudo guardar la interpretacion: {exc}"
+                st.rerun()
+    if st.session_state.get("error_guardado_cad"):
+        st.error(st.session_state.error_guardado_cad)
 
     for aviso in st.session_state.get("avisos_topologia", []):
         st.warning(aviso)
@@ -793,7 +893,7 @@ def vista_interpretacion() -> None:
             tabla_zonas = pd.DataFrame(st.session_state.zonas)[
                 ["zona_id", "etiqueta", "unidad_id", "trama", "area_m2"]
             ]
-            unidades = st.session_state.datos["Unidades"]["unidad_id"].astype(str).tolist()
+            unidades = _catalogo_interpretacion()["unidad_id"].astype(str).tolist()
             tabla_editada = st.data_editor(
                 tabla_zonas, use_container_width=True, hide_index=True, disabled=["zona_id", "etiqueta", "area_m2"],
                 column_config={
@@ -804,7 +904,7 @@ def vista_interpretacion() -> None:
             )
             if st.button("Aplicar unidades y tramas"):
                 st.session_state.zonas = asignar_estilos_zonas(
-                    st.session_state.zonas, tabla_editada, st.session_state.datos["Unidades"]
+                    st.session_state.zonas, tabla_editada, _catalogo_interpretacion()
                 )
                 st.rerun()
 
@@ -849,7 +949,7 @@ def vista_perfil() -> None:
         return
     figura = crear_figura_perfil(
         st.session_state.proyecto, sondeos, st.session_state.datos["Intervalos"],
-        st.session_state.datos["Unidades"], st.session_state.contactos, dpsh,
+        _catalogo_interpretacion(), st.session_state.contactos, dpsh,
         st.session_state.datos["Lecturas_DPSH"], zonas=st.session_state.zonas,
         escala_dpsh=escala, mostrar_rellenos=rellenos, mostrar_dpsh=mostrar_dpsh,
         rango_pk=rango, paso_guitarra=st.session_state.proyecto.guitarra_paso_m,
@@ -899,7 +999,7 @@ def vista_exportacion() -> None:
     manifest_base = crear_manifest(proyecto, datos)
     proyecto_json = proyecto_a_json(proyecto, datos)
     figura = crear_figura_perfil(
-        proyecto, sondeos, datos["Intervalos"], datos["Unidades"],
+        proyecto, sondeos, datos["Intervalos"], _catalogo_interpretacion(),
         st.session_state.contactos, dpsh, datos["Lecturas_DPSH"],
         zonas=st.session_state.zonas, escala_dpsh=escala, rango_pk=rango,
         paso_guitarra=proyecto.guitarra_paso_m, **extras,
@@ -908,13 +1008,13 @@ def vista_exportacion() -> None:
     dxf = contactos_a_dxf(
             st.session_state.contactos, st.session_state.zonas, proyecto=proyecto,
             sondeos=sondeos, dpsh=dpsh, lecturas_dpsh=datos["Lecturas_DPSH"],
-            intervalos=datos["Intervalos"], unidades=datos["Unidades"],
+            intervalos=datos["Intervalos"], unidades=_catalogo_interpretacion(),
             rango_pk=rango, escala_dpsh=escala, huella_proyecto=huella, **extras,
         )
     png = None
     try:
         png = figura_perfil_imagen(
-            proyecto, sondeos, datos["Intervalos"], datos["Unidades"],
+            proyecto, sondeos, datos["Intervalos"], _catalogo_interpretacion(),
             st.session_state.contactos, dpsh, datos["Lecturas_DPSH"], escala,
             zonas=st.session_state.zonas, rango_pk=rango, formato="png",
             huella_proyecto=huella, **extras,
