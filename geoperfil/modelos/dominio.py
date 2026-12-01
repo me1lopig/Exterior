@@ -66,6 +66,7 @@ class Proyecto:
         'rellenos': True, 'penetracion': True, 'guitarra': True,
         'spt': True, 'muestras': False, 'laboratorio': False,
     })
+    modo_sondeos: str = 'interpretado'
     texto_general_pt: int = 10
     texto_ensayos_pt: int = 9
     texto_guitarra_pt: int = 8
@@ -131,6 +132,7 @@ class Proyecto:
             pk_fin_m=float(data.get("pk_fin_m", 100.0)),
             guitarra_paso_m=float(data.get("guitarra_paso_m", 50.0)),
             capas={**cls().capas, **{str(k):bool(v) for k,v in data.get('capas',{}).items()}},
+            modo_sondeos=data.get('modo_sondeos', 'interpretado') if data.get('modo_sondeos', 'interpretado') in ('original','sin_relleno','interpretado') else 'interpretado',
             texto_general_pt=max(6,min(18,int(data.get('texto_general_pt',10)))),
             texto_ensayos_pt=max(6,min(18,int(data.get('texto_ensayos_pt',9)))),
             texto_guitarra_pt=max(6,min(18,int(data.get('texto_guitarra_pt',8)))),
