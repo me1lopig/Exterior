@@ -19,6 +19,7 @@ from perfil_geologico.calculos.contactos import (
     vertices_a_dataframe,
 )
 from perfil_geologico.calculos.proyeccion import proyectar_puntos, longitud_eje
+from perfil_geologico.calculos.elementos_perfil import COLUMNAS, ESTILOS, validar_elementos, elementos_visibles
 from perfil_geologico.calculos.terreno import terreno_de_campana, incidencias_cota_inicio
 from perfil_geologico.calculos.dpsh import distribucion_curvas
 from perfil_geologico.calculos.laboratorio import CAMPOS_LABORATORIO
@@ -538,6 +539,26 @@ def vista_datos() -> None:
         st.success("Datos de campana validados.")
 
 
+def _editar_elementos():
+    datos = st.session_state.datos
+    with st.expander("Nivel freático y geometría de proyecto", expanded=False):
+        st.caption("PK y cotas absolutas en metros. Cada fila es independiente. Agua observada: punto con fecha y fuente; agua interpretada: segmento explícito. No se generan contactos ni se extrapola.")
+        tabla = datos.get("Elementos_perfil", pd.DataFrame(columns=COLUMNAS))
+        with st.form("elementos-perfil"):
+            editada = st.data_editor(tabla, num_rows="dynamic", hide_index=True,
+                key=f"elementos-{st.session_state.revision_datos}-{st.session_state.get('revision_elementos',0)}",
+                column_config={"tipo":st.column_config.SelectboxColumn("Tipo",options=list(ESTILOS)),
+                    "evidencia":st.column_config.SelectboxColumn("Evidencia", options=["observado","interpretado","proyecto"]),
+                    "visible":st.column_config.CheckboxColumn("Visible",default=True)})
+            if st.form_submit_button("Guardar elementos auxiliares"):
+                try:
+                    datos["Elementos_perfil"] = validar_elementos(editada, longitud_eje(datos["Eje"]))
+                    st.session_state.revision_elementos = st.session_state.get("revision_elementos",0)+1
+                    st.rerun()
+                except ValueError as exc:
+                    st.error(str(exc))
+
+
 def vista_trazado() -> None:
     st.header("Eje y proyeccion")
     proyecto = st.session_state.proyecto
@@ -555,6 +576,7 @@ def vista_trazado() -> None:
         return
     if "Estaciones" in st.session_state.datos:
         st.info("Campana por PK: las coordenadas X del eje son PK acumulados; Y=0. Las cotas se toman de PERFIL1.")
+    _editar_elementos()
     st.subheader("Extension del perfil")
     longitud = longitud_eje(st.session_state.datos["Eje"])
     opciones = {"Eje completo": "eje_completo", "Reconocimientos extremos": "reconocimientos", "Intervalo manual": "manual"}
@@ -849,6 +871,7 @@ def vista_interpretacion() -> None:
         texto_general_pt=st.session_state.proyecto.texto_general_pt,
         texto_ensayos_pt=st.session_state.proyecto.texto_ensayos_pt,
     )
+    modelo["elementos"] = elementos_visibles(st.session_state.datos.get("Elementos_perfil"), longitud_eje(st.session_state.datos["Eje"]))
     modelo["unidades"] = _catalogo_interpretacion()[["unidad_id","nombre","color"]].to_dict("records")
     modelo["modo_sondeos"] = st.session_state.proyecto.modo_sondeos
     modelo["evento_confirmado"] = st.session_state.ultimo_evento_cad
@@ -1025,6 +1048,7 @@ def vista_perfil() -> None:
         'muestras':st.session_state.datos.get('Muestras'),
         'laboratorio':st.session_state.datos.get('Laboratorio'),
         'unidades_originales':st.session_state.datos['Unidades'],
+        'elementos':elementos_visibles(st.session_state.datos.get('Elementos_perfil'), longitud_eje(st.session_state.datos['Eje'])),
     }
     try:
         rango = limites_perfil(st.session_state.proyecto, st.session_state.datos["Eje"], sondeos, dpsh)
@@ -1122,6 +1146,7 @@ def vista_exportacion() -> None:
         'muestras':datos.get('Muestras'),
         'laboratorio':datos.get('Laboratorio'),
         'unidades_originales':datos['Unidades'],
+        'elementos':elementos_visibles(datos.get('Elementos_perfil'), longitud_eje(datos['Eje'])),
     }
     st.caption("Las exportaciones utilizan las capas y tamanos de texto guardados desde la pestana Perfil.")
     huella = huella_proyecto(proyecto, datos)
