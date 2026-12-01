@@ -306,12 +306,12 @@ def crear_figura_perfil(
                 mode='text', xaxis='x2', yaxis='y2',
                 textfont={'size':proyecto.texto_guitarra_pt,'color':'#283849'}, hoverinfo='skip',showlegend=False))
         for rec in guitarra['reconocimientos']:
-            altura = 1.5 if rec['tipo'] == 'Sondeo' else 0.5
+            altura = 1.5 if rec['tipo'] != 'DPSH' else 0.5
             figura.add_trace(go.Scatter(
                 x=[rec['pk_m']], y=[altura], mode='text', text=[rec['nombre']],
                 xaxis='x2', yaxis='y2', textfont={'size':proyecto.texto_guitarra_pt,'color':'#0A5E80' if rec['tipo']=='Sondeo' else '#B6383B'},
                 hovertemplate=f"{rec['tipo']} {rec['nombre']} - PK {rec['pk_m']:.2f} m<extra></extra>",showlegend=False))
-        for altura, nombre in ((3.5,'PK (m)'),(2.5,'Cota (m)'),(1.5,'Sondeos'),(0.5,'Penetrómetros')):
+        for altura, nombre in ((3.5,'PK (m)'),(2.5,'Cota (m)'),(1.5,'Sondeos / calicatas'),(0.5,'Penetrómetros')):
             figura.add_annotation(xref='paper',yref='y2',x=0,y=altura,
                                   xanchor='right',xshift=-7,showarrow=False,
                                   text=nombre,font={'size':proyecto.texto_guitarra_pt,'color':'#344960'})
