@@ -197,7 +197,7 @@ def _catalogo_interpretacion():
 def _limpiar_carga_campana():
     for clave in ("archivos_campana", "campana_pendiente", "campana_huella_pendiente",
                   "campana_avisos_pendientes", "campana_error", "edicion_huella",
-                  "libros_corregidos", "correcciones_campana", "archivo-editor"):
+                  "libros_corregidos", "correcciones_campana", "archivo-editor", "confirmar-campana"):
         st.session_state.pop(clave, None)
     st.session_state.carga_revision = st.session_state.get("carga_revision", 0) + 1
     st.session_state.revision_editor = st.session_state.get("revision_editor", 0) + 1
@@ -212,13 +212,14 @@ def _acciones_proyecto() -> None:
     proyecto.contactos = st.session_state.contactos
     proyecto.zonas = st.session_state.zonas
     con_datos = not st.session_state.datos["Eje"].empty
+    con_trabajo = con_datos or bool(st.session_state.get("archivos_campana"))
     nombre_archivo = "geoperfil_proyecto.json"
     a, b, c, d = st.columns([1, 1, 1, 6], gap="small")
     with a:
         with st.popover("＋ Nuevo", use_container_width=True):
             st.caption("Vacía la campaña y la interpretación actuales.")
             confirmado = st.checkbox("Confirmo el descarte de los cambios actuales", key="nuevo-confirmado")
-            if st.button("Crear proyecto vacío", disabled=con_datos and not confirmado,
+            if st.button("Crear proyecto vacío", disabled=con_trabajo and not confirmado,
                          use_container_width=True, key="nuevo-aplicar"):
                 st.session_state.proyecto = Proyecto(nombre="Perfil geológico")
                 st.session_state.datos = crear_datos_vacios()
@@ -238,7 +239,7 @@ def _acciones_proyecto() -> None:
             carga = st.file_uploader("Proyecto GeoPerfil (JSON)", type=["json"], key="abrir-json")
             confirmado = st.checkbox("Confirmo sustituir el proyecto actual", key="abrir-confirmado")
             if st.button("Abrir proyecto", use_container_width=True,
-                         disabled=carga is None or (con_datos and not confirmado), key="abrir-aplicar"):
+                         disabled=carga is None or (con_trabajo and not confirmado), key="abrir-aplicar"):
                 try:
                     nuevo, datos = proyecto_desde_json(carga.getvalue())
                     st.session_state.proyecto = nuevo
@@ -299,6 +300,22 @@ def vista_proyecto() -> None:
     st.session_state.proyecto = proyecto
 
 
+def _incorporar_archivos_campana(almacen: dict, cargas) -> list[str]:
+    """Conserva los bytes originales; repetir una carga es una operación idempotente.
+
+    Un archivo distinto con el mismo nombre requiere retirar antes el anterior.
+    El almacén no depende del ciclo de vida del widget de Streamlit.
+    """
+    conflictos = set()
+    for archivo in cargas or []:
+        contenido = archivo.getvalue()
+        if archivo.name in almacen and almacen[archivo.name] != contenido:
+            conflictos.add(archivo.name)
+            continue
+        almacen.setdefault(archivo.name, contenido)
+    return sorted(conflictos)
+
+
 def vista_datos() -> None:
     st.header("Datos de campaña")
     st.markdown('<p class="section-note">Importe los libros originales y conserve la referencia de sus observaciones.</p>', unsafe_allow_html=True)
@@ -311,13 +328,17 @@ def vista_datos() -> None:
         almacen = st.session_state.setdefault("archivos_campana", {})
         cargas = st.file_uploader("Seleccionar archivos de campana", type=["xlsx"],
             accept_multiple_files=True, key=f"libros-campana-{st.session_state.get('carga_revision', 0)}")
-        if cargas:
-            for f in cargas:
-                almacen[f.name] = f.getvalue()
-            st.session_state.carga_revision = st.session_state.get("carga_revision", 0) + 1
-            st.rerun()
+        conflictos = _incorporar_archivos_campana(almacen, cargas)
+        if conflictos:
+            st.warning("No se han sustituido los archivos con el mismo nombre y distinto contenido: "
+                       + ", ".join(conflictos) + ". Retire primero los anteriores y vuelva a seleccionarlos.")
+        st.caption("Los archivos incorporados se conservan al cambiar de pestaña o validar. "
+                   "La lista inferior es la campaña de entrada; solo se retiran con Retirar seleccionados "
+                   "o al crear/abrir otro proyecto. Se mantienen durante esta sesión.")
         if almacen:
-            st.write("Archivos conservados:", ", ".join(almacen))
+            st.markdown(f"**Archivos conservados ({len(almacen)})**")
+            st.dataframe(pd.DataFrame([{"Archivo": n, "Tamaño (KiB)": round(len(b)/1024, 1)}
+                                       for n,b in almacen.items()]), hide_index=True, use_container_width=True)
             quitar = st.multiselect("Archivos que desea retirar", list(almacen), key=f"retirar-{st.session_state.get('carga_revision', 0)}")
             if st.button("Retirar seleccionados", disabled=not quitar):
                 for nombre in quitar:
@@ -340,7 +361,7 @@ def vista_datos() -> None:
                 st.session_state[clave] = {n:v for n,v in st.session_state.get(clave, {}).items() if n in conservados}
             st.session_state.edicion_huella = huella
             st.session_state.revision_editor = st.session_state.get("revision_editor", 0) + 1
-            for clave in ("campana_pendiente", "campana_huella_pendiente", "campana_avisos_pendientes", "campana_error"):
+            for clave in ("campana_pendiente", "campana_huella_pendiente", "campana_avisos_pendientes", "campana_error", "confirmar-campana"):
                 st.session_state.pop(clave, None)
         if libros and len({f.name for f in libros}) == len(libros):
             with st.expander("Visualizar y corregir archivos", expanded=False):
@@ -360,6 +381,8 @@ def vista_datos() -> None:
                         st.session_state.libros_corregidos[nombre_editor] = corregido
                         st.session_state.correcciones_campana[nombre_editor] = cambios
                         st.session_state.pop("campana_pendiente", None)
+                        st.session_state.pop("campana_huella_pendiente", None)
+                        st.session_state.pop("confirmar-campana", None)
                         st.session_state.pop("campana_error", None)
                         st.session_state.pop("campana_avisos_pendientes", None)
                         st.session_state.revision_editor += 1
@@ -373,7 +396,7 @@ def vista_datos() -> None:
                         st.dataframe(pd.DataFrame(cambios), use_container_width=True, hide_index=True)
                 except Exception as exc:
                     st.error(f"No se puede abrir el libro para editarlo: {exc}")
-        if st.button("Validar archivos", disabled=not libros):
+        if st.button("Validar archivos", disabled=not libros or bool(conflictos)):
             try:
                 nombres = [f.name for f in libros]
                 if len(nombres) != len(set(nombres)):
@@ -411,7 +434,7 @@ def vista_datos() -> None:
                                'no se calcula artificialmente cuando existe rechazo.')
             for aviso in st.session_state.get("campana_avisos_pendientes", []): st.warning(aviso)
             confirmar_campana=st.checkbox("Confirmo la sustitucion de datos y el descarte de la interpretacion actual", key="confirmar-campana")
-            if st.button("Aplicar campana validada", type="primary", disabled=not confirmar_campana):
+            if st.button("Aplicar campana validada", type="primary", disabled=not confirmar_campana or bool(conflictos)):
                 st.session_state.datos = pendiente
                 st.session_state.archivos_aplicados = archivos_documentales(st.session_state.get("archivos_campana", {}), st.session_state.get("libros_corregidos", {}))
                 st.session_state.ultimo_evento_cad = None
