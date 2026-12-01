@@ -155,13 +155,21 @@ def contactos_a_dxf(
     model = doc.modelspace()
     capas = ('TERRENO','SONDEOS','CONTACTOS','LENTEJONES','UNIDADES',
              'TRAMAS','DPSH','GUITARRA','TEXTOS','SPT','MUESTRAS','LABORATORIO',
-             'METADATOS','LEYENDA','CAJETIN','ESCALA_GRAFICA')
+             'METADATOS','LEYENDA','CAJETIN','ESCALA_GRAFICA','EJES','CUADRICULA',
+             'ROTULOS_UG','SIMBOLOGIA','VENTANA_GRAFICA')
     for capa in capas:
         if not doc.layers.has_entry(capa):
             doc.layers.new(name=capa)
     for capa, color in {'TERRENO': 7, 'DPSH': 1, 'SPT': 5, 'MUESTRAS': 30,
                         'LABORATORIO': 30}.items():
         doc.layers.get(capa).color = color
+    # Espesores de impresión (centésimas de milímetro), independientes del modelo.
+    for capa, peso in {'TERRENO':35,'SONDEOS':18,'DPSH':18,'SPT':18,'GUITARRA':13,
+                       'EJES':18,'CUADRICULA':9,'CAJETIN':25,'ESCALA_GRAFICA':18,
+                       'ROTULOS_UG':18,'SIMBOLOGIA':18}.items():
+        doc.layers.get(capa).dxf.lineweight = peso
+    doc.layers.get('VENTANA_GRAFICA').dxf.plot = 0
+    doc.layers.get('CUADRICULA').color = 8
     if not doc.appids.has_entry('GEOPERFIL'):
         doc.appids.add('GEOPERFIL')
     def nombre_capa(prefijo, identificador):
@@ -196,7 +204,17 @@ def contactos_a_dxf(
                                     dxfattribs={'layer':capa})
     extension = (float(rango_pk[1] - rango_pk[0]) if rango_pk else
                  float(fuente['s_m'].max() - fuente['s_m'].min()) if not fuente.empty else 100.0)
-    tam_general = max(.15, min(1.0, extension * float(proyecto.texto_general_pt) / 1500))
+    # Tamaño relativo al encuadre, no al zoom del visor. Conserva PK/cotas.
+    ancho_papel, alto_papel = dimensiones_papel(opciones)
+    relieve = float(fuente['cota_boca_m'].max()-fuente['cota_boca_m'].min()) if not fuente.empty else 0.
+    profundidades = [float(t['profundidad_m'].max()) for t in (sondeos, dpsh)
+                     if t is not None and not t.empty and 'profundidad_m' in t]
+    altura_ref = max(1., relieve + max(profundidades, default=0.))
+    m_por_mm = max(max(extension,1.) / max(ancho_papel*.72,1.),
+                   altura_ref / max(alto_papel*.55,1.))
+    tam_general = max(.12, m_por_mm * 2.8 * float(proyecto.texto_general_pt)/10)
+    tam_ensayo = max(.10, m_por_mm * 2.5 * float(proyecto.texto_ensayos_pt)/9)
+    tam_guitarra = max(.10, m_por_mm * 2.5 * float(proyecto.texto_guitarra_pt)/8)
     def texto(valor, x, y, tam=None, capa='TEXTOS', alineacion='LEFT'):
         asegurar_capa(capa)
         entidad = model.add_text(str(valor), dxfattribs={'layer':capa,'height':tam if tam is not None else tam_general})
@@ -237,6 +255,7 @@ def contactos_a_dxf(
             pass
         entidad.dxf.linetype = {'observado':'Continuous','proyectado':'DOT','interpretado':'DASHED'}.get(contacto.evidencia,'DASHED')
         entidad.dxf.ltscale = max(.01, extension/100.)
+        entidad.dxf.lineweight = 25
         xdata(entidad,'contacto',{
             'contacto_id':contacto.contacto_id,'nombre':contacto.nombre,
             'unidad_superior':contacto.unidad_superior,'unidad_inferior':contacto.unidad_inferior,
@@ -418,8 +437,13 @@ def contactos_a_dxf(
                 rgb(texto(ensayo.ensayo_id, ensayo.s_m, ensayo.cota_inicio_m+0.65, alineacion='BOTTOM_CENTER'),'B6383B')
         if rango_pk is None:
             rango_pk=(float(terreno['s_m'].min()),float(terreno['s_m'].max()))
+        paso = float(getattr(proyecto,'guitarra_paso_m',50.0))
+        largo = float(rango_pk[1]-rango_pk[0])
+        # Respeta el intervalo elegido si resulta legible; adapta extremos.
+        if largo > 0 and not 3 <= largo/paso <= 25:
+            paso = escala_barra(largo)
         guitarra=preparar_guitarra(sondeos,dpsh if dpsh is not None else pd.DataFrame(),
-                   rango_pk,float(getattr(proyecto,'guitarra_paso_m',50.0)),terreno_puntos=terreno_puntos)
+                   rango_pk,paso,terreno_puntos=terreno_puntos)
         inicio,fin=guitarra['limites']
         # La guitarra se sitúa bajo el último reconocimiento: Y son cotas CAD locales.
         cotas_fondo = [float(terreno['cota_boca_m'].min())]
@@ -428,9 +452,9 @@ def contactos_a_dxf(
         if dpsh is not None and not dpsh.empty:
             cotas_fondo.append(float((dpsh['cota_inicio_m']-dpsh['profundidad_m']).min()))
         cotas_fondo.extend(float(p[1]) for zona in (zonas or []) for p in zona.get('coordenadas',[]))
-        tam_guitarra = max(.12,min(.85,extension*float(proyecto.texto_guitarra_pt)/1500))
-        base=min(cotas_fondo)-max(2*tam_general,extension*.035,.5)
-        alto=max(tam_guitarra*2.7,.4)
+        # El intervalo se adapta solo a la representación DXF.
+        base=min(cotas_fondo)-max(4*tam_general,extension*.035,.5)
+        alto=max(tam_guitarra*3.1,.4)
         for h in range(5) if proyecto.capas.get('guitarra',True) else []:
             y=base-h*alto
             linea([(inicio,y),(fin,y)],'GUITARRA')
@@ -448,7 +472,7 @@ def contactos_a_dxf(
     # Las anotaciones de ensayo son texto CAD real, en capas independientes.
     if sondeos is not None and not sondeos.empty:
         ubicaciones={str(x.sondeo_id):(float(x.s_m),float(x.cota_boca_m)) for x in sondeos.itertuples(index=False)}
-        alto=max(.15,min(1.0,extension*float(proyecto.texto_ensayos_pt)/1500))
+        alto=tam_ensayo
         if spt is not None and len(spt) and proyecto.capas.get('spt',True):
             for r in spt.itertuples(index=False):
                 if r.sondeo_id in ubicaciones:
@@ -479,6 +503,65 @@ def contactos_a_dxf(
                 rgb(entidad,'6A5B4B')
                 xdata(entidad,'laboratorio',{**r._asdict(),'sha256_estado_canonico':huella_proyecto})
     if not fuente.empty:
+        import math
+        # Ejes y rótulos auxiliares: nunca transforman los puntos geológicos.
+        izquierda, derecha = map(float, rango_pk)
+        fondo = min(cotas_fondo)
+        techo = max(float(terreno['cota_boca_m'].max()),
+                    float(dpsh['cota_inicio_m'].max()) if dpsh is not None and not dpsh.empty else -math.inf)
+        paso_z = escala_barra(max(techo-fondo, .5))
+        z0 = math.floor(fondo/paso_z)*paso_z
+        z1 = math.ceil(techo/paso_z)*paso_z
+        x_eje = izquierda - max(tam_general*2, extension*.018)
+        linea([(x_eje,z0),(x_eje,z1)],'EJES')
+        linea([(izquierda,fondo),(derecha,fondo)],'EJES')
+        texto('COTA (m)',x_eje,z1+tam_general*.6,tam_general,'EJES','BOTTOM_RIGHT')
+        for k in range(int(round((z1-z0)/paso_z))+1):
+            z = z0+k*paso_z
+            linea([(x_eje-tam_general*.35,z),(x_eje+tam_general*.35,z)],'EJES')
+            texto(f'{z:.2f}'.rstrip('0').rstrip('.'),x_eje-tam_general*.6,z,tam_guitarra,'EJES','MIDDLE_RIGHT')
+            if opciones['cuadricula'] and fondo <= z <= techo:
+                e = linea([(izquierda,z),(derecha,z)],'CUADRICULA')
+                rgb(e,'A7B3BF')
+                e.transparency = .60
+        for marca in guitarra['marcas']:
+            pk = float(marca['pk_m'])
+            linea([(pk,fondo),(pk,fondo-tam_general*.45)],'EJES')
+            texto(f'{pk:g}',pk,fondo-tam_general*.75,tam_guitarra,'EJES','TOP_CENTER')
+            if opciones['cuadricula']:
+                e = linea([(pk,fondo),(pk,techo)],'CUADRICULA')
+                rgb(e,'A7B3BF')
+                e.transparency = .60
+        if opciones['cajetin']:
+            titulo = texto('PERFIL GEOLÓGICO-GEOTÉCNICO',izquierda,z1+tam_general*5.0,tam_general*1.7,'CAJETIN')
+            rgb(titulo,'005EB8')
+            texto(f'{proyecto.nombre} | PK {izquierda:g} - {derecha:g} m | Plano {opciones["plano"]} | Rev. {opciones["revision"]}',
+                  izquierda,z1+tam_general*3.0,tam_general,'CAJETIN')
+        if opciones['escala_grafica']:
+            metros = escala_barra(derecha-izquierda)
+            if metros > 0:
+                x,y = izquierda,z1+tam_general*1.8
+                linea([(x,y),(x+metros,y)],'ESCALA_GRAFICA')
+                for i in range(3):
+                    xx = x+metros*i/2
+                    linea([(xx,y-tam_general*.2),(xx,y+tam_general*.2)],'ESCALA_GRAFICA')
+                    texto(f'{metros*i/2:g}'+(' m' if i==2 else ''),xx,y+tam_general*.35,tam_guitarra,'ESCALA_GRAFICA','BOTTOM_CENTER')
+        # Etiquetas interiores solo si hay espacio libre y la geometría las contiene.
+        if proyecto.capas.get('rellenos',True):
+            from shapely.geometry import Polygon, box
+            for zona in zonas or []:
+                uid = str(zona.get('unidad_id') or '')
+                if not uid or len(zona.get('coordenadas',[])) < 3:
+                    continue
+                pol = Polygon(zona['coordenadas'], holes=zona.get('huecos',[]))
+                if not pol.is_valid or pol.is_empty:
+                    continue
+                p = pol.representative_point()
+                t = tam_general*1.1
+                w = len(uid)*t*.55
+                rect = box(p.x-w,p.y-t,p.x+w,p.y+t)
+                if pol.covers(rect) and not any(rect.bounds[0]<b[1] and rect.bounds[2]>b[0] and abs(p.y-b[2])<t+b[3] for b in cajas_texto) and not any(abs(p.x-float(f.s_m))<w+ancho_lito for f in sondeos.itertuples(index=False)):
+                    rgb(texto(uid,p.x,p.y,t,'ROTULOS_UG','MIDDLE_CENTER'),'344054')
         punto_meta=model.add_point((float(terreno['s_m'].min()),float(terreno['cota_boca_m'].min())),
                                    dxfattribs={'layer':'METADATOS'})
         xdata(punto_meta,'proyecto',{
@@ -496,7 +579,7 @@ def contactos_a_dxf(
             y_leyenda = float(terreno['cota_boca_m'].max())
             alto_muestra = max(tam_general * 1.5, .3)
             ancho_muestra = alto_muestra * 2
-            texto('UNIDADES GEOTÉCNICAS', x_leyenda, y_leyenda + alto_muestra, tam_general, 'LEYENDA')
+            rgb(texto('UNIDADES GEOTÉCNICAS INTERPRETADAS', x_leyenda, y_leyenda + alto_muestra, tam_general, 'LEYENDA'),'005EB8')
             for zona in zonas:
                 unidad = str(zona.get('unidad_id') or '')
                 if not unidad or unidad in mostradas or len(zona.get('coordenadas',[])) < 3:
@@ -532,6 +615,23 @@ def contactos_a_dxf(
                     pass
                 texto(f"{unidad} - {nombres.get(unidad, unidad)}", x_leyenda+ancho_muestra+tam_general,
                       y-alto_muestra*.75, tam_general, 'LEYENDA')
+        if opciones['leyenda']:
+            x = max([derecha,*[b[1] for b in cajas_texto],*[float(p[0]) for zona in (zonas or []) for p in zona.get('coordenadas',[])]])+max(extension*.04,1.)
+            y = techo - (len(mostradas)*alto_muestra*2 if proyecto.capas.get('rellenos',True) and zonas else 0) - tam_general*3
+            rgb(texto('SIMBOLOGÍA Y REFERENCIAS',x,y,tam_general,'SIMBOLOGIA'),'005EB8')
+            filas = [('Contacto observado','Continuous'),('Contacto interpretado','DASHED'),('Contacto proyectado','DOT')]
+            for i,(rotulo,tipo) in enumerate(filas,1):
+                yy = y-i*tam_general*1.8
+                e = linea([(x,yy),(x+tam_general*3,yy)],'SIMBOLOGIA')
+                e.dxf.linetype = tipo
+                e.dxf.ltscale = max(.01,extension/100.)
+                texto(rotulo,x+tam_general*4,yy,tam_guitarra,'SIMBOLOGIA','MIDDLE_LEFT')
+            yy = y-4*tam_general*1.8
+            texto('EST: litología observada; UG: interpretación del técnico.',x,yy,tam_guitarra,'SIMBOLOGIA')
+            if dpsh is not None and not dpsh.empty and proyecto.capas.get('penetracion',True):
+                texto(f'Penetración: {escala_efectiva:.4g} m/golpe (representación).',x,yy-tam_general*1.8,tam_guitarra,'SIMBOLOGIA')
+                yy -= tam_general*1.8
+            texto('SPT R: rechazo registrado; no equivale a N=0.',x,yy-tam_general*1.8,tam_guitarra,'SIMBOLOGIA')
     if not fuente.empty:
         from ezdxf import bbox
         caja = bbox.extents(model, fast=True)
@@ -540,14 +640,18 @@ def contactos_a_dxf(
             xmax, ymax = float(caja.extmax.x), float(caja.extmax.y)
             ancho, alto = dimensiones_papel(opciones)
             papel = doc.layouts.new("GeoPerfil")
-            papel.page_setup(size=(ancho, alto), margins=(10,10,10,10), units="mm")
+            papel.page_setup(size=(ancho, alto), margins=(10,10,10,10), units="mm", scale=(1,1))
             # Vista ajustada al papel: el modelo permanece en metros y sin deformación.
             cajetin_h = 32 if opciones["cajetin"] else 12
             vw, vh = ancho-24, alto-24-cajetin_h
             altura_vista = max(ymax-ymin, (xmax-xmin)*vh/vw, 1e-3)*1.12
-            papel.add_viewport(center=(ancho/2, 12+cajetin_h+vh/2),
+            # Ventana isotrópica: denominador real del dibujo en papel = 1000*m/mm.
+            ventana = papel.add_viewport(center=(ancho/2, 12+cajetin_h+vh/2),
                 size=(vw,vh), view_center_point=((xmin+xmax)/2,(ymin+ymax)/2),
-                view_height=altura_vista, dxfattribs={"layer":"0"})
+                view_height=altura_vista, dxfattribs={"layer":"VENTANA_GRAFICA"})
+            ventana.dxf.flags |= 16384  # bloqueo de escala de la ventana
+            escala_real = 1000*altura_vista/vh
+            doc.set_modelspace_vport(height=max(ymax-ymin, (xmax-xmin)*.6,1.)*1.2, center=((xmin+xmax)/2,(ymin+ymax)/2))
             papel.add_lwpolyline([(10,10),(ancho-10,10),(ancho-10,alto-10),(10,alto-10)],close=True,
                                  dxfattribs={"layer":"CAJETIN"})
             def rotulo(valor, x, y, h=2.5):
@@ -558,7 +662,7 @@ def contactos_a_dxf(
                 rotulo(proyecto.nombre,14,34,4)
                 rotulo(f"Plano {opciones['plano']}  |  Rev. {opciones['revision']}  |  {proyecto.autor}",14,26)
                 rotulo(f"{proyecto.localizacion}  |  {proyecto.sistema_referencia}",14,20)
-                rotulo("Modelo X=PK, Y=cota (m); presentación ajustada al papel.",14,14)
+                rotulo(f"X=PK, Y=cota (m) | escala real H=V 1:{escala_real:.1f} (impresión 1:1)",14,14,2.1)
             if opciones["escala_grafica"]:
                 metros = escala_barra(altura_vista*vw/vh)
                 longitud = metros*vh/altura_vista
@@ -572,10 +676,11 @@ def contactos_a_dxf(
         capa = e.dxf.layer
         if e.dxftype() == 'HATCH':
             if capa == 'TRAMAS': return 0
-            if capa.startswith('LITO_'): return 2
-            if capa == 'LEYENDA': return 2
-        if capa.startswith('ZONA_'): return 1
-        return 3
+            if capa.startswith('LITO_'): return 3
+            if capa == 'LEYENDA': return 3
+        if capa == 'CUADRICULA': return 1
+        if capa.startswith('ZONA_'): return 2
+        return 4
     entidades = list(model)
     orden = sorted(entidades, key=prioridad_dibujo)
     handles = sorted((e.dxf.handle for e in entidades), key=lambda h:int(h,16))
