@@ -256,7 +256,13 @@ def _acciones_proyecto() -> None:
                 except (ValueError, KeyError, TypeError) as exc:
                     st.error(f"Proyecto no válido: {exc}")
     with c:
-        archivo = proyecto_a_json(proyecto, st.session_state.datos)
+        datos_guardado = dict(st.session_state.datos)
+        if proyecto.exportacion.get("incluir_originales"):
+            if "archivos_aplicados" in st.session_state:
+                datos_guardado["Archivos_documentales"] = st.session_state.archivos_aplicados
+        else:
+            datos_guardado.pop("Archivos_documentales", None)
+        archivo = proyecto_a_json(proyecto, datos_guardado)
         st.download_button("▣ Guardar", data=archivo, file_name=nombre_archivo,
                            mime="application/json", use_container_width=True, disabled=not con_datos)
     with d:
@@ -1034,6 +1040,10 @@ def vista_exportacion() -> None:
         if "Archivos_documentales" not in datos:
             st.warning("No están disponibles los Excel originales de esta campaña. No se incluirán archivos inexistentes.")
     else:
+        # La exclusión de los originales de una salida no debe destruir la copia recuperada.
+        if "Archivos_documentales" in datos and "archivos_aplicados" not in st.session_state:
+            st.session_state.archivos_aplicados = datos["Archivos_documentales"]
+        datos = dict(datos)
         datos.pop("Archivos_documentales", None)
     if "Archivos_documentales" in datos:
         with st.expander("Recuperar Excel incorporados al proyecto"):
@@ -1065,21 +1075,29 @@ def vista_exportacion() -> None:
     huella = huella_proyecto(proyecto, datos)
     manifest_base = crear_manifest(proyecto, datos)
     proyecto_json = proyecto_a_json(proyecto, datos)
-    figura = crear_figura_perfil(
-        proyecto, sondeos, datos["Intervalos"], _catalogo_interpretacion(),
-        st.session_state.contactos, dpsh, datos["Lecturas_DPSH"],
-        zonas=st.session_state.zonas, escala_dpsh=escala, rango_pk=rango,
-        paso_guitarra=proyecto.guitarra_paso_m, **extras,
-    )
-    with st.expander("Vista previa del perfil", expanded=False):
-        st.plotly_chart(figura, use_container_width=True, config={"displaylogo":False})
-    html = figura_html_autocontenida(figura, proyecto_json, manifest_base)
-    dxf = contactos_a_dxf(
-            st.session_state.contactos, st.session_state.zonas, proyecto=proyecto,
-            sondeos=sondeos, dpsh=dpsh, lecturas_dpsh=datos["Lecturas_DPSH"],
-            intervalos=datos["Intervalos"], unidades=_catalogo_interpretacion(),
-            rango_pk=rango, escala_dpsh=escala, huella_proyecto=huella, **extras,
+    html = None
+    try:
+        figura = crear_figura_perfil(
+            proyecto, sondeos, datos["Intervalos"], _catalogo_interpretacion(),
+            st.session_state.contactos, dpsh, datos["Lecturas_DPSH"],
+            zonas=st.session_state.zonas, escala_dpsh=escala, rango_pk=rango,
+            paso_guitarra=proyecto.guitarra_paso_m, **extras,
         )
+        with st.expander("Vista previa del perfil", expanded=False):
+            st.plotly_chart(figura, use_container_width=True, config={"displaylogo":False})
+        html = figura_html_autocontenida(figura, proyecto_json, manifest_base)
+    except Exception as exc:
+        st.error(f"HTML no disponible: {type(exc).__name__}: {exc}")
+    dxf = None
+    try:
+        dxf = contactos_a_dxf(
+                st.session_state.contactos, st.session_state.zonas, proyecto=proyecto,
+                sondeos=sondeos, dpsh=dpsh, lecturas_dpsh=datos["Lecturas_DPSH"],
+                intervalos=datos["Intervalos"], unidades=_catalogo_interpretacion(),
+                rango_pk=rango, escala_dpsh=escala, huella_proyecto=huella, **extras,
+            )
+    except Exception as exc:
+        st.error(f"DXF no disponible: {type(exc).__name__}: {exc}")
     png = None
     try:
         png = figura_perfil_imagen(
@@ -1088,17 +1106,19 @@ def vista_exportacion() -> None:
             zonas=st.session_state.zonas, rango_pk=rango, formato="png",
             huella_proyecto=huella, **extras,
         )
-    except (ImportError, ValueError) as exc:
-        st.warning(f"PNG no disponible: {exc}")
+    except Exception as exc:
+        st.warning(f"PNG no disponible: {type(exc).__name__}: {exc}")
 
     col1, col2 = st.columns(2)
     col1.download_button("Proyecto JSON", proyecto_json, "perfil_geologico.json",
                          "application/json", use_container_width=True)
-    col2.download_button("Perfil HTML autonomo", html, "perfil_interactivo.html",
-                         "text/html", use_container_width=True)
+    if html is not None:
+        col2.download_button("Perfil HTML autonomo", html, "perfil_interactivo.html",
+                             "text/html", use_container_width=True)
     col3, col4 = st.columns(2)
-    col3.download_button("Perfil DXF trazable", dxf, "perfil_geologico.dxf",
-                         "application/dxf", use_container_width=True)
+    if dxf is not None:
+        col3.download_button("Perfil DXF trazable", dxf, "perfil_geologico.dxf",
+                             "application/dxf", use_container_width=True)
     if png is not None:
         col4.download_button("Imagen PNG", png, "perfil_geologico.png", "image/png",
                              use_container_width=True)
