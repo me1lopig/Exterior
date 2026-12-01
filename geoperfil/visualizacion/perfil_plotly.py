@@ -42,6 +42,7 @@ def crear_figura_perfil(
     muestras: pd.DataFrame | None = None,
     laboratorio: pd.DataFrame | None = None,
     unidades_originales: pd.DataFrame | None = None,
+    elementos: list[dict] | None = None,
 ) -> go.Figure:
     """Crea la vista tecnica principal del perfil."""
     figura = go.Figure()
@@ -278,6 +279,16 @@ def crear_figura_perfil(
             figura.add_annotation(x=pk,y=cota-float(r.profundidad_m),text=contenido, hovertext=origen,
                showarrow=False,xanchor='left',xshift=15,yshift=-max(12,proyecto.texto_ensayos_pt+3),
                font={'size':proyecto.texto_ensayos_pt,'color':'#6A5B4B'})
+
+    # Elementos auxiliares: no participan en los contactos ni en la topología.
+    for e in elementos or []:
+        puntos = e["puntos"]
+        figura.add_trace(go.Scatter(x=[p[0] for p in puntos], y=[p[1] for p in puntos],
+            mode="markers" if len(puntos)==1 else "lines+markers",
+            name=e["nombre"], line={"color":e["color"],"dash":e["trazo"],"width":2},
+            marker={"color":e["color"],"size":7},
+            text=[f"{e['tipo']} · {e['evidencia']} · {e['fuente']} · {e['fecha']}"]*len(puntos),
+            hovertemplate="%{text}<br>PK %{x:.2f} m · cota %{y:.2f} m<extra></extra>"))
 
     # La guitarra comparte exactamente los PK del dibujo (x2 coincide con x).
     if rango_pk is not None:
