@@ -176,6 +176,10 @@ def contactos_a_dxf(
     def nombre_capa(prefijo, identificador):
         limpio=''.join(c if c.isalnum() or c in '_-' else '_' for c in str(identificador).upper())
         return f'{prefijo}_{limpio}'[:31]
+    def capa_ug(uid):
+        from hashlib import sha1
+        uid = str(uid)
+        return nombre_capa('UG', uid)[:22] + '_' + sha1(uid.encode()).hexdigest()[:8]
     def asegurar_capa(capa):
         if not doc.layers.has_entry(capa):
             doc.layers.new(name=capa)
@@ -224,6 +228,18 @@ def contactos_a_dxf(
         entidad.set_placement((float(x), float(y)), align=TextEntityAlignment[alineacion])
         return entidad
 
+    def simbolo_reconocimiento(tipo, x, y, capa):
+        nombre = 'GP_' + tipo
+        if nombre not in doc.blocks:
+            b = doc.blocks.new(nombre)
+            if tipo == 'CALICATA':
+                b.add_lwpolyline([(-1,-1),(1,-1),(1,1),(-1,1)],close=True)
+            elif tipo == 'PENETROMETRO':
+                b.add_lwpolyline([(0,1),(1,0),(0,-1),(-1,0)],close=True)
+            else:
+                b.add_circle((0,0),1)
+        return model.add_blockref(nombre,(float(x),float(y)),dxfattribs={
+            'layer':capa,'xscale':.10,'yscale':.10,'zscale':.10})
     def rgb(entidad, color):
         entidad.dxf.true_color = rgb2int(tuple(int(color[i:i+2],16) for i in (0,2,4)))
 
@@ -278,7 +294,8 @@ def contactos_a_dxf(
         if len(exterior)<3:
             continue
         huecos=[h for h in zona.get('huecos',[]) if len(h)>=3]
-        entidad_zona=linea(exterior,nombre_capa('ZONA',zona.get('zona_id','SIN_ID')),cerrado=True)
+        capa_zona = capa_ug(zona['unidad_id']) if zona.get('unidad_id') else nombre_capa('ZONA',zona.get('zona_id','SIN_ID'))
+        entidad_zona=linea(exterior,capa_zona,cerrado=True)
         xdata(entidad_zona,'zona',{
             'zona_id':zona.get('zona_id',''),'etiqueta':zona.get('etiqueta',''),
             'unidad_id':zona.get('unidad_id',''),'trama':zona.get('trama',''),
@@ -287,7 +304,7 @@ def contactos_a_dxf(
             'sha256_estado_canonico':huella_proyecto,
         })
         for numero_hueco,hueco in enumerate(huecos,start=1):
-            entidad_hueco=linea(hueco,nombre_capa('ZONA',zona.get('zona_id','SIN_ID')),cerrado=True)
+            entidad_hueco=linea(hueco,capa_zona,cerrado=True)
             xdata(entidad_hueco,'hueco_zona',{
                 'zona_id':zona.get('zona_id',''),'numero_hueco':numero_hueco,
                 'sha256_estado_canonico':huella_proyecto,
@@ -297,7 +314,7 @@ def contactos_a_dxf(
         color_hex=str(zona.get('color','#B7BEC8')).lstrip('#')
         patron=str(zona.get('trama','sin_trama'))
         if patron in patrones:
-            fondo=model.add_hatch(color=8,dxfattribs={'layer':'TRAMAS'})
+            fondo=model.add_hatch(color=8,dxfattribs={'layer':capa_zona})
             fondo.set_solid_fill(color=8)
             if len(color_hex)==6:
                 try:
@@ -309,7 +326,7 @@ def contactos_a_dxf(
             fondo.paths.add_polyline_path([(float(x),float(y)) for x,y in exterior], is_closed=True, flags=1)
             for hueco in huecos:
                 fondo.paths.add_polyline_path([(float(x),float(y)) for x,y in hueco], is_closed=True, flags=0)
-        hatch=model.add_hatch(color=8,dxfattribs={'layer':'TRAMAS'})
+        hatch=model.add_hatch(color=8,dxfattribs={'layer':capa_zona})
         if patron in patrones:
             angulo=angulos_trama.get(patron,0)
             try:
@@ -356,8 +373,7 @@ def contactos_a_dxf(
                 'profundidad_m':fila.profundidad_m,'descripcion':getattr(fila,'descripcion',''),
                 'sha256_estado_canonico':huella_proyecto,
             })
-            boca=model.add_circle((float(fila.s_m),float(fila.cota_boca_m)),
-                                  radius=0.10,dxfattribs={'layer':'SONDEOS'})
+            boca=simbolo_reconocimiento('CALICATA' if getattr(fila,'tipo_reconocimiento','Sondeo')=='Calicata' else 'SONDEO',fila.s_m,fila.cota_boca_m,'SONDEOS')
             xdata(boca,'boca_sondeo',{'sondeo_id':fila.sondeo_id})
             rgb(texto(fila.sondeo_id, fila.s_m, fila.cota_boca_m+0.65, alineacion='BOTTOM_CENTER'),'0A2239')
             if intervalos is not None and not intervalos.empty:
@@ -414,8 +430,7 @@ def contactos_a_dxf(
                     'tipo_ensayo':getattr(ensayo,'tipo_ensayo',''),
                     'sha256_estado_canonico':huella_proyecto,
                 })
-                inicio_penetro=model.add_circle((float(ensayo.s_m),float(ensayo.cota_inicio_m)),
-                                                radius=0.10,dxfattribs={'layer':'DPSH'})
+                inicio_penetro=simbolo_reconocimiento('PENETROMETRO',ensayo.s_m,ensayo.cota_inicio_m,'DPSH')
                 xdata(inicio_penetro,'inicio_penetracion',{'ensayo_id':ensayo.ensayo_id})
                 if lecturas_dpsh is not None and not lecturas_dpsh.empty:
                     lecturas = lecturas_dpsh[lecturas_dpsh['ensayo_id']==ensayo.ensayo_id]
@@ -480,7 +495,7 @@ def contactos_a_dxf(
             texto(f'{z:.2f}' if z is not None else '-',pk,base-1.5*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER')
         for rec in guitarra['reconocimientos'] if proyecto.capas.get('guitarra',True) else []:
             altura = 2.5 if rec['tipo'] != 'DPSH' else 3.5
-            rgb(texto(rec['nombre'],rec['pk_m'],base-altura*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER'), '0A5E80' if rec['tipo']=='Sondeo' else 'B6383B')
+            rgb(texto(rec['nombre'],rec['pk_m'],base-altura*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER'), '0A5E80' if rec['tipo']!='DPSH' else 'B6383B')
         for n,etiqueta in enumerate(('PK (m)','Cota (m)','Sondeos / calicatas','Penetrómetros')) if proyecto.capas.get('guitarra',True) else []:
             texto(etiqueta,inicio-tam_guitarra,base-(n+.5)*alto,tam_guitarra,'GUITARRA','MIDDLE_RIGHT')
     # Las anotaciones de ensayo son texto CAD real, en capas independientes.
@@ -675,6 +690,7 @@ def contactos_a_dxf(
             if opciones["cajetin"]:
                 papel.add_line((10,10+cajetin_h),(ancho-10,10+cajetin_h),dxfattribs={"layer":"CAJETIN"})
                 rotulo(proyecto.nombre,14,34,4)
+                rotulo('CEMOSA',ancho-42,34,3)
                 rotulo(f"Plano {opciones['plano']}  |  Rev. {opciones['revision']}  |  {proyecto.autor}",14,26)
                 rotulo(f"{proyecto.localizacion}  |  {proyecto.sistema_referencia}",14,20)
                 rotulo(f"X=PK, Y=cota (m) | escala real H=V 1:{escala_real:.1f} (impresión 1:1)",14,14,2.1)
@@ -690,11 +706,11 @@ def contactos_a_dxf(
     def prioridad_dibujo(e):
         capa = e.dxf.layer
         if e.dxftype() == 'HATCH':
-            if capa == 'TRAMAS': return 0
+            if capa == 'TRAMAS' or capa.startswith('UG_'): return 0
             if capa.startswith('LITO_'): return 3
             if capa == 'LEYENDA': return 3
         if capa == 'CUADRICULA': return 1
-        if capa.startswith('ZONA_'): return 2
+        if capa.startswith(('ZONA_','UG_')): return 2
         return 4
     entidades = list(model)
     orden = sorted(entidades, key=prioridad_dibujo)
