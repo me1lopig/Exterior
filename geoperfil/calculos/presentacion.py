@@ -68,6 +68,6 @@ def preparar_guitarra(sondeos: pd.DataFrame, dpsh: pd.DataFrame, limites: tuple[
         for fila in tabla.itertuples(index=False):
             pk = float(getattr(fila, 's_m'))
             if inicio - 1e-7 <= pk <= fin + 1e-7:
-                reconocimientos.append({'pk_m': pk, 'nombre': str(getattr(fila, columna)), 'tipo': tipo})
+                reconocimientos.append({'pk_m': pk, 'nombre': str(getattr(fila, columna)), 'tipo': str(getattr(fila, 'tipo_reconocimiento', tipo)) if tipo == 'Sondeo' else tipo})
     reconocimientos.sort(key=lambda r:(r['pk_m'], r['tipo'], r['nombre']))
     return {'limites': (inicio, fin), 'marcas': muestras, 'reconocimientos': reconocimientos}
