@@ -52,7 +52,7 @@ def opciones_exportacion(valor=None):
         "ancho_mm": 420.0, "alto_mm": 297.0, "transparente": False,
         "cajetin": True, "leyenda": True, "cuadricula": True, "escala_grafica": True,
         "tablas_html": True, "resumen_unidades": True, "incidencias": True,
-        "incluir_originales": False, "plano": "GEO-01", "revision": "00", "observaciones": "",
+        "incluir_originales": False, "escalas_independientes": False, "plano": "GEO-01", "revision": "00", "observaciones": "",
     }
     for k, defecto in list(p.items()):
         x = v.get(k, defecto)
