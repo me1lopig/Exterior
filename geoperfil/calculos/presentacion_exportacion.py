@@ -73,6 +73,38 @@ def resumen_laboratorio_original(tabla):
     return pd.DataFrame(filas, columns=columnas)
 
 
+def resumen_laboratorio_interpretado(tabla, estaciones, zonas):
+    """Estadística espacial de registros puntuales; no atribuye parámetros de cálculo."""
+    if tabla is None or tabla.empty:
+        return resumen_laboratorio_original(None).rename(columns={"unidad_origen":"unidad_interpretada"}), 0
+    from shapely.geometry import Point, Polygon
+    ubicaciones = {}
+    if estaciones is not None and not estaciones.empty:
+        ubicaciones = {str(r.reconocimiento):(float(r.pk_m),float(r.cota_m))
+                       for r in estaciones.itertuples(index=False) if r.tipo_punto != "terreno"}
+    poligonos = []
+    for z in zonas:
+        uid = str(z.get("unidad_id") or "")
+        if uid and len(z.get("coordenadas",[])) >= 3:
+            pol = Polygon(z["coordenadas"], holes=z.get("huecos",[]))
+            if pol.is_valid:
+                poligonos.append((uid,pol))
+    asignadas = []
+    for fila in tabla.to_dict("records"):
+        try:
+            pk,cota = ubicaciones[str(fila["reconocimiento"])]
+            prof = float(fila["profundidad_m"])
+            if not all(map(math.isfinite,(pk,cota,prof))) or prof < 0:
+                continue
+            coincidencias = [uid for uid,pol in poligonos if pol.contains(Point(pk,cota-prof))]
+            if len(coincidencias)==1:
+                asignadas.append({**fila,"unidad_geotecnica":coincidencias[0]})
+        except (KeyError,ValueError,TypeError):
+            continue
+    return (resumen_laboratorio_original(pd.DataFrame(asignadas)).rename(columns={"unidad_origen":"unidad_interpretada"}),
+            len(tabla)-len(asignadas))
+
+
 def archivos_documentales(originales, corregidos=None):
     """Empaqueta bytes sin alterar el original y con una huella por archivo."""
     filas = []
@@ -125,7 +157,7 @@ def anexos_html(proyecto_json):
                 '</tbody></table></div></details>')
     if o["tablas_html"]:
         for clave in ("Estaciones", "Sondeos", "Intervalos", "Ensayos_DPSH", "Lecturas_DPSH", "SPT",
-                      "Muestras", "Laboratorio", "Unidades", "Unidades_interpretadas", "Fuentes", "Correcciones"):
+                      "Muestras", "Laboratorio", "Unidades", "Unidades_interpretadas", "Fuentes", "Correcciones", "Elementos_perfil", "Historial_revisiones"):
             if clave in tablas:
                 partes.append(tabla_html(clave, tablas[clave]))
     if o["tablas_html"]:
@@ -154,6 +186,10 @@ def anexos_html(proyecto_json):
         laboratorio = resumen_laboratorio_original(pd.DataFrame(tablas.get("Laboratorio", [])))
         partes.append('<p>Estadísticas descriptivas de datos medidos por unidad de origen; no son parámetros de proyecto ni una asignación a unidades interpretadas.</p>')
         partes.append(tabla_html("Laboratorio por unidad de origen", laboratorio.to_dict("records")))
+        interpretado, omitidas = resumen_laboratorio_interpretado(pd.DataFrame(tablas.get("Laboratorio", [])),
+            pd.DataFrame(tablas.get("Estaciones", [])), p.get("zonas", []))
+        partes.append(f'<p>Asignación espacial al interior de una única zona interpretada. Registros sin asignación inequívoca: {omitidas}. No son valores de cálculo.</p>')
+        partes.append(tabla_html("Laboratorio por unidad interpretada", interpretado.to_dict("records")))
     if o["incidencias"]:
         for clave in ("Reconocimientos_sin_ubicacion", "Avisos_documentales"):
             if clave in tablas:
