@@ -1113,6 +1113,16 @@ def vista_exportacion() -> None:
             if st.form_submit_button("Aplicar configuración"):
                 proyecto.exportacion = opciones_exportacion(p)
                 st.rerun()
+    with st.expander("Historial de revisiones", expanded=False):
+        historial = datos.get("Historial_revisiones", pd.DataFrame(columns=["fecha","revision","autor","observaciones","sha256_estado_previo"]))
+        st.dataframe(historial, hide_index=True, height=180, use_container_width=True)
+        if st.button("Registrar revisión actual"):
+            registro = {"fecha":datetime.now().astimezone().isoformat(timespec="seconds"),
+                "revision":proyecto.exportacion["revision"],"autor":proyecto.autor,
+                "observaciones":proyecto.exportacion["observaciones"],
+                "sha256_estado_previo":huella_proyecto(proyecto,datos)}
+            datos["Historial_revisiones"] = pd.concat([historial,pd.DataFrame([registro])],ignore_index=True)
+            st.rerun()
     if proyecto.exportacion.get("incluir_originales"):
         if "archivos_aplicados" in st.session_state:
             datos["Archivos_documentales"] = st.session_state.archivos_aplicados
