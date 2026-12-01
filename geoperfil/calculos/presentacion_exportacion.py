@@ -128,6 +128,24 @@ def anexos_html(proyecto_json):
                       "Muestras", "Laboratorio", "Unidades", "Unidades_interpretadas", "Fuentes", "Correcciones"):
             if clave in tablas:
                 partes.append(tabla_html(clave, tablas[clave]))
+    if o["tablas_html"]:
+        partes.append('<h3>Fichas individuales de reconocimientos</h3>')
+        grupos = {}
+        for clave, campo in (("Sondeos","sondeo_id"), ("Intervalos","sondeo_id"),
+                             ("Ensayos_DPSH","ensayo_id"), ("Lecturas_DPSH","ensayo_id"),
+                             ("SPT","sondeo_id"), ("Muestras","reconocimiento"),
+                             ("Laboratorio","reconocimiento"), ("Estaciones","reconocimiento")):
+            for registro in tablas.get(clave, []):
+                if clave == "Estaciones" and registro.get("tipo_punto") == "terreno":
+                    continue
+                identificador = str(registro.get(campo) or "")
+                if identificador and identificador.upper() != "STA":
+                    grupos.setdefault(identificador, {}).setdefault(clave, []).append(registro)
+        for identificador, grupos_tabla in sorted(grupos.items()):
+            partes.append('<details><summary>'+esc(identificador)+'</summary>')
+            for clave, registros in grupos_tabla.items():
+                partes.append(tabla_html(clave, registros))
+            partes.append('</details>')
     if o["resumen_unidades"]:
         catalogo = tablas.get("Unidades_interpretadas", tablas.get("Unidades", []))
         unidades = pd.DataFrame(catalogo, columns=["unidad_id","nombre","color","orden"])
