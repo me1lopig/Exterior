@@ -212,6 +212,8 @@ def contactos_a_dxf(
     altura_ref = max(1., relieve + max(profundidades, default=0.))
     m_por_mm = max(max(extension,1.) / max(ancho_papel*.72,1.),
                    altura_ref / max(alto_papel*.55,1.))
+    # Los patrones DXF de referencia están en mm; el modelo está en metros.
+    escala_trama = max(1e-6, m_por_mm * .5)
     tam_general = max(.12, m_por_mm * 2.8 * float(proyecto.texto_general_pt)/10)
     tam_ensayo = max(.10, m_por_mm * 2.5 * float(proyecto.texto_ensayos_pt)/9)
     tam_guitarra = max(.10, m_por_mm * 2.5 * float(proyecto.texto_guitarra_pt)/8)
@@ -310,9 +312,9 @@ def contactos_a_dxf(
         if patron in patrones:
             angulo=angulos_trama.get(patron,0)
             try:
-                hatch.set_pattern_fill(patrones[patron],color=7,scale=1.5,angle=angulo)
+                hatch.set_pattern_fill(patrones[patron],color=7,scale=escala_trama,angle=angulo)
             except ValueError:
-                hatch.set_pattern_fill('ANSI31',scale=1.5)
+                hatch.set_pattern_fill('ANSI31',scale=escala_trama)
         else:
             hatch.set_solid_fill(color=8)
         if patron not in patrones and len(color_hex)==6:
@@ -607,9 +609,9 @@ def contactos_a_dxf(
                         tramado = model.add_hatch(color=7, dxfattribs={'layer':'LEYENDA'})
                         angulo = angulos_trama.get(patron,0)
                         try:
-                            tramado.set_pattern_fill(patrones[patron], scale=1.5, angle=angulo)
+                            tramado.set_pattern_fill(patrones[patron], scale=escala_trama, angle=angulo)
                         except ValueError:
-                            tramado.set_pattern_fill('ANSI31', scale=1.5)
+                            tramado.set_pattern_fill('ANSI31', scale=escala_trama)
                         tramado.paths.add_polyline_path(rect, is_closed=True, flags=1)
                 except (ValueError, IndexError):
                     pass
@@ -872,7 +874,10 @@ def _figura_perfil_documento(
     )
     ax.set_xlabel("")
     ax.set_ylabel("Cota (m)")
-    ax.grid(opciones["cuadricula"], color="#DDE2E8", linewidth=0.5)
+    if opciones["cuadricula"]:
+        ax.grid(True, color="#DDE2E8", linewidth=0.5)
+    else:
+        ax.grid(False)
     ax.set_facecolor("#FAFBFC")
     handles, labels = ax.get_legend_handles_labels()
     if handles and opciones["leyenda"]:
