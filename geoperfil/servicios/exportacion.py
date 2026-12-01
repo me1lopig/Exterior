@@ -676,11 +676,24 @@ def contactos_a_dxf(
             vw, vh = ancho-24, alto-24-cajetin_h
             altura_vista = max(ymax-ymin, (xmax-xmin)*vh/vw, 1e-3)*1.12
             # Ventana isotrópica: denominador real del dibujo en papel = 1000*m/mm.
-            ventana = papel.add_viewport(center=(ancho/2, 12+cajetin_h+vh/2),
+            if not opciones['escalas_independientes']:
+                ventana = papel.add_viewport(center=(ancho/2, 12+cajetin_h+vh/2),
                 size=(vw,vh), view_center_point=((xmin+xmax)/2,(ymin+ymax)/2),
                 view_height=altura_vista, dxfattribs={"layer":"VENTANA_GRAFICA"})
-            ventana.dxf.flags |= 16384  # bloqueo de escala de la ventana
+                ventana.dxf.flags |= 16384  # bloqueo de escala de la ventana
             escala_real = 1000*altura_vista/vh
+            escala_h = escala_v = escala_real
+            if opciones["escalas_independientes"]:
+                # Copia gráfica en papel: el modelo original conserva metros reales.
+                sx, sy = 1000/proyecto.escala_horizontal, 1000/proyecto.escala_vertical
+                ajuste = min(1., vw*.90/max((xmax-xmin)*sx,1e-9), vh*.90/max((ymax-ymin)*sy,1e-9))
+                sx *= ajuste; sy *= ajuste
+                bloque = doc.blocks.new("GP_PRESENTACION")
+                for entidad in model:
+                    bloque.add_entity(entidad.copy())
+                papel.add_blockref(bloque.name,(ancho/2-(xmin+xmax)/2*sx,12+cajetin_h+vh/2-(ymin+ymax)/2*sy),
+                    dxfattribs={"xscale":sx,"yscale":sy,"zscale":1.})
+                escala_h, escala_v = 1000/sx, 1000/sy
             doc.set_modelspace_vport(height=max(ymax-ymin, (xmax-xmin)*.6,1.)*1.2, center=((xmin+xmax)/2,(ymin+ymax)/2))
             papel.add_lwpolyline([(10,10),(ancho-10,10),(ancho-10,alto-10),(10,alto-10)],close=True,
                                  dxfattribs={"layer":"CAJETIN"})
@@ -693,10 +706,10 @@ def contactos_a_dxf(
                 rotulo('CEMOSA',ancho-42,34,3)
                 rotulo(f"Plano {opciones['plano']}  |  Rev. {opciones['revision']}  |  {proyecto.autor}",14,26)
                 rotulo(f"{proyecto.localizacion}  |  {proyecto.sistema_referencia}",14,20)
-                rotulo(f"X=PK, Y=cota (m) | escala real H=V 1:{escala_real:.1f} (impresión 1:1)",14,14,2.1)
+                rotulo(f"X=PK, Y=cota (m) | escala real H 1:{escala_h:.1f} / V 1:{escala_v:.1f} (impresión 1:1)",14,14,2.1)
             if opciones["escala_grafica"]:
-                metros = escala_barra(altura_vista*vw/vh)
-                longitud = metros*vh/altura_vista
+                metros = escala_barra(vw*escala_h/1000)
+                longitud = metros*1000/escala_h
                 x, y = ancho-18-longitud, 14
                 papel.add_line((x,y),(x+longitud,y),dxfattribs={"layer":"ESCALA_GRAFICA"})
                 for xx in (x,x+longitud):
