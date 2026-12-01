@@ -135,7 +135,10 @@ def importar_campana(archivos: Mapping[str,bytes]) -> tuple[dict[str,pd.DataFram
     for nombre, contenido in archivos.items():
         hoja,columnas,items=_filas(bytes(contenido),nombre)
         cab={_norm(c) for c in columnas}
-        if ('estaciones' in cab or 'estacion' in cab) and {'distancia','cota'}.issubset(cab): clave='PERFIL1'
+        es_perfil = ('estaciones' in cab or 'estacion' in cab) and {'distancia','cota'}.issubset(cab)
+        if 'perfil' in nombre.casefold() and not es_perfil:
+            raise ValueError(f'{nombre}: archivo de perfil; faltan cabeceras obligatorias Estacion/Estaciones, Distancia o Cota.')
+        if es_perfil: clave='PERFIL1'
         elif {'profundidad inicial','profundidad final','estrato'}.issubset(cab): clave='BKFL'
         elif {'numero de golpes','profundidad','descripcion muestra'}.issubset(cab): clave='DPRG'
         elif {'ispt_inc1','ispt_pen1','spt (valores centrales)'}.issubset(cab): clave='ISPT'
@@ -143,12 +146,14 @@ def importar_campana(archivos: Mapping[str,bytes]) -> tuple[dict[str,pd.DataFram
         else:
             raise ValueError(f'{nombre}: no se identifica ninguno de los cinco formatos por sus encabezados.')
         if clave in registros:
+            if clave == 'PERFIL1':
+                raise ValueError('Hay varios archivos candidatos de perfil; seleccione solo uno.')
             raise ValueError(f'Hay dos archivos de tipo {clave}; seleccione solo uno.')
         registros[clave]=items
         fuentes.append({'archivo':nombre,'tipo':clave,'hoja':hoja,'filas':len(items),
                         'sha256':sha256(contenido).hexdigest()})
     if 'PERFIL1' not in registros:
-        raise ValueError('Falta PERFIL1.xlsx, obligatorio para posiciones y cotas.')
+        raise ValueError('Falta PERFIL1 (archivo de perfil), obligatorio para posiciones y cotas.')
     estaciones=[]
     ids=set()
     for n, row in registros['PERFIL1']:
