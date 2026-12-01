@@ -9,7 +9,8 @@ import numpy as np
 import pandas as pd
 
 from perfil_geologico.calculos.contactos import interpolar_contacto
-from perfil_geologico.modelos.dominio import Contacto, Proyecto
+from perfil_geologico.modelos.dominio import Contacto, Proyecto, opciones_exportacion
+from perfil_geologico.calculos.presentacion_exportacion import dimensiones_papel, escala_barra, anexos_html
 from perfil_geologico.calculos.presentacion import preparar_guitarra
 from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas
 
@@ -93,7 +94,9 @@ def figura_html_autocontenida(figura, proyecto_json: bytes, manifest: dict) -> b
         + '<script id="geoperfil-manifest" type="application/json">'
         + manifest_texto + "</script>"
     )
-    return html.replace("</body>", metadatos + "</body>").encode("utf-8")
+    cabecera, anexos = anexos_html(proyecto_json)
+    html = html.replace("<body>", "<body>" + cabecera, 1)
+    return html.replace("</body>", anexos + metadatos + "</body>").encode("utf-8")
 
 
 def contactos_a_dxf(
@@ -107,6 +110,7 @@ def contactos_a_dxf(
     muestras: pd.DataFrame | None = None,
     laboratorio: pd.DataFrame | None = None,
     huella_proyecto: str = "",
+    unidades_originales: pd.DataFrame | None = None,
 ) -> bytes:
     """DXF R2010 con entidades editables, HATCH y guitarra en coordenadas PK/cota."""
     # Compatibilidad con la exportacion geometrica de versiones anteriores.
@@ -144,13 +148,14 @@ def contactos_a_dxf(
     doc.units = 6  # metros
     doc.header['$SORTENTS'] = int(doc.header.get('$SORTENTS', 0)) | 16
     proyecto = proyecto or Proyecto()
+    opciones = opciones_exportacion(proyecto.exportacion)
     if sondeos is None:
         sondeos = pd.DataFrame(columns=['sondeo_id','s_m','cota_boca_m','profundidad_m'])
     fuente = terreno_puntos if terreno_puntos is not None and not terreno_puntos.empty else sondeos
     model = doc.modelspace()
     capas = ('TERRENO','SONDEOS','CONTACTOS','LENTEJONES','UNIDADES',
              'TRAMAS','DPSH','GUITARRA','TEXTOS','SPT','MUESTRAS','LABORATORIO',
-             'METADATOS','LEYENDA')
+             'METADATOS','LEYENDA','CAJETIN','ESCALA_GRAFICA')
     for capa in capas:
         if not doc.layers.has_entry(capa):
             doc.layers.new(name=capa)
@@ -314,12 +319,13 @@ def contactos_a_dxf(
             if entidad_terreno is not None:
                 rgb(entidad_terreno,'0A2239')
             xdata(entidad_terreno,'terreno',{'sha256_estado_canonico':huella_proyecto})
+        originales = unidades_originales if unidades_originales is not None else unidades
         colores_unidad = dict(zip(
-            unidades['unidad_id'].astype(str), unidades['color'].astype(str)
-        )) if unidades is not None and not unidades.empty else {}
+            originales['unidad_id'].astype(str), originales['color'].astype(str)
+        )) if originales is not None and not originales.empty else {}
         nombres_unidad = dict(zip(
-            unidades['unidad_id'].astype(str), unidades['nombre'].astype(str)
-        )) if unidades is not None and not unidades.empty else {}
+            originales['unidad_id'].astype(str), originales['nombre'].astype(str)
+        )) if originales is not None and not originales.empty else {}
         ancho_lito=max(float(terreno['s_m'].max()-terreno['s_m'].min())*.007,.55)
         for fila in sondeos.itertuples(index=False) if proyecto.capas.get('sondeos',True) else []:
             eje_sondeo=linea([(fila.s_m,fila.cota_boca_m),(fila.s_m,fila.cota_boca_m-fila.profundidad_m)],'SONDEOS')
@@ -345,12 +351,12 @@ def contactos_a_dxf(
                     ]
                     entidad=linea(rectangulo,capa_lito,cerrado=True)
                     color_hex=colores_unidad.get(unidad_id,'#C7CBD1').lstrip('#')
-                    if proyecto.modo_sondeos == 'original' and len(color_hex)==6:
+                    if proyecto.modo_sondeos in ('original','sin_relleno') and len(color_hex)==6:
                         try:
                             from ezdxf.colors import rgb2int
                             relleno=model.add_hatch(dxfattribs={'layer':capa_lito})
                             relleno.set_solid_fill(color=8)
-                            relleno.dxf.true_color=rgb2int(tuple(int(color_hex[i:i+2],16) for i in (0,2,4)))
+                            relleno.dxf.true_color=rgb2int(tuple(int(color_hex[i:i+2],16) for i in (0,2,4)) if proyecto.modo_sondeos == 'original' else (255,255,255))
                             relleno.paths.add_polyline_path(rectangulo, is_closed=True, flags=1)
                         except ValueError:
                             pass
@@ -482,7 +488,7 @@ def contactos_a_dxf(
             'exageracion_vertical':proyecto.exageracion_vertical,
             'sha256_estado_canonico':huella_proyecto,
         })
-        if proyecto.capas.get('rellenos', True) and zonas:
+        if opciones['leyenda'] and proyecto.capas.get('rellenos', True) and zonas:
             nombres = dict(zip(unidades['unidad_id'].astype(str), unidades['nombre'].astype(str))) if unidades is not None and not unidades.empty else {}
             mostradas = set()
             extremo = max([float(terreno['s_m'].max()), *[b[1] for b in cajas_texto], *[float(p[0]) for zona in zonas for p in zona.get('coordenadas',[])]])
@@ -526,6 +532,41 @@ def contactos_a_dxf(
                     pass
                 texto(f"{unidad} - {nombres.get(unidad, unidad)}", x_leyenda+ancho_muestra+tam_general,
                       y-alto_muestra*.75, tam_general, 'LEYENDA')
+    if not fuente.empty:
+        from ezdxf import bbox
+        caja = bbox.extents(model, fast=True)
+        if caja.has_data:
+            xmin, ymin = float(caja.extmin.x), float(caja.extmin.y)
+            xmax, ymax = float(caja.extmax.x), float(caja.extmax.y)
+            ancho, alto = dimensiones_papel(opciones)
+            papel = doc.layouts.new("GeoPerfil")
+            papel.page_setup(size=(ancho, alto), margins=(10,10,10,10), units="mm")
+            # Vista ajustada al papel: el modelo permanece en metros y sin deformación.
+            cajetin_h = 32 if opciones["cajetin"] else 12
+            vw, vh = ancho-24, alto-24-cajetin_h
+            altura_vista = max(ymax-ymin, (xmax-xmin)*vh/vw, 1e-3)*1.12
+            papel.add_viewport(center=(ancho/2, 12+cajetin_h+vh/2),
+                size=(vw,vh), view_center_point=((xmin+xmax)/2,(ymin+ymax)/2),
+                view_height=altura_vista, dxfattribs={"layer":"0"})
+            papel.add_lwpolyline([(10,10),(ancho-10,10),(ancho-10,alto-10),(10,alto-10)],close=True,
+                                 dxfattribs={"layer":"CAJETIN"})
+            def rotulo(valor, x, y, h=2.5):
+                return papel.add_text(str(valor).replace("\\n"," ")[:180],
+                    dxfattribs={"height":h,"layer":"CAJETIN","insert":(x,y)})
+            if opciones["cajetin"]:
+                papel.add_line((10,10+cajetin_h),(ancho-10,10+cajetin_h),dxfattribs={"layer":"CAJETIN"})
+                rotulo(proyecto.nombre,14,34,4)
+                rotulo(f"Plano {opciones['plano']}  |  Rev. {opciones['revision']}  |  {proyecto.autor}",14,26)
+                rotulo(f"{proyecto.localizacion}  |  {proyecto.sistema_referencia}",14,20)
+                rotulo("Modelo X=PK, Y=cota (m); presentación ajustada al papel.",14,14)
+            if opciones["escala_grafica"]:
+                metros = escala_barra(altura_vista*vw/vh)
+                longitud = metros*vh/altura_vista
+                x, y = ancho-18-longitud, 14
+                papel.add_line((x,y),(x+longitud,y),dxfattribs={"layer":"ESCALA_GRAFICA"})
+                for xx in (x,x+longitud):
+                    papel.add_line((xx,y-1),(xx,y+1),dxfattribs={"layer":"ESCALA_GRAFICA"})
+                rotulo(f"{metros:g} m",x,y+2)
     # HATCH de zonas al fondo; contornos, contactos y etiquetas siempre encima.
     def prioridad_dibujo(e):
         capa = e.dxf.layer
@@ -561,18 +602,24 @@ def _figura_perfil_documento(
     muestras: pd.DataFrame | None = None,
     laboratorio: pd.DataFrame | None = None,
     huella_proyecto: str = "",
+    unidades_originales: pd.DataFrame | None = None,
 ) -> bytes:
     """Composicion unica Matplotlib para PDF, PNG y SVG."""
     import matplotlib.pyplot as plt
     from matplotlib.patches import PathPatch, Rectangle
     from matplotlib.path import Path
 
-    fig = plt.figure(figsize=(17.0, 8.7))
+    opciones = opciones_exportacion(proyecto.exportacion)
+    ancho_mm, alto_mm = dimensiones_papel(opciones)
+    if ancho_mm * alto_mm * (opciones['dpi']/25.4)**2 > 80_000_000 and formato == 'png':
+        raise ValueError('La resolución y el papel superan 80 megapíxeles. Reduzca DPI o formato.')
+    fig = plt.figure(figsize=(ancho_mm/25.4, alto_mm/25.4))
     gs = fig.add_gridspec(2,1,left=.085,right=.97,bottom=.10,top=.915,hspace=.16,
                           height_ratios=[4.4,1.25])
     ax = fig.add_subplot(gs[0])
     ax_g = fig.add_subplot(gs[1],sharex=ax)
-    colores = dict(zip(unidades["unidad_id"].astype(str), unidades["color"].astype(str)))
+    originales = unidades_originales if unidades_originales is not None else unidades
+    colores = dict(zip(originales["unidad_id"].astype(str), originales["color"].astype(str)))
     nombres = dict(zip(unidades["unidad_id"].astype(str), unidades["nombre"].astype(str)))
     orden_unidades = dict(zip(unidades["unidad_id"].astype(str), unidades["orden"].astype(float)))
     sondeos_orden = sondeos_proyectados.sort_values("s_m")
@@ -635,7 +682,7 @@ def _figura_perfil_documento(
             techo = sondeo.cota_boca_m - tramo.desde_m
             muro = sondeo.cota_boca_m - tramo.hasta_m
             ax.add_patch(Rectangle((sondeo.s_m - ancho_sondeo, muro), 2 * ancho_sondeo, techo - muro,
-                                   facecolor=colores.get(str(tramo.unidad_id), "#cccccc") if proyecto.modo_sondeos == "original" else "none",
+                                   facecolor=colores.get(str(tramo.unidad_id), "#cccccc") if proyecto.modo_sondeos == "original" else ("white" if proyecto.modo_sondeos == "sin_relleno" else "none"),
                                    edgecolor="white" if proyecto.modo_sondeos == "original" else "#44515e", linewidth=0.4, zorder=4))
         ax.plot([sondeo.s_m - ancho_sondeo, sondeo.s_m + ancho_sondeo],
                 [sondeo.cota_boca_m, sondeo.cota_boca_m],
@@ -720,10 +767,10 @@ def _figura_perfil_documento(
     )
     ax.set_xlabel("")
     ax.set_ylabel("Cota (m)")
-    ax.grid(True, color="#DDE2E8", linewidth=0.5)
+    ax.grid(opciones["cuadricula"], color="#DDE2E8", linewidth=0.5)
     ax.set_facecolor("#FAFBFC")
     handles, labels = ax.get_legend_handles_labels()
-    if handles:
+    if handles and opciones["leyenda"]:
         ax.legend(handles, labels, loc="lower left", ncol=3, fontsize=7, frameon=False)
     if rango_pk is None:
         x_min = float(sondeos_proyectados['s_m'].min())
@@ -739,6 +786,15 @@ def _figura_perfil_documento(
                 float(dpsh_proyectados["cota_inicio_m"].max()) if not dpsh_proyectados.empty else -np.inf) + 2.0
     ax.set_xlim(x_min, x_max)
     ax.set_ylim(y_min, y_max)
+    if opciones["escala_grafica"]:
+        from mpl_toolkits.axes_grid1.anchored_artists import AnchoredSizeBar
+        barra = escala_barra(x_max-x_min)
+        if barra:
+            ax.add_artist(AnchoredSizeBar(ax.transData, barra, f"{barra:g} m", "upper right", pad=.5, color="#243447", frameon=True))
+    if opciones["cajetin"]:
+        fig.text(.045,.03,f"Plano {opciones['plano']} · Rev. {opciones['revision']} · {proyecto.autor}",fontsize=8,color="#243447")
+        if opciones["observaciones"]:
+            fig.text(.045,.015,opciones["observaciones"].replace("\\n"," ")[:180],fontsize=6,color="#536579")
     # Guitarra de perfil: PK, cota de terreno y reconocimientos en abscisas reales.
     guitarra = preparar_guitarra(sondeos_proyectados,dpsh_proyectados,(x_min,x_max),
                                  float(getattr(proyecto,'guitarra_paso_m',50.0)), terreno_puntos=terreno_puntos)
@@ -784,7 +840,7 @@ def _figura_perfil_documento(
     salida = BytesIO()
     if formato not in ('pdf','png','svg'):
         raise ValueError('Formato de imagen no admitido.')
-    parametros={'format':formato,'dpi':220}
+    parametros={'format':formato,'dpi':opciones['dpi'],'transparent':opciones['transparente'] if formato=='png' else False}
     if formato=='pdf':
         parametros['metadata']={
             'Title':proyecto.nombre, 'Author':proyecto.autor,
@@ -804,12 +860,13 @@ def figura_perfil_pdf(
     terreno_puntos: pd.DataFrame | None = None, spt: pd.DataFrame | None = None,
     muestras: pd.DataFrame | None = None, laboratorio: pd.DataFrame | None = None,
     huella_proyecto: str = "",
+    unidades_originales: pd.DataFrame | None = None,
 ) -> bytes:
     return _figura_perfil_documento(proyecto,sondeos_proyectados,intervalos,unidades,
                                    contactos,dpsh_proyectados,lecturas_dpsh,escala_dpsh,
                                    zonas=zonas,rango_pk=rango_pk,formato='pdf',
                                    terreno_puntos=terreno_puntos,spt=spt,muestras=muestras,laboratorio=laboratorio,
-                                   huella_proyecto=huella_proyecto)
+                                   huella_proyecto=huella_proyecto, unidades_originales=unidades_originales)
 
 
 def figura_perfil_imagen(
@@ -820,6 +877,7 @@ def figura_perfil_imagen(
     terreno_puntos: pd.DataFrame | None = None, spt: pd.DataFrame | None = None,
     muestras: pd.DataFrame | None = None, laboratorio: pd.DataFrame | None = None,
     huella_proyecto: str = "",
+    unidades_originales: pd.DataFrame | None = None,
 ) -> bytes:
     if formato not in ('png','svg'):
         raise ValueError('La salida de imagen debe ser PNG o SVG.')
@@ -827,5 +885,5 @@ def figura_perfil_imagen(
                                    contactos,dpsh_proyectados,lecturas_dpsh,escala_dpsh,
                                    zonas=zonas,rango_pk=rango_pk,formato=formato,
                                    terreno_puntos=terreno_puntos,spt=spt,muestras=muestras,laboratorio=laboratorio,
-                                   huella_proyecto=huella_proyecto)
+                                   huella_proyecto=huella_proyecto, unidades_originales=unidades_originales)
 
