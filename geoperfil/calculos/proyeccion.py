@@ -59,7 +59,9 @@ def proyectar_puntos(puntos: pd.DataFrame, eje: pd.DataFrame) -> pd.DataFrame:
     vector = vectores[segmento]
     diferencia = xy - proyeccion
     cruz = vector[:, 0] * diferencia[:, 1] - vector[:, 1] * diferencia[:, 0]
-    separacion = np.sqrt(distancias2[fila, segmento]) * np.sign(cruz)
+    # En la prolongación colineal no hay lado definido, pero sí distancia.
+    signo = np.where(cruz < 0.0, -1.0, 1.0)
+    separacion = np.sqrt(distancias2[fila, segmento]) * signo
 
     resultado = puntos.copy()
     resultado["s_m"] = abscisa
