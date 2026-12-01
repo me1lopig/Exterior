@@ -40,11 +40,15 @@ def base_dominio(sondeos_proyectados: pd.DataFrame, dpsh: pd.DataFrame | None = 
                  margen_inferior_m: float = 2.0,
                  terreno_puntos: pd.DataFrame | None = None) -> float:
     """Base geologica comun al editor y a la polygonizacion, incluyendo ensayos profundos."""
-    profundidades = [float((sondeos_proyectados['cota_boca_m'] - sondeos_proyectados['profundidad_m']).min())]
+    profundidades = []
+    if not sondeos_proyectados.empty:
+        profundidades.append(float((sondeos_proyectados['cota_boca_m'] - sondeos_proyectados['profundidad_m']).min()))
     if dpsh is not None and not dpsh.empty:
         profundidades.append(float((dpsh['cota_inicio_m'] - dpsh['profundidad_m']).min()))
     if terreno_puntos is not None and not terreno_puntos.empty:
         profundidades.append(float(terreno_puntos['cota_boca_m'].min()))
+    if not profundidades:
+        raise ValueError('No hay terreno ni reconocimientos para definir el dominio.')
     return min(profundidades) - margen_inferior_m
 
 
@@ -56,7 +60,7 @@ def validar_contactos_dominio(
 ) -> None:
     """Rechaza contactos que atraviesan la topografia o los bordes del perfil."""
     from shapely.geometry import LineString, Polygon
-    if sondeos_proyectados.empty:
+    if sondeos_proyectados.empty and (terreno_puntos is None or terreno_puntos.empty):
         return
     s,z = linea_terreno(sondeos_proyectados,terreno_puntos)
     if len(s)<2:
@@ -91,11 +95,11 @@ def construir_zonas(
     except ImportError as exc:
         raise RuntimeError("La generacion de zonas requiere Shapely >= 2.0.") from exc
 
-    if sondeos_proyectados.empty:
-        return [], ["No hay sondeos proyectados para definir el dominio."]
+    if sondeos_proyectados.empty and (terreno_puntos is None or terreno_puntos.empty):
+        return [], ["No hay terreno ni reconocimientos para definir el dominio."]
     s_terreno, z_terreno = linea_terreno(sondeos_proyectados, terreno_puntos)
     if len(s_terreno) < 2:
-        return [], ["Se necesitan al menos dos bocas en abscisas distintas."]
+        return [], ["Se necesitan al menos dos puntos de terreno en abscisas distintas."]
     base = base_dominio(sondeos_proyectados, dpsh, margen_inferior_m, terreno_puntos)
     contorno = [*zip(s_terreno, z_terreno), (s_terreno[-1], base), (s_terreno[0], base)]
     dominio = Polygon(contorno)
