@@ -529,8 +529,7 @@ def vista_trazado() -> None:
 def vista_unidades() -> None:
     """Edicion de nombres y colores de las unidades interpretadas; el codigo BKFL no cambia."""
     st.header("Unidades geológicas")
-    st.caption("Personalice nombres y colores. Se conserva el código de estrato original "
-               "para que los intervalos y contactos sigan vinculados a la misma unidad.")
+    st.caption("Defina las unidades interpretadas sin modificar los estratos originales.")
     tabla = _catalogo_interpretacion()
     st.caption("El catálogo interpretado es independiente de los estratos originales de BKFL.")
     with st.expander("Añadir o retirar unidades", expanded=False):
@@ -798,7 +797,10 @@ def vista_interpretacion() -> None:
                     zonas, avisos = [], []
                 elif contactos == st.session_state.contactos and st.session_state.zonas:
                     zonas = actualizar_rellenos(st.session_state.zonas, respuesta.get("zonas", []), _catalogo_interpretacion())
-                    avisos = st.session_state.get("avisos_topologia", [])
+                    avisos = [a for a in st.session_state.get("avisos_topologia", []) if "zonas sin unidad asignada" not in a]
+                    sin_asignar = sum(not z.get("unidad_id") for z in zonas)
+                    if sin_asignar:
+                        avisos.append(f"Hay {sin_asignar} zonas sin unidad asignada.")
                 else:
                     zonas, avisos = construir_zonas(
                         sondeos, contactos, list(respuesta.get("zonas", [])),
