@@ -172,7 +172,7 @@ def construir_zonas(
         huella = hashlib.sha1(repr(coordenadas).encode("utf-8")).hexdigest()[:10]
         zonas.append(
             {
-                "zona_id": f"Z{indice:02d}-{huella}",
+                "zona_id": anterior["zona_id"] if anterior and anterior.get("zona_id") else f"Z{indice:02d}-{huella}",
                 "etiqueta": f"Z{indice:02d}",
                 "coordenadas": coordenadas,
                 "huecos": huecos,
@@ -205,7 +205,7 @@ def _mejor_asignacion(poligono, punto, previas_geometrias: list[tuple[dict, obje
         if not poligono.intersects(geometria):
             continue
         union = poligono.union(geometria).area
-        if union > 0 and poligono.symmetric_difference(geometria).area / union < 1e-7:
+        if union > 0 and poligono.symmetric_difference(geometria).area <= max(union * 1e-7, (poligono.length + geometria.length) * 1e-6):
             return zona
     return None
 
@@ -267,3 +267,32 @@ def _punto_en_poligono(punto: tuple[float, float], poligono: list[tuple[float, f
                 dentro = not dentro
         j = i
     return dentro
+
+
+def actualizar_rellenos(zonas, cambios, unidades):
+    """Actualiza estilos de caras existentes sin reconstruir ni aceptar geometria cliente."""
+    colores = dict(zip(unidades["unidad_id"].astype(str), unidades["color"].astype(str)))
+    por_id = {z["zona_id"]: z for z in zonas}
+    vistos = set()
+    for cambio in cambios:
+        identificador = cambio.get("zona_id")
+        if identificador not in por_id or identificador in vistos:
+            raise ValueError("Zona inexistente o repetida; recargue la interpretacion.")
+        vistos.add(identificador)
+        unidad = str(cambio.get("unidad_id") or "")
+        trama = cambio.get("trama", "sin_trama")
+        if unidad and unidad not in colores:
+            raise ValueError(f"Unidad no disponible: {unidad}.")
+        if trama not in TRAMAS:
+            raise ValueError("Trama no valida.")
+    estilos = {z["zona_id"]: z for z in cambios}
+    resultado = []
+    for zona in zonas:
+        copia = dict(zona)
+        if zona["zona_id"] in estilos:
+            cambio = estilos[zona["zona_id"]]
+            unidad = str(cambio.get("unidad_id") or "")
+            copia.update(unidad_id=unidad, color=colores.get(unidad, "#D9DDE2"),
+                         trama=cambio.get("trama", "sin_trama") if unidad else "sin_trama")
+        resultado.append(copia)
+    return resultado
