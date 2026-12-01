@@ -146,6 +146,10 @@ def proyecto_desde_json(origen: bytes | BytesIO) -> tuple[Proyecto, dict[str, pd
                               datos["Ensayos_DPSH"], datos["Lecturas_DPSH"])
     if errores:
         raise ValueError("Datos del proyecto incorrectos: " + "; ".join(errores))
+    if "Elementos_perfil" in datos and not datos["Elementos_perfil"].empty:
+        from perfil_geologico.calculos.proyeccion import longitud_eje
+        from perfil_geologico.calculos.elementos_perfil import validar_elementos
+        datos["Elementos_perfil"] = validar_elementos(datos["Elementos_perfil"], longitud_eje(datos["Eje"]))
     ids_contactos: set[str] = set()
     for contacto in proyecto.contactos:
         if contacto.contacto_id in ids_contactos:
