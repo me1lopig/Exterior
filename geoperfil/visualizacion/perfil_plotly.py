@@ -41,6 +41,7 @@ def crear_figura_perfil(
     spt: pd.DataFrame | None = None,
     muestras: pd.DataFrame | None = None,
     laboratorio: pd.DataFrame | None = None,
+    unidades_originales: pd.DataFrame | None = None,
 ) -> go.Figure:
     """Crea la vista tecnica principal del perfil."""
     figura = go.Figure()
@@ -48,11 +49,13 @@ def crear_figura_perfil(
         figura.update_layout(template='plotly_white')
         return figura
     capas = proyecto.capas
+    opciones = proyecto.exportacion
     mostrar_rellenos = mostrar_rellenos and capas.get('rellenos', True)
     mostrar_dpsh = mostrar_dpsh and capas.get('penetracion', True)
 
     unidades_orden = unidades.sort_values("orden")
-    colores = dict(zip(unidades["unidad_id"].astype(str), unidades["color"].astype(str)))
+    originales = unidades_originales if unidades_originales is not None else unidades
+    colores = dict(zip(originales["unidad_id"].astype(str), originales["color"].astype(str)))
     nombres = dict(zip(unidades["unidad_id"].astype(str), unidades["nombre"].astype(str)))
     orden = dict(zip(unidades["unidad_id"].astype(str), unidades["orden"].astype(float)))
     sondeos_orden = sondeos.sort_values("s_m")
@@ -140,7 +143,7 @@ def crear_figura_perfil(
                 y0=muro,
                 y1=techo,
                 line={"color": "#44515e" if proyecto.modo_sondeos != "original" else "white", "width": 0.6},
-                fillcolor=colores.get(unidad, "#C7CBD1") if proyecto.modo_sondeos == "original" else "rgba(0,0,0,0)",
+                fillcolor=colores.get(unidad, "#C7CBD1") if proyecto.modo_sondeos == "original" else ("white" if proyecto.modo_sondeos == "sin_relleno" else "rgba(0,0,0,0)"),
                 layer="above",
             )
         figura.add_shape(
@@ -315,6 +318,7 @@ def crear_figura_perfil(
     figura.update_layout(
         template="plotly_white",
         height=780,
+        showlegend=opciones.get("leyenda", True),
         margin={"l": 55, "r": 25, "t": 25, "b": 55},
         paper_bgcolor="white",
         plot_bgcolor="#FAFBFC",
@@ -325,6 +329,7 @@ def crear_figura_perfil(
         xaxis={
             "title": "",
             "gridcolor": "#E1E5EA",
+            "showgrid": opciones.get("cuadricula", True),
             "zeroline": False,
             "domain": [0, 1],
             "range": [inicio, fin],
@@ -335,6 +340,7 @@ def crear_figura_perfil(
             "scaleanchor": "x",
             "scaleratio": float(proyecto.exageracion_vertical),
             "gridcolor": "#E1E5EA",
+            "showgrid": opciones.get("cuadricula", True),
             "zeroline": False,
         },
         xaxis2={"visible":capas.get("guitarra",True),"anchor":"y2", "domain":[0,1], "matches":"x", "range":[inicio,fin],
