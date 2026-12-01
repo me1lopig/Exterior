@@ -345,7 +345,7 @@ def contactos_a_dxf(
                     ]
                     entidad=linea(rectangulo,capa_lito,cerrado=True)
                     color_hex=colores_unidad.get(unidad_id,'#C7CBD1').lstrip('#')
-                    if len(color_hex)==6:
+                    if proyecto.modo_sondeos == 'original' and len(color_hex)==6:
                         try:
                             from ezdxf.colors import rgb2int
                             relleno=model.add_hatch(dxfattribs={'layer':capa_lito})
@@ -357,7 +357,7 @@ def contactos_a_dxf(
                     if entidad is not None and len(color_hex)==6:
                         try:
                             from ezdxf.colors import rgb2int
-                            entidad.dxf.true_color=rgb2int((255,255,255))
+                            entidad.dxf.true_color=rgb2int((255,255,255) if proyecto.modo_sondeos == 'original' else (68,81,94))
                         except ValueError:
                             pass
                     xdata(entidad,'intervalo_litologico',{
