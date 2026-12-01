@@ -47,7 +47,7 @@ from perfil_geologico.servicios.persistencia import (
     huella_proyecto, proyecto_a_json, proyecto_desde_json,
 )
 from perfil_geologico.servicios.paquete_salida import (
-    crear_manifest,
+    crear_manifest, manifest_a_json,
 )
 from perfil_geologico.utiles.validacion import validar_datos
 from perfil_geologico.visualizacion.perfil_plotly import crear_figura_perfil
@@ -1096,9 +1096,10 @@ def vista_exportacion() -> None:
             st.session_state.archivos_aplicados = datos["Archivos_documentales"]
         datos = dict(datos)
         datos.pop("Archivos_documentales", None)
-    if "Archivos_documentales" in datos:
+    archivo_recuperable = st.session_state.get("archivos_aplicados", st.session_state.datos.get("Archivos_documentales"))
+    if archivo_recuperable is not None and not archivo_recuperable.empty:
         with st.expander("Recuperar Excel incorporados al proyecto"):
-            registros = datos["Archivos_documentales"].to_dict("records")
+            registros = archivo_recuperable.to_dict("records")
             for i,registro in enumerate(registros):
                 try:
                     contenido = recuperar_archivo(registro)
@@ -1175,6 +1176,17 @@ def vista_exportacion() -> None:
                              use_container_width=True)
     else:
         col4.warning("PNG no disponible")
+    with st.expander("Control de integridad de exportaciones", expanded=False):
+        salidas = {"perfil_geologico.json": proyecto_json}
+        for nombre, contenido in (("perfil_interactivo.html",html),("perfil_geologico.dxf",dxf),("perfil_geologico.png",png)):
+            if contenido is not None:
+                salidas[nombre] = contenido
+        manifest_control = crear_manifest(proyecto, datos, salidas)
+        st.dataframe(pd.DataFrame([{"Archivo": n, **v} for n,v in manifest_control["archivos"].items()]),
+                     hide_index=True, height=220, use_container_width=True)
+        st.caption("SHA-256 y tamaño verifican integridad de bytes, no exactitud geométrica ni escala de impresión.")
+        st.download_button("Descargar control de integridad (JSON)", manifest_a_json(manifest_control),
+                           "manifest_exportaciones.json", "application/json")
     st.caption("DXF en coordenadas locales del perfil: X = PK (m); Y = cota (m). "
                "La guitarra DXF se coloca bajo el perfil, fuera del dominio de cotas geologicas.")
 
