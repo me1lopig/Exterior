@@ -351,7 +351,7 @@ def contactos_a_dxf(
         for fila in sondeos.itertuples(index=False) if proyecto.capas.get('sondeos',True) else []:
             eje_sondeo=linea([(fila.s_m,fila.cota_boca_m),(fila.s_m,fila.cota_boca_m-fila.profundidad_m)],'SONDEOS')
             xdata(eje_sondeo,'sondeo',{
-                'sondeo_id':fila.sondeo_id,'cota_boca_m':fila.cota_boca_m,
+                'sondeo_id':fila.sondeo_id,'tipo_reconocimiento':getattr(fila,'tipo_reconocimiento','Sondeo'),'cota_boca_m':fila.cota_boca_m,
                 'profundidad_m':fila.profundidad_m,'descripcion':getattr(fila,'descripcion',''),
                 'sha256_estado_canonico':huella_proyecto,
             })
@@ -734,7 +734,12 @@ def _figura_perfil_documento(
     terreno = fuente_terreno.groupby("s_m", as_index=False)["cota_boca_m"].mean().sort_values("s_m")
     estaciones = np.linspace(float(terreno["s_m"].min()), float(terreno["s_m"].max()), 501)
     superficie = np.interp(estaciones, terreno["s_m"], terreno["cota_boca_m"])
-    fondo = float((sondeos_proyectados["cota_boca_m"] - sondeos_proyectados["profundidad_m"]).min()) - 2.0
+    fondos = [float(terreno['cota_boca_m'].min())]
+    if not sondeos_proyectados.empty:
+        fondos.append(float((sondeos_proyectados['cota_boca_m'] - sondeos_proyectados['profundidad_m']).min()))
+    if not dpsh_proyectados.empty:
+        fondos.append(float((dpsh_proyectados['cota_inicio_m'] - dpsh_proyectados['profundidad_m']).min()))
+    fondo = min(fondos) - 2.0
     contactos_orden = sorted(contactos, key=lambda c: orden_unidades.get(c.unidad_inferior, 1e9))
     zonas = zonas or []
     if zonas and proyecto.capas.get('rellenos',True):
@@ -883,15 +888,12 @@ def _figura_perfil_documento(
     if handles and opciones["leyenda"]:
         ax.legend(handles, labels, loc="lower left", ncol=3, fontsize=7, frameon=False)
     if rango_pk is None:
-        x_min = float(sondeos_proyectados['s_m'].min())
-        x_max = float(sondeos_proyectados['s_m'].max())
+        x_min = float(terreno['s_m'].min())
+        x_max = float(terreno['s_m'].max())
     else:
         x_min, x_max = map(float,rango_pk)
-    y_min = min(float((sondeos_proyectados["cota_boca_m"] - sondeos_proyectados["profundidad_m"]).min()),
-                float(terreno["cota_boca_m"].min()), fondo,
-                float((dpsh_proyectados["cota_inicio_m"] - dpsh_proyectados["profundidad_m"]).min())
-                    if not dpsh_proyectados.empty else fondo) - 0.6
-    y_max = max(float(sondeos_proyectados["cota_boca_m"].max()),
+    y_min = min(fondos + [fondo]) - 0.6
+    y_max = max(float(sondeos_proyectados["cota_boca_m"].max()) if not sondeos_proyectados.empty else -np.inf,
                 float(terreno["cota_boca_m"].max()),
                 float(dpsh_proyectados["cota_inicio_m"].max()) if not dpsh_proyectados.empty else -np.inf) + 2.0
     ax.set_xlim(x_min, x_max)
