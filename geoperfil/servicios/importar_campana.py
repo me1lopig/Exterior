@@ -93,10 +93,29 @@ def _filas(contenido: bytes, nombre: str):
         header=next(data, None)
         if not header:
             raise ValueError(f'{nombre}: no tiene encabezados.')
+        # El informe "Listado de Suelos" incorpora una cabecera documental
+        # antes de la tabla. Buscar solo en este formato y exigir los cuatro
+        # campos identificadores; no inferir tipos a partir del nombre.
+        fila_cabecera = 1
+        if _norm(header[0]) == 'listado de suelos':
+            requeridos = {'unidad geotecnica', 'descripcion muestra',
+                          'ensayo geotecnia', 'profundidad inicial'}
+            for nro in range(2, 31):
+                valores = next(data, None)
+                if valores is None:
+                    break
+                if any(isinstance(v, str) and v.startswith('=') for v in valores):
+                    raise ValueError(f'{nombre}, fila {nro}: contiene formula; exporte valores antes de importar.')
+                if requeridos.issubset({_norm(v) for v in valores if v is not None}):
+                    header = valores
+                    fila_cabecera = nro
+                    break
+            if fila_cabecera == 1:
+                raise ValueError(f'{nombre}: Listado de Suelos sin cabecera de laboratorio válida en las primeras 30 filas.')
         encabezados=_cabecera_columnas(header)
         registros=[]
-        for nro, values in enumerate(data,start=2):
-            if nro>150001:
+        for nro, values in enumerate(data,start=fila_cabecera+1):
+            if nro>fila_cabecera+150000:
                 raise ValueError(f'{nombre}: limite de 150000 filas superado.')
             if not any(v is not None and str(v).strip() for v in values):
                 continue
