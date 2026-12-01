@@ -112,7 +112,7 @@ def _datos_geometricos() -> tuple[pd.DataFrame, pd.DataFrame, list[str], list[st
 
 CAPAS_PERFIL = (
     ("terreno", "Terreno"),
-    ("sondeos", "Sondeos"),
+    ("sondeos", "Sondeos / calicatas"),
     ("contactos", "Contactos y lentejones"),
     ("rellenos", "Rellenos geológicos"),
     ("penetracion", "Penetración dinámica"),
@@ -131,7 +131,7 @@ def _estado_sidebar(pagina: str) -> None:
         if pagina in ("Perfil", "Interpretación"):
             st.caption("Active solo las capas que necesite para interpretar o presentar el perfil.")
             grupos = (
-                (("terreno", "Terreno"), ("sondeos", "Sondeos"),
+                (("terreno", "Terreno"), ("sondeos", "Sondeos / calicatas"),
                  ("contactos", "Contactos y lentejones"), ("rellenos", "Rellenos geológicos")),
                 (("penetracion", "Penetración dinámica"), ("spt", "SPT · golpeos"),
                  ("muestras", "Muestras"), ("laboratorio", "Laboratorio")),
@@ -172,7 +172,7 @@ def _estado_sidebar(pagina: str) -> None:
             st.info("Importe varios Excel en la pestaña Datos.")
         else:
             sondeos, dpsh, errores, avisos = _datos_geometricos()
-            st.caption(f"{len(sondeos)} sondeos · {len(dpsh)} penetraciones · "
+            st.caption(f"{len(sondeos)} sondeos/calicatas · {len(dpsh)} penetraciones · "
                        f"{len(st.session_state.contactos)} contactos · {len(st.session_state.zonas)} zonas")
             if errores:
                 st.error(f"{len(errores)} errores de validación")
@@ -412,7 +412,7 @@ def vista_datos() -> None:
                 st.session_state.campana_huella_pendiente = huella
                 st.session_state.campana_avisos_pendientes = avisos
                 rechazos = int(nuevos['SPT']['rechazo'].sum()) if 'rechazo' in nuevos['SPT'] else 0
-                st.success(f"Validacion correcta: {len(nuevos['Sondeos'])} sondeos, {len(nuevos['Ensayos_DPSH'])} penetraciones, {len(nuevos['SPT'])} SPT ({rechazos} con rechazo) y {len(nuevos['Muestras'])} muestras.")
+                st.success(f"Validacion correcta: {len(nuevos['Sondeos'])} sondeos/calicatas, {len(nuevos['Ensayos_DPSH'])} penetraciones, {len(nuevos['SPT'])} SPT ({rechazos} con rechazo) y {len(nuevos['Muestras'])} muestras.")
             except (ValueError,KeyError,TypeError) as exc:
                 st.session_state.pop("campana_pendiente", None)
                 st.session_state.pop("campana_huella_pendiente", None)
@@ -539,7 +539,7 @@ def vista_trazado() -> None:
     fig.add_trace(go.Scatter(x=eje_actual["x_m"], y=eje_actual["y_m"], mode="lines", name="Eje",
                              line={"color": "#0A2239", "width": 3}))
     fig.add_trace(go.Scatter(x=sondeos["x_m"], y=sondeos["y_m"], mode="markers+text", text=sondeos["sondeo_id"],
-                             textposition="top center", name="Sondeos", marker={"color": "#5C748C", "size": 9}))
+                             textposition="top center", name="Sondeos / calicatas", marker={"color": "#5C748C", "size": 9}))
     fig.add_trace(go.Scatter(x=dpsh["x_m"], y=dpsh["y_m"], mode="markers+text", text=dpsh["ensayo_id"],
                              textposition="bottom center", name="Penetraciones", marker={"color": "#E45658", "size": 9, "symbol": "diamond"}))
     fig.update_layout(template="plotly_white", height=480, margin={"l": 30, "r": 20, "t": 20, "b": 40},
@@ -692,12 +692,15 @@ def vista_interpretacion() -> None:
         unsafe_allow_html=True,
     )
     sondeos, dpsh, errores, _ = _datos_geometricos()
-    if sondeos.empty:
-        st.info('No hay columnas litologicas BKFL; el MiniCAD requiere al menos un sondeo.')
-        return
     if errores:
         st.error("Corrija los datos y el eje antes de interpretar contactos.")
         return
+    terreno = terreno_de_campana(st.session_state.datos, sondeos)
+    if len(terreno) < 2:
+        st.info('Se necesitan al menos dos PK distintos con cota de terreno para interpretar.')
+        return
+    if sondeos.empty:
+        st.info('Sin columnas litológicas de sondeos o calicatas: los contactos serán interpretados, no observados. Las penetraciones no determinan por sí solas la litología.')
 
     interfaces = interfaces_observadas(sondeos, st.session_state.datos["Intervalos"])
     vinculos_desactualizados = vinculos_observados_desactualizados(
@@ -947,9 +950,11 @@ def vista_perfil() -> None:
     if errores:
         st.error("No es posible representar el perfil mientras existan errores bloqueantes.")
         return
-    if sondeos.empty:
-        st.warning('No se han importado sondeos BKFL. Consulte penetraciones y resultados en Datos; el perfil geologico requiere al menos un sondeo.')
+    if len(terreno_de_campana(st.session_state.datos, sondeos)) < 2:
+        st.warning('Se necesitan al menos dos PK distintos con cota de terreno para representar el perfil.')
         return
+    if sondeos.empty:
+        st.caption('Perfil sin columnas litológicas BKFL; se muestran los datos de terreno y penetraciones disponibles.')
     proyecto=st.session_state.proyecto
     st.caption("Capas visibles y tamaños de letra: panel lateral izquierdo. "
                "Las preferencias se conservan en el proyecto y las exportaciones.")
@@ -1005,8 +1010,8 @@ def vista_exportacion() -> None:
     if errores:
         st.error("Corrija los errores antes de exportar.")
         return
-    if sondeos.empty:
-        st.warning('Sin sondeos BKFL no se generan perfiles graficos. Descargue el proyecto y sus datos desde la barra lateral o Datos.')
+    if len(terreno_de_campana(st.session_state.datos, sondeos)) < 2:
+        st.warning('Se necesitan al menos dos PK distintos con cota de terreno para exportar gráficos. El JSON sigue disponible en Guardar.')
         return
     proyecto: Proyecto = st.session_state.proyecto
     proyecto.contactos = st.session_state.contactos
