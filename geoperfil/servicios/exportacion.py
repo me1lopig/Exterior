@@ -635,8 +635,8 @@ def _figura_perfil_documento(
             techo = sondeo.cota_boca_m - tramo.desde_m
             muro = sondeo.cota_boca_m - tramo.hasta_m
             ax.add_patch(Rectangle((sondeo.s_m - ancho_sondeo, muro), 2 * ancho_sondeo, techo - muro,
-                                   facecolor=colores.get(str(tramo.unidad_id), "#cccccc"),
-                                   edgecolor="white", linewidth=0.4, zorder=4))
+                                   facecolor=colores.get(str(tramo.unidad_id), "#cccccc") if proyecto.modo_sondeos == "original" else "none",
+                                   edgecolor="white" if proyecto.modo_sondeos == "original" else "#44515e", linewidth=0.4, zorder=4))
         ax.plot([sondeo.s_m - ancho_sondeo, sondeo.s_m + ancho_sondeo],
                 [sondeo.cota_boca_m, sondeo.cota_boca_m],
                 color='#0A2239', linewidth=1.3, zorder=6)
