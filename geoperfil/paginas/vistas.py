@@ -1106,9 +1106,9 @@ def vista_exportacion() -> None:
             p["revision"] = c2.text_input("Revisión",p["revision"])
             p["observaciones"] = st.text_area("Observaciones",p["observaciones"])
             c1,c2 = st.columns(2)
-            for i,(k,titulo) in enumerate((("cajetin","Cajetín"),("leyenda","Leyenda"),("cuadricula","Cuadrícula"),("escala_grafica","Escala gráfica"),("transparente","PNG transparente"),("tablas_html","Tablas HTML"),("resumen_unidades","Resumen de unidades"),("incidencias","Incidencias en HTML"),("incluir_originales","Incluir Excel originales y corregidos en JSON y HTML"))):
+            for i,(k,titulo) in enumerate((("cajetin","Cajetín"),("leyenda","Leyenda"),("cuadricula","Cuadrícula"),("escala_grafica","Escala gráfica"),("escalas_independientes","DXF: escalas H/V independientes en papel"),("transparente","PNG transparente"),("tablas_html","Tablas HTML"),("resumen_unidades","Resumen de unidades"),("incidencias","Incidencias en HTML"),("incluir_originales","Incluir Excel originales y corregidos en JSON y HTML"))):
                 p[k] = (c1 if i%2==0 else c2).checkbox(titulo,p[k])
-            st.caption("El DXF conserva metros reales en el modelo; el layout y el PNG se ajustan al papel, sin garantizar la escala nominal de impresión.")
+            st.caption("El DXF conserva metros reales en el modelo. La opción H/V independientes genera una copia gráfica en papel, ajustada si no cabe; compruebe la escala efectiva indicada. El PNG se ajusta al papel.")
             st.caption("Si incorpora Excel originales, el JSON y el HTML contendrán sus bytes íntegros. Compruebe la confidencialidad antes de distribuirlos.")
             if st.form_submit_button("Aplicar configuración"):
                 proyecto.exportacion = opciones_exportacion(p)
