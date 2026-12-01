@@ -17,6 +17,8 @@ from typing import Mapping
 
 import pandas as pd
 import openpyxl
+from zipfile import BadZipFile
+from openpyxl.utils.exceptions import InvalidFileException
 
 from perfil_geologico.servicios.datos_demo import crear_datos_demo
 from perfil_geologico.utiles.validacion import validar_datos
@@ -80,7 +82,10 @@ def _filas(contenido: bytes, nombre: str):
         raise ValueError(f'{nombre}: libro demasiado grande (limite 15 MB).')
     if len(contenido)<4 or contenido[:2]!=b'PK':
         raise ValueError(f'{nombre}: no es un libro XLSX valido.')
-    wb=openpyxl.load_workbook(BytesIO(contenido), read_only=True, data_only=False, keep_links=False)
+    try:
+        wb=openpyxl.load_workbook(BytesIO(contenido), read_only=True, data_only=False, keep_links=False)
+    except (BadZipFile, InvalidFileException, OSError, KeyError) as exc:
+        raise ValueError(f'{nombre}: libro XLSX dañado o no válido.') from exc
     try:
         ws=wb.worksheets[0]
         ws.reset_dimensions()
