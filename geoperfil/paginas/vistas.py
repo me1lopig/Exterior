@@ -23,6 +23,7 @@ from perfil_geologico.calculos.terreno import terreno_de_campana, incidencias_co
 from perfil_geologico.calculos.dpsh import distribucion_curvas
 from perfil_geologico.calculos.laboratorio import CAMPOS_LABORATORIO
 from perfil_geologico.servicios.importar_campana import importar_campana
+from perfil_geologico.servicios.carga_campana import recibir_archivos, resolver_conflictos
 from perfil_geologico.servicios.correccion_campana import leer_tabla, corregir_libro
 from perfil_geologico.calculos.presentacion import limites_perfil
 from perfil_geologico.calculos.zonas import (
@@ -197,7 +198,7 @@ def _catalogo_interpretacion():
 def _limpiar_carga_campana():
     for clave in ("archivos_campana", "campana_pendiente", "campana_huella_pendiente",
                   "campana_avisos_pendientes", "campana_error", "edicion_huella",
-                  "libros_corregidos", "correcciones_campana", "archivo-editor", "confirmar-campana"):
+                  "libros_corregidos", "correcciones_campana", "archivo-editor", "confirmar-campana", "conflictos_campana"):
         st.session_state.pop(clave, None)
     st.session_state.carga_revision = st.session_state.get("carga_revision", 0) + 1
     st.session_state.revision_editor = st.session_state.get("revision_editor", 0) + 1
@@ -300,22 +301,6 @@ def vista_proyecto() -> None:
     st.session_state.proyecto = proyecto
 
 
-def _incorporar_archivos_campana(almacen: dict, cargas) -> list[str]:
-    """Conserva los bytes originales; repetir una carga es una operación idempotente.
-
-    Un archivo distinto con el mismo nombre requiere retirar antes el anterior.
-    El almacén no depende del ciclo de vida del widget de Streamlit.
-    """
-    conflictos = set()
-    for archivo in cargas or []:
-        contenido = archivo.getvalue()
-        if archivo.name in almacen and almacen[archivo.name] != contenido:
-            conflictos.add(archivo.name)
-            continue
-        almacen.setdefault(archivo.name, contenido)
-    return sorted(conflictos)
-
-
 def vista_datos() -> None:
     st.header("Datos de campaña")
     st.markdown('<p class="section-note">Importe los libros originales y conserve la referencia de sus observaciones.</p>', unsafe_allow_html=True)
@@ -325,13 +310,22 @@ def vista_datos() -> None:
         st.caption("Archivo de perfil (obligatorio): PK acumulado y cota del terreno. BKFL, DPRG, ISPT y ListadoLab son opcionales. STA es un punto topografico del terreno, no una prospeccion.")
         from hashlib import sha256
         from io import BytesIO
-        almacen = st.session_state.setdefault("archivos_campana", {})
-        cargas = st.file_uploader("Seleccionar archivos de campana", type=["xlsx"],
-            accept_multiple_files=True, key=f"libros-campana-{st.session_state.get('carga_revision', 0)}")
-        conflictos = _incorporar_archivos_campana(almacen, cargas)
+        clave_carga = f"libros-campana-{st.session_state.get('carga_revision', 0)}"
+        st.file_uploader("Seleccionar archivos de campana", type=["xlsx"],
+            accept_multiple_files=True, key=clave_carga,
+            on_change=recibir_archivos, args=(st.session_state, clave_carga))
+        almacen = dict(st.session_state.get("archivos_campana", {}))
+        conflictos = st.session_state.get("conflictos_campana", {})
         if conflictos:
-            st.warning("No se han sustituido los archivos con el mismo nombre y distinto contenido: "
-                       + ", ".join(conflictos) + ". Retire primero los anteriores y vuelva a seleccionarlos.")
+            st.warning("Existen libros nuevos con el mismo nombre: " + ", ".join(conflictos)
+                       + ". Los originales se conservan hasta que decida sustituirlos.")
+            c1, c2 = st.columns(2)
+            if c1.button("Sustituir los archivos en conflicto"):
+                resolver_conflictos(st.session_state, sustituir=True)
+                st.rerun()
+            if c2.button("Conservar originales"):
+                resolver_conflictos(st.session_state)
+                st.rerun()
         st.caption("Los archivos incorporados se conservan al cambiar de pestaña o validar. "
                    "La lista inferior es la campaña de entrada; solo se retiran con Retirar seleccionados "
                    "o al crear/abrir otro proyecto. Se mantienen durante esta sesión.")
@@ -345,6 +339,8 @@ def vista_datos() -> None:
                     almacen.pop(nombre, None)
                     st.session_state.get("libros_corregidos", {}).pop(nombre, None)
                     st.session_state.get("correcciones_campana", {}).pop(nombre, None)
+                st.session_state.archivos_campana = almacen
+                st.session_state.pop("conflictos_campana", None)
                 st.session_state.carga_revision = st.session_state.get("carga_revision", 0) + 1
                 st.rerun()
         libros = []
@@ -435,8 +431,9 @@ def vista_datos() -> None:
             for aviso in st.session_state.get("campana_avisos_pendientes", []): st.warning(aviso)
             confirmar_campana=st.checkbox("Confirmo la sustitucion de datos y el descarte de la interpretacion actual", key="confirmar-campana")
             if st.button("Aplicar campana validada", type="primary", disabled=not confirmar_campana or bool(conflictos)):
+                archivo_campana = archivos_documentales(st.session_state.get("archivos_campana", {}), st.session_state.get("libros_corregidos", {}))
                 st.session_state.datos = pendiente
-                st.session_state.archivos_aplicados = archivos_documentales(st.session_state.get("archivos_campana", {}), st.session_state.get("libros_corregidos", {}))
+                st.session_state.archivos_aplicados = archivo_campana
                 st.session_state.ultimo_evento_cad = None
                 st.session_state.pop("error_guardado_cad", None)
                 st.session_state.revision_datos += 1
