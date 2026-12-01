@@ -14,7 +14,7 @@ En Datos, el apartado **Visualizar y corregir archivos** permite editar las celd
 
 Se admiten varios registros `STA` como puntos topograficos independientes. Deben tener PK y cotas validos y no pueden asignarse a ensayos. Cotas incompatibles en un mismo PK bloquean la importacion. Un proyecto nuevo inicia con escalas H 1:100 y V 1:100, ajustables independientemente. Los nombres que contienen `perfil` son validos, pero su contenido debe cumplir las cabeceras requeridas; el nombre no sustituye a la validacion.
 
-## Importacion unica: libros originales de campana
+## Importacion unica: libros originales de campaña
 
 - **Importacion simultanea de varios archivos Excel**: `PERFIL1.xlsx` define PK y cotas reales, `BKFL.XLSX` litologias, `DPRG.XLSX` penetracion dinamica, `ISPT.XLSX` SPT y `ListadoLab.XLSX` laboratorio.
 - Reconocimiento por **cabeceras del archivo**, no por nombre literal. PERFIL1 es obligatorio; los cuatro restantes son opcionales. Para un perfil geologico dibujable es necesario al menos BKFL.
