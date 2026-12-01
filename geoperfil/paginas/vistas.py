@@ -33,7 +33,8 @@ from perfil_geologico.calculos.zonas import (
     validar_contactos_dominio,
 )
 from perfil_geologico.componentes.minicad import minicad_geologico, modelo_minicad
-from perfil_geologico.modelos.dominio import Contacto, Proyecto, VerticeContacto
+from perfil_geologico.modelos.dominio import Contacto, Proyecto, VerticeContacto, opciones_exportacion
+from perfil_geologico.calculos.presentacion_exportacion import archivos_documentales, recuperar_archivo
 from perfil_geologico.servicios.datos_demo import crear_datos_vacios
 from perfil_geologico.servicios.exportacion import (
     contactos_a_dxf,
@@ -202,6 +203,7 @@ def _limpiar_carga_campana():
     st.session_state.revision_editor = st.session_state.get("revision_editor", 0) + 1
     st.session_state.ultimo_evento_cad = None
     st.session_state.pop("error_guardado_cad", None)
+    st.session_state.pop("archivos_aplicados", None)
 
 
 def _acciones_proyecto() -> None:
@@ -245,7 +247,7 @@ def _acciones_proyecto() -> None:
                     st.session_state.datos = datos
                     st.session_state.hipotesis_referencia = ""
                     st.session_state.revision_datos += 1
-                    st.session_state.avisos_importacion = []
+                    st.session_state.avisos_importacion = datos.get("Avisos_documentales", pd.DataFrame(columns=["aviso"]))["aviso"].astype(str).tolist()
                     _limpiar_preferencias_widgets()
                     _limpiar_carga_campana()
                     st.rerun()
@@ -411,6 +413,7 @@ def vista_datos() -> None:
             confirmar_campana=st.checkbox("Confirmo la sustitucion de datos y el descarte de la interpretacion actual", key="confirmar-campana")
             if st.button("Aplicar campana validada", type="primary", disabled=not confirmar_campana):
                 st.session_state.datos = pendiente
+                st.session_state.archivos_aplicados = archivos_documentales(st.session_state.get("archivos_campana", {}), st.session_state.get("libros_corregidos", {}))
                 st.session_state.ultimo_evento_cad = None
                 st.session_state.pop("error_guardado_cad", None)
                 st.session_state.revision_datos += 1
@@ -431,6 +434,7 @@ def vista_datos() -> None:
                 if st.session_state.proyecto.pk_fin_m<=25:
                     st.session_state.proyecto.guitarra_paso_m=5.0
                 st.session_state.avisos_importacion = list(st.session_state.get("campana_avisos_pendientes", []))
+                pendiente["Avisos_documentales"] = pd.DataFrame({"aviso": st.session_state.avisos_importacion})
                 st.session_state.pop("campana_pendiente", None)
                 st.session_state.pop("campana_huella_pendiente", None)
                 st.rerun()
@@ -943,6 +947,7 @@ def vista_perfil() -> None:
         'spt':st.session_state.datos.get('SPT'),
         'muestras':st.session_state.datos.get('Muestras'),
         'laboratorio':st.session_state.datos.get('Laboratorio'),
+        'unidades_originales':st.session_state.datos['Unidades'],
     }
     try:
         rango = limites_perfil(st.session_state.proyecto, st.session_state.datos["Eje"], sondeos, dpsh)
@@ -981,6 +986,45 @@ def vista_exportacion() -> None:
     proyecto.contactos = st.session_state.contactos
     proyecto.zonas = st.session_state.zonas
     datos = st.session_state.datos
+    with st.expander("Configuración de documentación", expanded=True):
+        p = opciones_exportacion(proyecto.exportacion)
+        with st.form("configuracion-exportacion"):
+            c1,c2,c3 = st.columns(3)
+            papeles = ["A4","A3","A2","A1","A0","Personalizado"]
+            p["papel"] = c1.selectbox("Papel", papeles, index=papeles.index(p["papel"]))
+            p["orientacion"] = c2.selectbox("Orientación", ["horizontal","vertical"], index=["horizontal","vertical"].index(p["orientacion"]))
+            p["dpi"] = c3.selectbox("Resolución PNG (DPI)", [150,300,600], index=[150,300,600].index(p["dpi"]))
+            c1,c2 = st.columns(2)
+            p["ancho_mm"] = c1.number_input("Ancho personalizado (mm)",100.,1200.,float(p["ancho_mm"]))
+            p["alto_mm"] = c2.number_input("Alto personalizado (mm)",100.,1200.,float(p["alto_mm"]))
+            p["plano"] = c1.text_input("Código de plano",p["plano"])
+            p["revision"] = c2.text_input("Revisión",p["revision"])
+            p["observaciones"] = st.text_area("Observaciones",p["observaciones"])
+            c1,c2 = st.columns(2)
+            for i,(k,titulo) in enumerate((("cajetin","Cajetín"),("leyenda","Leyenda"),("cuadricula","Cuadrícula"),("escala_grafica","Escala gráfica"),("transparente","PNG transparente"),("tablas_html","Tablas HTML"),("resumen_unidades","Resumen de unidades"),("incidencias","Incidencias en HTML"),("incluir_originales","Incluir Excel originales y corregidos en JSON y HTML"))):
+                p[k] = (c1 if i%2==0 else c2).checkbox(titulo,p[k])
+            st.caption("El DXF conserva metros reales en el modelo; el layout y el PNG se ajustan al papel, sin garantizar la escala nominal de impresión.")
+            st.caption("Si incorpora Excel originales, el JSON y el HTML contendrán sus bytes íntegros. Compruebe la confidencialidad antes de distribuirlos.")
+            if st.form_submit_button("Aplicar configuración"):
+                proyecto.exportacion = opciones_exportacion(p)
+                st.rerun()
+    if proyecto.exportacion.get("incluir_originales"):
+        if "archivos_aplicados" in st.session_state:
+            datos["Archivos_documentales"] = st.session_state.archivos_aplicados
+        if "Archivos_documentales" not in datos:
+            st.warning("No están disponibles los Excel originales de esta campaña. No se incluirán archivos inexistentes.")
+    else:
+        datos.pop("Archivos_documentales", None)
+    if "Archivos_documentales" in datos:
+        with st.expander("Recuperar Excel incorporados al proyecto"):
+            registros = datos["Archivos_documentales"].to_dict("records")
+            for i,registro in enumerate(registros):
+                try:
+                    contenido = recuperar_archivo(registro)
+                    st.download_button(f"{registro['tipo']}: {registro['archivo']}", contenido,
+                        file_name=("corregido_" if registro["tipo"]=="corregido" else "")+registro["archivo"], key=f"original-doc-{i}")
+                except (ValueError, KeyError, TypeError) as exc:
+                    st.error(f"Archivo documental no válido: {exc}")
     proyecto.escala_penetracion_m_golpe=st.number_input(
         'Escala penetracion para exportacion (m/golpe)', 0.005, 1.0,
         float(proyecto.escala_penetracion_m_golpe), 0.005)
@@ -995,6 +1039,7 @@ def vista_exportacion() -> None:
         'spt':datos.get('SPT'),
         'muestras':datos.get('Muestras'),
         'laboratorio':datos.get('Laboratorio'),
+        'unidades_originales':datos['Unidades'],
     }
     st.caption("Las exportaciones utilizan las capas y tamanos de texto guardados desde la pestana Perfil.")
     huella = huella_proyecto(proyecto, datos)
@@ -1006,6 +1051,8 @@ def vista_exportacion() -> None:
         zonas=st.session_state.zonas, escala_dpsh=escala, rango_pk=rango,
         paso_guitarra=proyecto.guitarra_paso_m, **extras,
     )
+    with st.expander("Vista previa del perfil", expanded=False):
+        st.plotly_chart(figura, use_container_width=True, config={"displaylogo":False})
     html = figura_html_autocontenida(figura, proyecto_json, manifest_base)
     dxf = contactos_a_dxf(
             st.session_state.contactos, st.session_state.zonas, proyecto=proyecto,
@@ -1021,8 +1068,8 @@ def vista_exportacion() -> None:
             zonas=st.session_state.zonas, rango_pk=rango, formato="png",
             huella_proyecto=huella, **extras,
         )
-    except ImportError:
-        st.warning("Se necesita Matplotlib para generar PNG.")
+    except (ImportError, ValueError) as exc:
+        st.warning(f"PNG no disponible: {exc}")
 
     col1, col2 = st.columns(2)
     col1.download_button("Proyecto JSON", proyecto_json, "perfil_geologico.json",
