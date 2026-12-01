@@ -111,6 +111,7 @@ def contactos_a_dxf(
     laboratorio: pd.DataFrame | None = None,
     huella_proyecto: str = "",
     unidades_originales: pd.DataFrame | None = None,
+    elementos: list[dict] | None = None,
 ) -> bytes:
     """DXF R2010 con entidades editables, HATCH y guitarra en coordenadas PK/cota."""
     # Compatibilidad con la exportacion geometrica de versiones anteriores.
@@ -437,6 +438,16 @@ def contactos_a_dxf(
                             'sentido':sentidos.get(str(ensayo.ensayo_id),1),
                         })
                 rgb(texto(ensayo.ensayo_id, ensayo.s_m, ensayo.cota_inicio_m+0.65, alineacion='BOTTOM_CENTER'),'B6383B')
+        for e in elementos or []:
+            capa = asegurar_capa(e["capa"])
+            puntos = e["puntos"]
+            entidad = linea(puntos,capa) if len(puntos)>1 else model.add_circle(puntos[0], radius=max(.08,tam_general*.25), dxfattribs={"layer":capa})
+            rgb(entidad,e["color"].lstrip("#"))
+            if len(puntos)>1 and e["trazo"]=="dash":
+                entidad.dxf.linetype = "DASHED"
+                entidad.dxf.ltscale = max(.01,extension/100.)
+            xdata(entidad,"elemento_auxiliar",{k:v for k,v in e.items() if k!="puntos"})
+            rgb(etiqueta_ensayo(e["nombre"],*puntos[0],tam_ensayo,capa),e["color"].lstrip("#"))
         if rango_pk is None:
             rango_pk=(float(terreno['s_m'].min()),float(terreno['s_m'].max()))
         paso = float(getattr(proyecto,'guitarra_paso_m',50.0))
@@ -454,6 +465,7 @@ def contactos_a_dxf(
         if dpsh is not None and not dpsh.empty:
             cotas_fondo.append(float((dpsh['cota_inicio_m']-dpsh['profundidad_m']).min()))
         cotas_fondo.extend(float(p[1]) for zona in (zonas or []) for p in zona.get('coordenadas',[]))
+        cotas_fondo.extend(p[1] for e in elementos or [] for p in e['puntos'])
         # El intervalo se adapta solo a la representación DXF.
         base=min(cotas_fondo)-max(4*tam_general,extension*.035,.5)
         alto=max(tam_guitarra*3.1,.4)
@@ -511,6 +523,7 @@ def contactos_a_dxf(
         fondo = min(cotas_fondo)
         techo = max(float(terreno['cota_boca_m'].max()),
                     float(dpsh['cota_inicio_m'].max()) if dpsh is not None and not dpsh.empty else -math.inf)
+        techo = max([techo]+[p[1] for e in elementos or [] for p in e['puntos']])
         paso_z = escala_barra(max(techo-fondo, .5))
         z0 = math.floor(fondo/paso_z)*paso_z
         z1 = math.ceil(techo/paso_z)*paso_z
@@ -710,6 +723,7 @@ def _figura_perfil_documento(
     laboratorio: pd.DataFrame | None = None,
     huella_proyecto: str = "",
     unidades_originales: pd.DataFrame | None = None,
+    elementos: list[dict] | None = None,
 ) -> bytes:
     """Composicion unica Matplotlib para PDF, PNG y SVG."""
     import matplotlib.pyplot as plt
@@ -739,6 +753,7 @@ def _figura_perfil_documento(
         fondos.append(float((sondeos_proyectados['cota_boca_m'] - sondeos_proyectados['profundidad_m']).min()))
     if not dpsh_proyectados.empty:
         fondos.append(float((dpsh_proyectados['cota_inicio_m'] - dpsh_proyectados['profundidad_m']).min()))
+    fondos.extend(p[1] for e in elementos or [] for p in e['puntos'])
     fondo = min(fondos) - 2.0
     contactos_orden = sorted(contactos, key=lambda c: orden_unidades.get(c.unidad_inferior, 1e9))
     zonas = zonas or []
@@ -864,6 +879,11 @@ def _figura_perfil_documento(
             ax.annotate(contenido,(x,z-float(r.profundidad_m)),
                         xytext=(5,-12),textcoords='offset points',ha='left',va='center',
                         fontsize=proyecto.texto_ensayos_pt,color='#6A5B4B',zorder=9)
+    for e in elementos or []:
+        puntos = e["puntos"]
+        ax.plot([p[0] for p in puntos],[p[1] for p in puntos],
+                color=e["color"],linestyle="--" if e["trazo"]=="dash" else "-",
+                marker="o",markersize=3,linewidth=1.5,zorder=8,label=e["nombre"])
     fig.suptitle(proyecto.nombre, x=0.045, ha="left", fontsize=15, fontweight="bold", color="#0A2239")
     referencia = " · ".join(
         valor for valor in (proyecto.localizacion, proyecto.sistema_referencia, proyecto.autor) if valor
@@ -897,7 +917,7 @@ def _figura_perfil_documento(
                 float(terreno["cota_boca_m"].max()),
                 float(dpsh_proyectados["cota_inicio_m"].max()) if not dpsh_proyectados.empty else -np.inf) + 2.0
     ax.set_xlim(x_min, x_max)
-    ax.set_ylim(y_min, y_max)
+    ax.set_ylim(y_min, max([y_max]+[p[1]+.5 for e in elementos or [] for p in e['puntos']]))
     if opciones["escala_grafica"]:
         from mpl_toolkits.axes_grid1.anchored_artists import AnchoredSizeBar
         barra = escala_barra(x_max-x_min)
@@ -973,12 +993,13 @@ def figura_perfil_pdf(
     muestras: pd.DataFrame | None = None, laboratorio: pd.DataFrame | None = None,
     huella_proyecto: str = "",
     unidades_originales: pd.DataFrame | None = None,
+    elementos: list[dict] | None = None,
 ) -> bytes:
     return _figura_perfil_documento(proyecto,sondeos_proyectados,intervalos,unidades,
                                    contactos,dpsh_proyectados,lecturas_dpsh,escala_dpsh,
                                    zonas=zonas,rango_pk=rango_pk,formato='pdf',
                                    terreno_puntos=terreno_puntos,spt=spt,muestras=muestras,laboratorio=laboratorio,
-                                   huella_proyecto=huella_proyecto, unidades_originales=unidades_originales)
+                                   huella_proyecto=huella_proyecto, unidades_originales=unidades_originales, elementos=elementos)
 
 
 def figura_perfil_imagen(
@@ -990,6 +1011,7 @@ def figura_perfil_imagen(
     muestras: pd.DataFrame | None = None, laboratorio: pd.DataFrame | None = None,
     huella_proyecto: str = "",
     unidades_originales: pd.DataFrame | None = None,
+    elementos: list[dict] | None = None,
 ) -> bytes:
     if formato not in ('png','svg'):
         raise ValueError('La salida de imagen debe ser PNG o SVG.')
@@ -997,5 +1019,5 @@ def figura_perfil_imagen(
                                    contactos,dpsh_proyectados,lecturas_dpsh,escala_dpsh,
                                    zonas=zonas,rango_pk=rango_pk,formato=formato,
                                    terreno_puntos=terreno_puntos,spt=spt,muestras=muestras,laboratorio=laboratorio,
-                                   huella_proyecto=huella_proyecto, unidades_originales=unidades_originales)
+                                   huella_proyecto=huella_proyecto, unidades_originales=unidades_originales, elementos=elementos)
 
