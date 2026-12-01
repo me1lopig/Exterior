@@ -46,7 +46,7 @@ def preparar_guitarra(sondeos: pd.DataFrame, dpsh: pd.DataFrame, limites: tuple[
         marcas.insert(0, inicio)
     if abs(marcas[-1] - fin) > 1e-6:
         # Evita etiquetas superpuestas entre un PK de cuadricula y el final exacto.
-        if fin - marcas[-1] < max(0.25*paso, 1.0):
+        if len(marcas) > 1 and fin - marcas[-1] < max(0.25*paso, 1.0):
             marcas[-1] = fin
         else:
             marcas.append(fin)
