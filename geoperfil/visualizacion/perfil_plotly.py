@@ -139,8 +139,8 @@ def crear_figura_perfil(
                 x1=float(sondeo.s_m) + ancho_sondeo,
                 y0=muro,
                 y1=techo,
-                line={"color": "white", "width": 0.6},
-                fillcolor=colores.get(unidad, "#C7CBD1"),
+                line={"color": "#44515e" if proyecto.modo_sondeos != "original" else "white", "width": 0.6},
+                fillcolor=colores.get(unidad, "#C7CBD1") if proyecto.modo_sondeos == "original" else "rgba(0,0,0,0)",
                 layer="above",
             )
         figura.add_shape(
