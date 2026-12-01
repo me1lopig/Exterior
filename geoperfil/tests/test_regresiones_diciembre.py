@@ -40,7 +40,7 @@ def test_dxf_trama_y_coordenadas():
     doc = ezdxf.read(StringIO(contactos_a_dxf([], [zona], proyecto=p, terreno_puntos=terreno).decode()))
     assert doc.units == 6
     m = doc.modelspace()
-    trama = next(h for h in m.query('HATCH[layer=="TRAMAS"]') if not h.dxf.solid_fill)
+    trama = next(h for h in m.query('HATCH') if h.dxf.layer.startswith('UG_') and not h.dxf.solid_fill)
     assert abs(trama.pattern.lines[0].offset[1]) <= .25
     assert list(m.query('LWPOLYLINE[layer=="TERRENO"]')[0].get_points('xy')) == [(0.,100.),(30.,100.)]
     assert not doc.audit().errors

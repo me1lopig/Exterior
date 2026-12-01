@@ -29,6 +29,7 @@ def test_miniCAD_sondeo_y_penetro_sobre_terreno_con_cota_irregular():
             sondeos, datos['Intervalos'], datos['Unidades'], [], [], dpsh,
             datos['Lecturas_DPSH'], terreno_puntos=t,
         )
+    model['modo_sondeos'] = 'original'
     html = (Path(__file__).resolve().parents[1] / 'componentes/minicad_frontend/index.html').read_text('utf-8')
     with sync_playwright() as pw:
         try:

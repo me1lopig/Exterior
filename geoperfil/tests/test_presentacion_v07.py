@@ -89,8 +89,9 @@ def test_dxf_hatch_y_guitarra(caso):
             lecturas_dpsh=d['Lecturas_DPSH'],rango_pk=(0,longitud_eje(d['Eje'])))
     doc=ezdxf.read(StringIO(g.decode('utf-8')))
     m=doc.modelspace()
-    h=list(m.query('HATCH'))
-    assert len(h)==1 and len(h[0].paths)==2
+    h=[e for e in m.query('HATCH') if e.dxf.layer.startswith('UG_')]
+    assert len(h)==2 and all(len(e.paths)==2 for e in h)
+    assert sum(not e.dxf.solid_fill for e in h)==1
     assert len(m.query('TEXT[layer=="GUITARRA"]'))>3
     assert len(m.query('LWPOLYLINE[layer=="GUITARRA"]'))>3
 

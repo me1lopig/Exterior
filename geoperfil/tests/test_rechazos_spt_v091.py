@@ -168,7 +168,7 @@ def test_rechazo_se_representa_y_llega_al_dxf_con_penetracion():
     )
     from io import StringIO
     dxf = ezdxf.read(StringIO(dxf_raw.decode('utf-8')))
-    entidades = [e for e in dxf.modelspace() if e.dxf.layer == 'SPT']
+    entidades = [e for e in dxf.modelspace() if e.dxf.layer == 'SPT' and e.dxftype() == 'TEXT']
     assert len(entidades) == 3
     xdata = next(e.get_xdata('GEOPERFIL') for e in entidades if e.dxf.text == 'SPT 29/41/R')
     atributos = {str(tag.value) for tag in xdata}

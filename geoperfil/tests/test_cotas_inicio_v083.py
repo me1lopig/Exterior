@@ -124,8 +124,8 @@ def test_dxf_editable_preserva_cota_inicio_y_puntos_terreno():
     elementos=list(cad.modelspace())
     terreno=next(e for e in elementos if e.dxf.layer=='TERRENO' and e.dxftype()=='LWPOLYLINE')
     assert list(terreno.get_points('xy')) == [(0.,119.),(5.,120.75),(8.,118.2)]
-    inicios=[e for e in elementos if e.dxftype()=='CIRCLE']
-    assert any(e.dxf.layer=='DPSH' and e.dxf.center.x==8. and e.dxf.center.y==118.2 for e in inicios)
-    assert any(e.dxf.layer=='SONDEOS' and e.dxf.center.x==5. and e.dxf.center.y==120.75 for e in inicios)
+    inicios=[e for e in elementos if e.dxftype()=='INSERT' and e.dxf.name in ('GP_SONDEO','GP_CALICATA','GP_PENETROMETRO')]
+    assert any(e.dxf.layer=='DPSH' and e.dxf.insert.x==8. and e.dxf.insert.y==118.2 for e in inicios)
+    assert any(e.dxf.layer=='SONDEOS' and e.dxf.insert.x==5. and e.dxf.insert.y==120.75 for e in inicios)
     assert any(e.dxf.layer=='DPSH' and e.dxftype()=='LWPOLYLINE' and
                list(e.get_points('xy'))[0]==(8.,118.2) for e in elementos)

@@ -48,7 +48,7 @@ def test_plotly_guitarra_filas_distintas_y_pk_exactos():
     assert ('P-01',0.5,8.0) in items
     assert fig.layout.yaxis2.range == (-0.05,4.05)
     annots = [a.text for a in fig.layout.annotations]
-    assert 'Sondeos' in annots and 'Penetrómetros' in annots
+    assert 'Sondeos / calicatas' in annots and 'Penetrómetros' in annots
 
 
 def test_dxf_guitarra_separa_sondeos_penetraciones():
@@ -57,7 +57,7 @@ def test_dxf_guitarra_separa_sondeos_penetraciones():
         lecturas_dpsh=datos['Lecturas_DPSH'],rango_pk=(0,8),terreno_puntos=t)
     doc=ezdxf.read(StringIO(dxf.decode('utf-8')))
     txt=[e.dxf.text for e in doc.modelspace().query('TEXT[layer=="GUITARRA"]')]
-    for label in ('Sondeos','Penetrómetros','S-01','P-01'):
+    for label in ('Sondeos / calicatas','Penetrómetros','S-01','P-01'):
         assert label in txt
     assert 'STA' not in txt
 
@@ -129,7 +129,10 @@ def test_modelo_minicad_ejecuta_con_firma_de_vista_sin_streamlit_instalado():
     import subprocess
     import sys
     snippet = '''
-import sys,types
+import sys,types,runpy
+from pathlib import Path
+app = Path('geoperfil/app.py') if Path('geoperfil/app.py').exists() else Path('perfil_geologico/app.py')
+runpy.run_path(str(app),run_name='test_bootstrap')
 streamlit=types.ModuleType("streamlit");streamlit.__path__=[]
 components=types.ModuleType("streamlit.components");components.__path__=[]
 v1=types.ModuleType("streamlit.components.v1");v1.declare_component=lambda *a,**kw:lambda **kw2:None

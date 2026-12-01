@@ -113,6 +113,6 @@ def test_plotly_y_dxf_no_desbordan_y_conservan_bocas():
     for line in lines:
         for xy in line.get_points('xy'):
             assert xmin-1e-7<=xy[0]<=xmax+1e-7
-    heads=[entity for entity in doc.modelspace() if entity.dxf.layer=='DPSH' and entity.dxftype()=='CIRCLE']
+    heads=[entity for entity in doc.modelspace() if entity.dxf.layer=='DPSH' and entity.dxftype()=='INSERT' and entity.dxf.name=='GP_PENETROMETRO']
     for row in d.itertuples(index=False):
-        assert any(abs(x.dxf.center.x-row.s_m)<1e-8 and abs(x.dxf.center.y-row.cota_inicio_m)<1e-8 for x in heads)
+        assert any(abs(x.dxf.insert.x-row.s_m)<1e-8 and abs(x.dxf.insert.y-row.cota_inicio_m)<1e-8 for x in heads)

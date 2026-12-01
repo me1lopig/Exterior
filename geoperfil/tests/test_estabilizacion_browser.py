@@ -56,6 +56,7 @@ def test_captura_geometria_autoguardado_relleno(ev):
             assert len(saves)==1, 'Finalizar debe guardar geometria automaticamente'
             assert len(saves[-1]['contactos']) == 1
             assert abs(saves[-1]['contactos'][0]['vertices'][0]['s_m']-20)<1e-4
+            model['evento_confirmado']=saves[-1]['event_id']
             model['contactos']=saves[-1]['contactos']
             model['zonas']=[{'zona_id':'Z01','etiqueta':'Z01','unidad_id':'',
                              'color':'#D9DDE2','trama':'sin_trama','area_m2':10000,

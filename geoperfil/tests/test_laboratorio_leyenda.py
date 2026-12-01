@@ -50,7 +50,7 @@ def test_trama_y_orden_dibujo_con_terreno_sta():
     assert doc.units == 6
     contacto_dxf = list(model.query('LWPOLYLINE[layer=="CONT_C1"]'))[0]
     assert contacto_dxf.dxf.linetype == 'DASHED'
-    rellenos = list(model.query('HATCH[layer=="TRAMAS"]'))
+    rellenos = [h for h in model.query('HATCH') if h.dxf.layer.startswith('UG_')]
     tramado = next(h for h in rellenos if not h.dxf.solid_fill)
     assert tramado.pattern.lines[0].angle % 180 == 0
     orden = dict(model.get_redraw_order())

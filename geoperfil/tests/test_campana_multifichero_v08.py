@@ -175,7 +175,7 @@ def test_dxf_spt_editable_y_apagable():
         raw=contactos_a_dxf([],[],proyecto=pr,sondeos=s,dpsh=d,lecturas_dpsh=datos['Lecturas_DPSH'],rango_pk=(0,8),**kwargs)
         return list(ezdxf.read(__import__('io').StringIO(raw.decode('utf-8'))).modelspace())
     items=export()
-    assert any(e.dxf.layer=='SPT' and 'SPT 2/3/2/4' in e.dxf.text for e in items)
+    assert any(e.dxf.layer=='SPT' and e.dxftype()=='TEXT' and 'SPT 2/3/2/4' in e.dxf.text for e in items)
     pr.capas['spt']=False
     assert not any(e.dxf.layer=='SPT' for e in export())
 
