@@ -44,6 +44,38 @@ class Contacto:
             raise ValueError(f"El contacto {self.contacto_id} contiene coordenadas no finitas.")
 
 
+def opciones_exportacion(valor=None):
+    """Preferencias de presentación, compatibles con proyectos anteriores."""
+    v = valor if isinstance(valor, dict) else {}
+    p = {
+        "papel": "A3", "orientacion": "horizontal", "dpi": 300,
+        "ancho_mm": 420.0, "alto_mm": 297.0, "transparente": False,
+        "cajetin": True, "leyenda": True, "cuadricula": True, "escala_grafica": True,
+        "tablas_html": True, "resumen_unidades": True, "incidencias": True,
+        "incluir_originales": False, "plano": "GEO-01", "revision": "00", "observaciones": "",
+    }
+    for k, defecto in list(p.items()):
+        x = v.get(k, defecto)
+        if isinstance(defecto, bool):
+            p[k] = x if isinstance(x, bool) else defecto
+        elif isinstance(defecto, str):
+            p[k] = str(x)[:2000]
+        elif isinstance(defecto, (int, float)):
+            try:
+                n = float(x)
+                p[k] = n if math.isfinite(n) else defecto
+            except (TypeError, ValueError):
+                pass
+    if p["papel"] not in ("A4", "A3", "A2", "A1", "A0", "Personalizado"):
+        p["papel"] = "A3"
+    if p["orientacion"] not in ("horizontal", "vertical"):
+        p["orientacion"] = "horizontal"
+    p["dpi"] = int(p["dpi"]) if p["dpi"] in (150, 300, 600) else 300
+    for k in ("ancho_mm", "alto_mm"):
+        p[k] = max(100.0, min(1200.0, p[k]))
+    return p
+
+
 @dataclass(slots=True)
 class Proyecto:
     """Metadatos y estado persistente de un perfil."""
@@ -66,6 +98,7 @@ class Proyecto:
         'rellenos': True, 'penetracion': True, 'guitarra': True,
         'spt': True, 'muestras': False, 'laboratorio': False,
     })
+    exportacion: dict[str, Any] = field(default_factory=opciones_exportacion)
     modo_sondeos: str = 'interpretado'
     texto_general_pt: int = 10
     texto_ensayos_pt: int = 9
@@ -132,6 +165,7 @@ class Proyecto:
             pk_fin_m=float(data.get("pk_fin_m", 100.0)),
             guitarra_paso_m=float(data.get("guitarra_paso_m", 50.0)),
             capas={**cls().capas, **{str(k):bool(v) for k,v in data.get('capas',{}).items()}},
+            exportacion=opciones_exportacion(data.get('exportacion')),
             modo_sondeos=data.get('modo_sondeos', 'interpretado') if data.get('modo_sondeos', 'interpretado') in ('original','sin_relleno','interpretado') else 'interpretado',
             texto_general_pt=max(6,min(18,int(data.get('texto_general_pt',10)))),
             texto_ensayos_pt=max(6,min(18,int(data.get('texto_ensayos_pt',9)))),
