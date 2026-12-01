@@ -24,6 +24,7 @@ from perfil_geologico.calculos.dpsh import distribucion_curvas
 from perfil_geologico.calculos.laboratorio import CAMPOS_LABORATORIO
 from perfil_geologico.servicios.importar_campana import importar_campana
 from perfil_geologico.servicios.carga_campana import recibir_archivos, resolver_conflictos
+from perfil_geologico.servicios.incidencias import tabla_incidencias, resumen_incidencias, csv_incidencias
 from perfil_geologico.servicios.correccion_campana import leer_tabla, corregir_libro
 from perfil_geologico.calculos.presentacion import limites_perfil
 from perfil_geologico.calculos.zonas import (
@@ -307,6 +308,39 @@ def vista_proyecto() -> None:
     st.session_state.proyecto = proyecto
 
 
+def _detalle_incidencias(tabla, clave):
+    if tabla.empty:
+        return
+    with st.expander(f"Detalle de incidencias ({len(tabla)})", expanded=False):
+        agrupada = tabla.groupby(["Gravedad", "Archivo", "Tipo"], dropna=False).size().reset_index(name="Número")
+        st.dataframe(agrupada, height=min(300, 38 + 35 * len(agrupada)), hide_index=True, use_container_width=True)
+        a,b = st.columns(2)
+        niveles = a.multiselect("Gravedad", list(tabla["Gravedad"].unique()), key=f"{clave}-nivel")
+        archivos = b.multiselect("Archivo", sorted(tabla["Archivo"].unique()), key=f"{clave}-archivo",
+                                 format_func=lambda x: x or "Sin archivo identificado")
+        texto = st.text_input("Buscar reconocimiento o mensaje", key=f"{clave}-buscar").strip()
+        filtrada = tabla
+        if niveles:
+            filtrada = filtrada[filtrada["Gravedad"].isin(niveles)]
+        if archivos:
+            filtrada = filtrada[filtrada["Archivo"].isin(archivos)]
+        if texto:
+            filtrada = filtrada[filtrada["Reconocimiento"].str.contains(texto,case=False,regex=False)
+                                | filtrada["Mensaje"].str.contains(texto,case=False,regex=False)]
+        st.caption(f"{len(filtrada)} de {len(tabla)} incidencias. Las celdas vacías indican información no disponible.")
+        st.dataframe(filtrada, height=300, hide_index=True, use_container_width=True)
+        st.download_button("Descargar todas las incidencias (CSV)", csv_incidencias(tabla),
+                           file_name="incidencias_validacion.csv", mime="text/csv", key=f"{clave}-csv")
+
+
+def _resumen_validacion(tabla):
+    c = resumen_incidencias(tabla)
+    a,b,d = st.columns(3)
+    a.metric("Errores bloqueantes", c["Error"])
+    b.metric("Advertencias", c["Advertencia"])
+    d.metric("Indicaciones", c["Información"])
+
+
 def vista_datos() -> None:
     st.header("Datos de campaña")
     st.markdown('<p class="section-note">Importe los libros originales y conserve la referencia de sus observaciones.</p>', unsafe_allow_html=True)
@@ -418,25 +452,20 @@ def vista_datos() -> None:
                 st.session_state.pop("campana_huella_pendiente", None)
                 st.session_state.campana_error = str(exc)
         if st.session_state.get("campana_error"):
-            st.error(st.session_state.campana_error)
+            st.error("Validación bloqueada. Corrija los archivos y vuelva a validar.")
+            tabla_error = tabla_incidencias(errores=[st.session_state.campana_error])
+            _resumen_validacion(tabla_error)
+            st.caption(str(st.session_state.campana_error)[:240])
+            _detalle_incidencias(tabla_error, "validacion-error")
         if "campana_pendiente" in st.session_state:
             pendiente = st.session_state.campana_pendiente
-            st.dataframe(pendiente["Estaciones"].rename(columns={"reconocimiento": "punto_id"}), use_container_width=True, hide_index=True)
-            if not pendiente['SPT'].empty:
-                with st.expander('Comprobar SPT, rechazos y penetraciones parciales', expanded=False):
-                    columnas_spt = [c for c in (
-                        'sondeo_id', 'profundidad_m', 'secuencia_original', 'secuencia',
-                        'estado', 'n_central', 'n_central_original',
-                        'pen1_mm', 'pen2_mm', 'pen3_mm', 'pen4_mm',
-                        'archivo_origen', 'fila'
-                    ) if c in pendiente['SPT'].columns]
-                    st.dataframe(pendiente['SPT'][columnas_spt], use_container_width=True, hide_index=True)
-                    st.caption('R y RECHAZO se conservan como estados de rechazo, nunca como cero golpes. '
-                               'Las penetraciones parciales se mantienen en milimetros y el N central '
-                               'no se calcula artificialmente cuando existe rechazo.')
-            for aviso in st.session_state.get("campana_avisos_pendientes", []): st.warning(aviso)
+            tabla_avisos = tabla_incidencias(st.session_state.get("campana_avisos_pendientes", []),
+                                            fuentes=pendiente.get("Fuentes"))
+            _resumen_validacion(tabla_avisos)
+            st.success("Campaña validada. Revise las incidencias antes de aplicar.")
+            st.caption(f"{len(pendiente['Sondeos'])} sondeos/calicatas · {len(pendiente['Ensayos_DPSH'])} penetraciones · {len(pendiente['SPT'])} SPT · {len(pendiente['Muestras'])} muestras")
             confirmar_campana=st.checkbox("Confirmo la sustitucion de datos y el descarte de la interpretacion actual", key="confirmar-campana")
-            if st.button("Aplicar campana validada", type="primary", disabled=not confirmar_campana or bool(conflictos)):
+            if st.button("Aplicar campana validada", type="primary", disabled=not confirmar_campana or bool(conflictos) or st.session_state.get("campana_huella_pendiente") != huella or bool(st.session_state.get("campana_error"))):
                 archivo_campana = archivos_documentales(st.session_state.get("archivos_campana", {}), st.session_state.get("libros_corregidos", {}))
                 st.session_state.datos = pendiente
                 st.session_state.archivos_aplicados = archivo_campana
@@ -464,6 +493,21 @@ def vista_datos() -> None:
                 st.session_state.pop("campana_pendiente", None)
                 st.session_state.pop("campana_huella_pendiente", None)
                 st.rerun()
+            _detalle_incidencias(tabla_avisos, "validacion-pendiente")
+            with st.expander("Comprobar estaciones (PK y cotas)", expanded=False):
+                st.dataframe(pendiente["Estaciones"].rename(columns={"reconocimiento": "punto_id"}), height=300, use_container_width=True, hide_index=True)
+            if not pendiente['SPT'].empty:
+                with st.expander('Comprobar SPT, rechazos y penetraciones parciales', expanded=False):
+                    columnas_spt = [c for c in (
+                        'sondeo_id', 'profundidad_m', 'secuencia_original', 'secuencia',
+                        'estado', 'n_central', 'n_central_original',
+                        'pen1_mm', 'pen2_mm', 'pen3_mm', 'pen4_mm',
+                        'archivo_origen', 'fila'
+                    ) if c in pendiente['SPT'].columns]
+                    st.dataframe(pendiente['SPT'][columnas_spt], height=300, use_container_width=True, hide_index=True)
+                    st.caption('R y RECHAZO se conservan como estados de rechazo, nunca como cero golpes. '
+                               'Las penetraciones parciales se mantienen en milimetros y el N central '
+                               'no se calcula artificialmente cuando existe rechazo.')
     if "Estaciones" in st.session_state.datos:
         with st.expander("Datos complementarios importados y fuentes"):
             for nombre in ("Estaciones","SPT","Muestras","Laboratorio","Reconocimientos_sin_ubicacion","Fuentes","Correcciones"):
@@ -474,7 +518,9 @@ def vista_datos() -> None:
                         tabla_extra = tabla_extra.rename(columns={"reconocimiento": "punto_id"})
                     st.dataframe(tabla_extra, use_container_width=True, hide_index=True)
             st.caption("Los datos aplicados son de solo lectura. Para corregirlos, use una copia y vuelva a validar la campana.")
-        for aviso in st.session_state.get("avisos_importacion",[]): st.warning(aviso)
+        avisos_documentales = tabla_incidencias(st.session_state.get("avisos_importacion", []), fuentes=st.session_state.datos.get("Fuentes"))
+        if not avisos_documentales.empty:
+            _detalle_incidencias(avisos_documentales, "validacion-aplicada")
     if st.session_state.datos["Eje"].empty:
         st.info("No hay campana cargada. Seleccione el archivo de perfil y los libros complementarios para comenzar.")
         return
@@ -484,11 +530,11 @@ def vista_datos() -> None:
             st.markdown(f"**{nombre} — {len(tabla)} registros**")
             st.dataframe(tabla, use_container_width=True, hide_index=True)
     _, _, errores, avisos = _datos_geometricos()
-    for error in errores:
-        st.error(error)
-    for aviso in avisos:
-        st.warning(aviso)
-    if not errores and not avisos:
+    if errores:
+        st.error(f"Campaña actual: {len(errores)} errores bloqueantes.")
+    if errores or avisos:
+        _detalle_incidencias(tabla_incidencias(avisos, errores), "validacion-geometrica")
+    else:
         st.success("Datos de campana validados.")
 
 
