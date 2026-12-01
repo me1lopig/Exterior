@@ -872,6 +872,10 @@ def vista_interpretacion() -> None:
         texto_ensayos_pt=st.session_state.proyecto.texto_ensayos_pt,
     )
     modelo["elementos"] = elementos_visibles(st.session_state.datos.get("Elementos_perfil"), longitud_eje(st.session_state.datos["Eje"]))
+    cotas_aux = [p[1] for e in modelo["elementos"] for p in e["puntos"]]
+    if cotas_aux:
+        modelo["bounds"]["ymin"] = min(modelo["bounds"]["ymin"], min(cotas_aux)-.5)
+        modelo["bounds"]["ymax"] = max(modelo["bounds"]["ymax"], max(cotas_aux)+.5)
     modelo["unidades"] = _catalogo_interpretacion()[["unidad_id","nombre","color"]].to_dict("records")
     modelo["modo_sondeos"] = st.session_state.proyecto.modo_sondeos
     modelo["evento_confirmado"] = st.session_state.ultimo_evento_cad
