@@ -233,9 +233,12 @@ def importar_campana(archivos: Mapping[str,bytes]) -> tuple[dict[str,pd.DataFram
     sondeos=[]
     for idrec,prof in sondeos_info.items():
         p=ubicaciones[idrec]
+        # Se conserva la tabla histórica Sondeos como catálogo de columnas litológicas.
+        tipo = 'Calicata' if re.match(r'^C(?:$|[-_\s]|\d)', idrec) or idrec.startswith('CALICATA') else 'Sondeo'
         sondeos.append({'sondeo_id':idrec,'x_m':p['pk_m'],'y_m':0.0,
-                        'cota_boca_m':p['cota_m'],'profundidad_m':prof,'descripcion':'Sondeo - BKFL'})
-    if not sondeos: avisos.append('No se han importado intervalos BKFL; el perfil no tendra columnas litologicas.')
+                        'cota_boca_m':p['cota_m'],'profundidad_m':prof,
+                        'descripcion':f'{tipo} - BKFL','tipo_reconocimiento':tipo})
+    if not sondeos: avisos.append('No se han importado intervalos BKFL de sondeos o calicatas; el perfil puede mostrar terreno y penetraciones sin columnas litologicas.')
     unidades=[{'unidad_id':codigo,'nombre':nombre,'orden':i,'color':PALETA[(i-1)%len(PALETA)]}
              for i,(codigo,nombre) in enumerate(unidad_detalles.items(),start=1)]
     penetraciones={}
