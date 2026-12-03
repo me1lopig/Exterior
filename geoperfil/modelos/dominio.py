@@ -97,6 +97,7 @@ class Proyecto:
         'terreno': True, 'sondeos': True, 'contactos': True,
         'rellenos': True, 'penetracion': True, 'guitarra': True,
         'spt': True, 'muestras': False, 'laboratorio': False,
+        'lito_vertical': True, 'lito_horizontal': True, 'lito_relleno': True,
     })
     exportacion: dict[str, Any] = field(default_factory=opciones_exportacion)
     modo_sondeos: str = 'interpretado'

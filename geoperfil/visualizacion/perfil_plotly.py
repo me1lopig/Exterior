@@ -137,22 +137,25 @@ def crear_figura_perfil(
             techo = float(sondeo.cota_boca_m) - float(tramo.desde_m)
             muro = float(sondeo.cota_boca_m) - float(tramo.hasta_m)
             unidad = str(tramo.unidad_id)
-            figura.add_shape(
-                type="rect",
-                x0=float(sondeo.s_m) - ancho_sondeo,
-                x1=float(sondeo.s_m) + ancho_sondeo,
-                y0=muro,
-                y1=techo,
-                line={"color": "#44515e" if proyecto.modo_sondeos != "original" else "white", "width": 0.6},
-                fillcolor=colores.get(unidad, "#C7CBD1") if proyecto.modo_sondeos == "original" else ("white" if proyecto.modo_sondeos == "sin_relleno" else "rgba(0,0,0,0)"),
-                layer="above",
-            )
-        figura.add_shape(
-            type="line", x0=float(sondeo.s_m) - ancho_sondeo,
-            x1=float(sondeo.s_m) + ancho_sondeo,
-            y0=float(sondeo.cota_boca_m), y1=float(sondeo.cota_boca_m),
-            line={"color": "#0A2239", "width": 2},
-        )
+            x0, x1 = float(sondeo.s_m)-ancho_sondeo, float(sondeo.s_m)+ancho_sondeo
+            color_borde = "white" if proyecto.modo_sondeos == "original" else "#44515e"
+            if capas.get("lito_relleno", True):
+                figura.add_shape(type="rect", x0=x0, x1=x1, y0=muro, y1=techo,
+                    line={"width": 0},
+                    fillcolor=colores.get(unidad, "#C7CBD1") if proyecto.modo_sondeos == "original" else ("white" if proyecto.modo_sondeos == "sin_relleno" else "rgba(0,0,0,0)"),
+                    layer="above")
+            if capas.get("lito_vertical", True):
+                for x in (x0, x1):
+                    figura.add_shape(type="line", x0=x, x1=x, y0=muro, y1=techo, line={"color":color_borde,"width":0.6})
+            if capas.get("lito_horizontal", True):
+                for y in (muro, techo):
+                    figura.add_shape(type="line", x0=x0, x1=x1, y0=y, y1=y, line={"color":color_borde,"width":0.6})
+        if capas.get("lito_horizontal", True):
+            figura.add_shape(type="line", x0=float(sondeo.s_m)-ancho_sondeo, x1=float(sondeo.s_m)+ancho_sondeo,
+                y0=float(sondeo.cota_boca_m), y1=float(sondeo.cota_boca_m), line={"color":"#0A2239","width":2})
+        figura.add_trace(go.Scatter(x=[float(sondeo.s_m)], y=[float(sondeo.cota_boca_m)],
+            mode="markers", marker={"symbol":"square-open" if getattr(sondeo,"tipo_reconocimiento","Sondeo")=="Calicata" else "circle-open","size":8,"color":"#0A2239"},
+            name=str(sondeo.sondeo_id), showlegend=False))
         figura.add_annotation(
             x=float(sondeo.s_m), y=float(sondeo.cota_boca_m) + 0.65,
             text=str(sondeo.sondeo_id), showarrow=False, yanchor="bottom",
@@ -227,7 +230,7 @@ def crear_figura_perfil(
             )
             figura.add_trace(go.Scatter(
                 x=[float(ensayo.s_m)], y=[float(ensayo.cota_inicio_m)],
-                mode="markers", marker={"size": 8, "color": "white",
+                mode="markers", marker={"symbol":"diamond", "size": 8, "color": "white",
                                          "line": {"color": "#E45658", "width": 2}},
                 showlegend=False, name="Inicio penetrómetro",
                 hovertemplate="Inicio de penetrómetro · PK %{x:.2f} m · cota %{y:.2f} m<extra></extra>",

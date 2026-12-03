@@ -253,7 +253,18 @@ def contactos_a_dxf(
         while any(izq < b[1] and der > b[0] and abs(yy-b[2]) < max(tam,b[3])*1.4 for b in cajas_texto):
             yy -= tam*1.5
         cajas_texto.append((izq,der,yy,tam))
-        if abs(yy-y) > 1e-8:
+        if capa in ('SPT','MUESTRAS','LABORATORIO'):
+            separacion = max(separacion, extension*.007, .55) + tam*.8
+            # Recalcular desde el borde de columna antes de evaluar nuevas etiquetas.
+            xx = x + lado*separacion
+            izq, der = (xx, xx+ancho) if lado > 0 else (xx-ancho, xx)
+            cajas_texto.pop()
+            while any(izq < b[1] and der > b[0] and abs(yy-b[2]) < max(tam,b[3])*1.4 for b in cajas_texto):
+                yy -= tam*1.5
+            cajas_texto.append((izq,der,yy,tam))
+            guia = linea([(x,y),(x+lado*(separacion-tam*.6),y),(xx,yy)],capa)
+            xdata(guia,'llamada_ensayo',{'pk_m':x,'cota_m':y})
+        elif abs(yy-y) > 1e-8:
             linea([(x,y),(xx,yy)],capa)
         return texto(valor,xx,yy,tam,capa,'MIDDLE_LEFT' if lado>0 else 'MIDDLE_RIGHT')
     for contacto in contactos if proyecto.capas.get('contactos', True) else []:
@@ -387,12 +398,18 @@ def contactos_a_dxf(
                         (fila.s_m-ancho_lito,techo),(fila.s_m+ancho_lito,techo),
                         (fila.s_m+ancho_lito,muro),(fila.s_m-ancho_lito,muro),
                     ]
-                    entidad=linea(rectangulo,capa_lito,cerrado=True)
+                    entidad = None
+                    bordes = []
+                    if proyecto.capas.get('lito_vertical',True):
+                        bordes.extend(linea([rectangulo[a],rectangulo[b]], 'LITO_VERTICAL') for a,b in ((0,3),(1,2)))
+                    if proyecto.capas.get('lito_horizontal',True):
+                        bordes.extend(linea([rectangulo[a],rectangulo[b]], 'LITO_HORIZONTAL') for a,b in ((0,1),(3,2)))
+                    entidad = next(iter(bordes),None)
                     color_hex=colores_unidad.get(unidad_id,'#C7CBD1').lstrip('#')
-                    if proyecto.modo_sondeos in ('original','sin_relleno') and len(color_hex)==6:
+                    if proyecto.capas.get('lito_relleno',True) and proyecto.modo_sondeos in ('original','sin_relleno') and len(color_hex)==6:
                         try:
                             from ezdxf.colors import rgb2int
-                            relleno=model.add_hatch(dxfattribs={'layer':capa_lito})
+                            relleno=model.add_hatch(dxfattribs={'layer':asegurar_capa('LITO_RELLENO')})
                             relleno.set_solid_fill(color=8)
                             relleno.dxf.true_color=rgb2int(tuple(int(color_hex[i:i+2],16) for i in (0,2,4)) if proyecto.modo_sondeos == 'original' else (255,255,255))
                             relleno.paths.add_polyline_path(rectangulo, is_closed=True, flags=1)
@@ -401,7 +418,8 @@ def contactos_a_dxf(
                     if entidad is not None and len(color_hex)==6:
                         try:
                             from ezdxf.colors import rgb2int
-                            entidad.dxf.true_color=rgb2int((255,255,255) if proyecto.modo_sondeos == 'original' else (68,81,94))
+                            for borde in bordes:
+                                borde.dxf.true_color=rgb2int((255,255,255) if proyecto.modo_sondeos == 'original' else (68,81,94))
                         except ValueError:
                             pass
                     xdata(entidad,'intervalo_litologico',{
@@ -411,7 +429,7 @@ def contactos_a_dxf(
                         'archivo':getattr(tramo,'archivo',''),'fila':getattr(tramo,'fila',''),
                         'sha256_estado_canonico':huella_proyecto,
                     })
-                    if unidad_id:
+                    if unidad_id and any(proyecto.capas.get(k,True) for k in ('lito_vertical','lito_horizontal','lito_relleno')):
                         etiqueta_ensayo(unidad_id, float(fila.s_m), (techo+muro)/2, max(.10,tam_general*.70), capa_lito, lado=-1, separacion=ancho_lito+tam_general*.3)
         if dpsh is not None and not dpsh.empty and proyecto.capas.get('penetracion',True):
             escala_efectiva, sentidos = distribucion_curvas(dpsh,lecturas_dpsh,escala_dpsh,sondeos,rango_pk or
@@ -839,10 +857,21 @@ def _figura_perfil_documento(
             muro = sondeo.cota_boca_m - tramo.hasta_m
             ax.add_patch(Rectangle((sondeo.s_m - ancho_sondeo, muro), 2 * ancho_sondeo, techo - muro,
                                    facecolor=colores.get(str(tramo.unidad_id), "#cccccc") if proyecto.modo_sondeos == "original" else ("white" if proyecto.modo_sondeos == "sin_relleno" else "none"),
-                                   edgecolor="white" if proyecto.modo_sondeos == "original" else "#44515e", linewidth=0.4, zorder=4))
-        ax.plot([sondeo.s_m - ancho_sondeo, sondeo.s_m + ancho_sondeo],
-                [sondeo.cota_boca_m, sondeo.cota_boca_m],
-                color='#0A2239', linewidth=1.3, zorder=6)
+                                   edgecolor="none", linewidth=0, zorder=4))
+            if not proyecto.capas.get('lito_relleno',True):
+                ax.patches[-1].set_facecolor('none')
+            color_borde = "white" if proyecto.modo_sondeos == "original" else "#44515e"
+            if proyecto.capas.get('lito_vertical',True):
+                for x in (sondeo.s_m-ancho_sondeo,sondeo.s_m+ancho_sondeo):
+                    ax.plot([x,x],[muro,techo],color=color_borde,linewidth=.4,zorder=5)
+            if proyecto.capas.get('lito_horizontal',True):
+                for y in (muro,techo):
+                    ax.plot([sondeo.s_m-ancho_sondeo,sondeo.s_m+ancho_sondeo],[y,y],color=color_borde,linewidth=.4,zorder=5)
+        if proyecto.capas.get('lito_horizontal',True):
+            ax.plot([sondeo.s_m - ancho_sondeo, sondeo.s_m + ancho_sondeo],
+                    [sondeo.cota_boca_m, sondeo.cota_boca_m],color='#0A2239',linewidth=1.3,zorder=6)
+        ax.plot([sondeo.s_m],[sondeo.cota_boca_m],marker='s' if getattr(sondeo,'tipo_reconocimiento','Sondeo')=='Calicata' else 'o',
+                markersize=4,markerfacecolor='white',markeredgecolor='#0A2239',zorder=7)
         ax.text(sondeo.s_m, sondeo.cota_boca_m + 0.8, sondeo.sondeo_id,
                 ha="center", va="bottom", fontsize=proyecto.texto_general_pt, fontweight="bold")
     for contacto in contactos_orden if proyecto.capas.get('contactos',True) else []:
@@ -876,7 +905,7 @@ def _figura_perfil_documento(
             [ensayo.cota_inicio_m, ensayo.cota_inicio_m - profundidad],
             color="#E45658", linewidth=0.5, alpha=0.4, linestyle=":", zorder=2,
         )
-        ax.plot([ensayo.s_m], [ensayo.cota_inicio_m], marker='o', markersize=4,
+        ax.plot([ensayo.s_m], [ensayo.cota_inicio_m], marker='D', markersize=4,
                 markerfacecolor='white', markeredgecolor='#E45658', zorder=7)
         ax.text(ensayo.s_m, ensayo.cota_inicio_m + 0.8, ensayo.ensayo_id,
                 ha="center", va="bottom", fontsize=proyecto.texto_ensayos_pt, color="#B6383B")

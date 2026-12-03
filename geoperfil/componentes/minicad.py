@@ -46,6 +46,7 @@ def _rectangulos_sondeos(
                     "color": colores.get(str(tramo.unidad_id), "#C7CBD1"),
                     "unidad_id": str(tramo.unidad_id),
                     "sondeo_id": str(sondeo.sondeo_id),
+                    "tipo_reconocimiento": str(getattr(sondeo,"tipo_reconocimiento","Sondeo")),
                 }
             )
             if indice > 0:

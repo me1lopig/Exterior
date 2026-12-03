@@ -206,12 +206,28 @@
   function drawZones(){if(topologyDirty)return;const g=el('g');zones.map((z,i)=>({z,i})).sort((a,b)=>(b.z.area_m2||0)-(a.z.area_m2||0)).forEach(({z,i})=>{const selected=selection?.type==='zone'&&selection.zi===i,hot=hover?.type==='zone'&&hover.zi===i,path=zonePath(z),stroke=selected?CORAL:hot?'#e88b8d':'#bac3cd';g.appendChild(el('path',{d:path,fill:z.color||'#d9dde2','fill-opacity':selected ? .72 : .55,stroke,'stroke-width':selected?2:hot?1.4:.7,'fill-rule':'evenodd'}));if(z.trama&&z.trama!=='sin_trama')g.appendChild(el('path',{d:path,fill:`url(#pat-${z.trama})`,'fill-opacity':.65,stroke:'none','fill-rule':'evenodd'}));if(z.centro_s_m!==undefined){const t=el('text',{x:sx(z.centro_s_m),y:sy(z.centro_z_m),'text-anchor':'middle','font-size':generalFont,fill:'#243447','pointer-events':'none'});t.textContent=`${z.etiqueta||'Z'} ${z.unidad_id||'?'}`;g.appendChild(t);}});svg.appendChild(g);}
   function drawElements(){const g=el('g',{'pointer-events':'none'});(model.elementos||[]).forEach(e=>{const p=e.puntos||[];if(!p.length)return;if(p.length===1){g.appendChild(el('circle',{cx:sx(p[0][0]),cy:sy(p[0][1]),r:4,fill:e.color}));}else{g.appendChild(el('polyline',{points:points(p),fill:'none',stroke:e.color,'stroke-width':2,'stroke-dasharray':e.trazo==='dash'?'6 4':''}));}const t=el('text',{x:sx(p[0][0])+5,y:sy(p[0][1])-5,fill:e.color,'font-size':testsFont});t.textContent=e.nombre;g.appendChild(t);});svg.appendChild(g);}
   function drawTerrain(){svg.appendChild(el('polyline',{points:points(model.terreno||[]),fill:'none',stroke:'#0a2239','stroke-width':2.4}));}
-  function drawBoreholes(){const g=el('g');(model.sondeos||[]).forEach(r=>g.appendChild(el('rect',{x:sx(r.s0),y:sy(r.z1),width:Math.max(2,sx(r.s1)-sx(r.s0)),height:Math.max(1,sy(r.z0)-sy(r.z1)),fill:model.modo_sondeos==='original'?r.color:(model.modo_sondeos==='sin_relleno'?'white':'none'),stroke:model.modo_sondeos==='original'?'white':'#44515e','stroke-width':.7})));const seen=new Set();(model.sondeos||[]).forEach(r=>{if(seen.has(r.sondeo_id))return;seen.add(r.sondeo_id);const t=el('text',{x:sx((r.s0+r.s1)/2),y:sy(r.z1)-7,'text-anchor':'middle','font-size':generalFont,'font-weight':'700',fill:'#0a2239'});t.textContent=r.sondeo_id;g.appendChild(t);});(model.observados||[]).forEach(o=>g.appendChild(el('line',{x1:sx(o.s_m)-4,y1:sy(o.z_m),x2:sx(o.s_m)+4,y2:sy(o.z_m),stroke:'#5f7083','stroke-width':1.5})));svg.appendChild(g);}
+  function drawBoreholes(){
+    const g=el('g'), c=model.capas||{}, seen=new Set();
+    (model.sondeos||[]).forEach(r=>{
+      const x0=sx(r.s0),x1=sx(r.s1),y0=sy(r.z1),y1=sy(r.z0),stroke=model.modo_sondeos==='original'?'white':'#44515e';
+      if(c.lito_relleno!==false)g.appendChild(el('rect',{x:x0,y:y0,width:Math.max(2,x1-x0),height:Math.max(1,y1-y0),fill:model.modo_sondeos==='original'?r.color:(model.modo_sondeos==='sin_relleno'?'white':'none'),stroke:'none'}));
+      const edge=(a,b,d,e)=>g.appendChild(el('line',{x1:a,y1:b,x2:d,y2:e,stroke,'stroke-width':.7}));
+      if(c.lito_vertical!==false){edge(x0,y0,x0,y1);edge(x1,y0,x1,y1);}
+      if(c.lito_horizontal!==false){edge(x0,y0,x1,y0);edge(x0,y1,x1,y1);}
+      if(!seen.has(r.sondeo_id)){
+        seen.add(r.sondeo_id);const x=(x0+x1)/2;
+        g.appendChild(r.tipo_reconocimiento==='Calicata'?el('rect',{x:x-3,y:y0-3,width:6,height:6,fill:'white',stroke:'#0a2239'}):el('circle',{cx:x,cy:y0,r:3,fill:'white',stroke:'#0a2239'}));
+        const t=el('text',{x,y:y0-7,'text-anchor':'middle','font-size':generalFont,'font-weight':'700',fill:'#0a2239'});t.textContent=r.sondeo_id;g.appendChild(t);
+      }
+    });
+    if(c.lito_horizontal!==false)(model.observados||[]).forEach(o=>g.appendChild(el('line',{x1:sx(o.s_m)-4,y1:sy(o.z_m),x2:sx(o.s_m)+4,y2:sy(o.z_m),stroke:'#5f7083','stroke-width':1.5})));
+    svg.appendChild(g);
+  }
   function drawDpsh(){const g=el('g');(model.dpsh||[]).forEach(c=>{
     // Eje del ensayo desde su cota real de inicio. La primera lectura N20 puede estar a 0,20 m.
     if(Number.isFinite(c.s_m)&&Number.isFinite(c.cota_inicio_m)){
       g.appendChild(el('line',{x1:sx(c.s_m),x2:sx(c.s_m),y1:sy(c.cota_inicio_m),y2:sy(c.cota_inicio_m-(c.profundidad_m||0)),stroke:CORAL,'stroke-opacity':.5,'stroke-dasharray':'4 4','stroke-width':1.1}));
-      g.appendChild(el('circle',{cx:sx(c.s_m),cy:sy(c.cota_inicio_m),r:4,fill:'white',stroke:CORAL,'stroke-width':2}));
+      {const x=sx(c.s_m),y=sy(c.cota_inicio_m);g.appendChild(el('polygon',{points:`${x},${y-4} ${x+4},${y} ${x},${y+4} ${x-4},${y}`,fill:'white',stroke:CORAL,'stroke-width':2}));}
       const t=el('text',{x:sx(c.s_m),y:sy(c.cota_inicio_m)-8,'text-anchor':'middle','font-size':testsFont,fill:CORAL});t.textContent=c.ensayo_id;g.appendChild(t);
     }
     (c.tramos||[c.puntos||[]]).forEach(tramo=>{

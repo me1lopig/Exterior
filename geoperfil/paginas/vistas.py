@@ -134,7 +134,10 @@ def _estado_sidebar(pagina: str) -> None:
             st.caption("Active solo las capas que necesite para interpretar o presentar el perfil.")
             grupos = (
                 (("terreno", "Terreno"), ("sondeos", "Sondeos / calicatas"),
-                 ("contactos", "Contactos y lentejones"), ("rellenos", "Rellenos geológicos")),
+                 ("contactos", "Contactos y lentejones"), ("rellenos", "Rellenos geológicos"),
+                 ("lito_vertical", "Contornos verticales de columnas"),
+                 ("lito_horizontal", "Límites horizontales de columnas"),
+                 ("lito_relleno", "Relleno de columnas litológicas")),
                 (("penetracion", "Penetración dinámica"), ("spt", "SPT · golpeos"),
                  ("muestras", "Muestras"), ("laboratorio", "Laboratorio")),
                 (("guitarra", "Guitarra"),),
