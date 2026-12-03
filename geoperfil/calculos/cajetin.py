@@ -20,7 +20,7 @@ def celdas_cajetin(proyecto, opciones, ancho_mm, escala_h, escala_v):
         ('ESCALA','ESCALA ORIGINAL '+opciones['papel'],f'H 1:{escala_h:.1f} / V 1:{escala_v:.1f}'),
         ('PLANO_TITULO','TÍTULO DEL PLANO',opciones['titulo_plano']),
         ('FECHA','FECHA',opciones['fecha_plano']),
-        ('PLANO','Nº / HOJA',f"{opciones['plano']} / {opciones['hoja']}"),
+        ('PLANO','Nº / HOJA',f"{opciones['plano']} / {opciones['hoja']} Rev. {opciones['revision']}"),
     ]
     x = 0.
     h = altura_cajetin(ancho_mm)

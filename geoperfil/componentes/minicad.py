@@ -12,6 +12,7 @@ import streamlit.components.v1 as components
 from perfil_geologico.calculos.zonas import linea_terreno, base_dominio
 from perfil_geologico.calculos.dpsh import curvas_dpsh, distribucion_curvas
 from perfil_geologico.modelos.dominio import Contacto
+from perfil_geologico.calculos.laboratorio import texto_laboratorio, LABORATORIO_PREDETERMINADO
 
 
 _componente = components.declare_component(
@@ -66,6 +67,28 @@ def _rectangulos_sondeos(
     return rectangulos, observados
 
 
+def rotulos_minicad(sondeos, spt=None, muestras=None, laboratorio=None, campos=None):
+    """Registros de solo lectura, anclados al PK y cota reales del reconocimiento."""
+    ubicaciones = {str(r.sondeo_id):(float(r.s_m),float(r.cota_boca_m)) for r in sondeos.itertuples(index=False)}
+    resultados = []
+    def agregar(r, identificador, etiqueta, capa, lado, color):
+        if str(identificador) not in ubicaciones: return
+        x,z = ubicaciones[str(identificador)]
+        y = z-float(r.profundidad_m)
+        if not np.isfinite(x) or not np.isfinite(y) or not etiqueta: return
+        resultados.append(dict(s_m=x,z_m=y,sondeo_id=str(identificador),texto=etiqueta,capa=capa,lado=lado,color=color))
+    for r in spt.itertuples(index=False) if spt is not None else []:
+        agregar(r,r.sondeo_id,'SPT '+str(r.secuencia),'spt',1,'#365E9C')
+    for r in muestras.itertuples(index=False) if muestras is not None else []:
+        agregar(r,r.reconocimiento,str(r.tipo)+' '+str(r.unidad_geotecnica),'muestras',-1,'#855F2E')
+    seleccion = LABORATORIO_PREDETERMINADO if campos is None else campos
+    for r in laboratorio.itertuples(index=False) if laboratorio is not None else []:
+        if r.tipo == 'SPT' and not texto_laboratorio(r,[k for k in seleccion if k not in ('unidad_geotecnica','uscs')]):
+            continue
+        agregar(r,r.reconocimiento,texto_laboratorio(r,seleccion),'laboratorio',1,'#6A5B4B')
+    return resultados
+
+
 def modelo_minicad(
     sondeos: pd.DataFrame,
     intervalos: pd.DataFrame,
@@ -81,6 +104,10 @@ def modelo_minicad(
     capas: dict[str, bool] | None = None,
     texto_general_pt: int = 10,
     texto_ensayos_pt: int = 9,
+    spt: pd.DataFrame | None = None,
+    muestras: pd.DataFrame | None = None,
+    laboratorio: pd.DataFrame | None = None,
+    campos_laboratorio: list[str] | None = None,
 ) -> dict:
     """Convierte el proyecto al modelo JSON del lienzo."""
     s_terreno, z_terreno = linea_terreno(sondeos, terreno_puntos)
@@ -103,6 +130,7 @@ def modelo_minicad(
         "terreno": [{"s_m": float(s), "z_m": float(z)} for s, z in zip(s_terreno, z_terreno)],
         "sondeos": rectangulos,
         "observados": observados,
+        "ensayos": rotulos_minicad(sondeos,spt,muestras,laboratorio,campos_laboratorio),
         "contactos": [asdict(contacto) for contacto in contactos],
         "contactos_referencia": [asdict(contacto) for contacto in contactos_referencia or []],
         "zonas": zonas,

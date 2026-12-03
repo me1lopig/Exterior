@@ -136,6 +136,19 @@ def _estado_sidebar(pagina: str) -> None:
         st.markdown('<div class="sidebar-heading">CAPAS Y VISUALIZACIÓN</div>', unsafe_allow_html=True)
         if pagina in ("Perfil", "Interpretación"):
             st.caption("Active solo las capas que necesite para interpretar o presentar el perfil.")
+            pre1,pre2 = st.columns(2)
+            if pre1.button("Vista litológica",key="preset-litologia"):
+                proyecto.modo_sondeos="original"
+                st.session_state["modo-sondeos"]="original"
+                for clave in ("sondeos","lito_vertical","lito_horizontal","lito_relleno"):
+                    proyecto.capas[clave]=True
+                    st.session_state[f"capa-{clave}"]=True
+            if pre2.button("Ensayos limpios",key="preset-ensayos"):
+                for clave in ("lito_vertical","lito_horizontal","lito_relleno"):
+                    proyecto.capas[clave]=False
+                    st.session_state[f"capa-{clave}"]=False
+                proyecto.capas["spt"]=True
+                st.session_state["capa-spt"]=True
             grupos = (
                 (("terreno", "Terreno"), ("sondeos", "Sondeos / calicatas"),
                  ("contactos", "Contactos y lentejones"), ("rellenos", "Rellenos geológicos"),
@@ -171,8 +184,8 @@ def _estado_sidebar(pagina: str) -> None:
             proyecto.texto_guitarra_pt = st.slider(
                 "Guitarra (pt)", 6, 18, int(proyecto.texto_guitarra_pt), key="texto-guitarra")
             if pagina == "Interpretación":
-                st.caption("En MiniCAD se muestran terreno, sondeos, contactos, rellenos y penetración. "
-                           "Los SPT, las muestras y la guitarra aparecen en Perfil y en las exportaciones.")
+                st.caption("En MiniCAD los ensayos y muestras visibles son anotaciones de solo lectura. "
+                           "La guitarra aparece en Perfil y en las exportaciones.")
         else:
             st.caption("Las capas y tamaños de letra se configuran en Perfil o Interpretación.")
         st.divider()
@@ -877,6 +890,10 @@ def vista_interpretacion() -> None:
         capas=st.session_state.proyecto.capas,
         texto_general_pt=st.session_state.proyecto.texto_general_pt,
         texto_ensayos_pt=st.session_state.proyecto.texto_ensayos_pt,
+        spt=st.session_state.datos.get("SPT"),
+        muestras=st.session_state.datos.get("Muestras"),
+        laboratorio=st.session_state.datos.get("Laboratorio"),
+        campos_laboratorio=st.session_state.proyecto.campos_laboratorio,
     )
     modelo["elementos"] = elementos_visibles(st.session_state.datos.get("Elementos_perfil"), longitud_eje(st.session_state.datos["Eje"]))
     cotas_aux = [p[1] for e in modelo["elementos"] for p in e["puntos"]]
@@ -1233,7 +1250,9 @@ def vista_exportacion() -> None:
     if dxf is not None:
         with st.expander("Control geométrico del DXF", expanded=False):
             try:
-                control = verificar_dxf(dxf,proyecto,sondeos,dpsh,st.session_state.zonas)
+                control = verificar_dxf(dxf,proyecto,sondeos,dpsh,st.session_state.zonas,
+                                        spt=extras["spt"],muestras=extras["muestras"],laboratorio=extras["laboratorio"],
+                                        terreno_puntos=extras["terreno_puntos"])
                 if control["correcto"]:
                     st.success("Comprobaciones geométricas del DXF superadas.")
                 else:

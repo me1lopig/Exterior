@@ -49,3 +49,27 @@ def test_cajetin_atributos_y_control_geometrico():
     s2=s.copy()
     s2['cota_boca_m']+=1
     assert not verificar_dxf(raw,pro,s2,p)['correcto']
+
+def test_rotulos_minicad_anclaje_y_capas():
+    import pandas as pd
+    from perfil_geologico.componentes.minicad import rotulos_minicad
+    _,s,_,_=escenario()
+    registros=pd.DataFrame([{'sondeo_id':'S-01','profundidad_m':2.5,'secuencia':'4/6/8'}])
+    r=rotulos_minicad(s,spt=registros)[0]
+    assert (r['s_m'],r['z_m'],r['texto'],r['capa'])==(5.,118.25,'SPT 4/6/8','spt')
+
+
+def test_control_dxf_contrastado_con_profundidad():
+    import pandas as pd
+    from perfil_geologico.servicios.control_dxf import verificar_dxf
+    datos,s,p,t=escenario()
+    pro=Proyecto()
+    registros=pd.DataFrame([{'sondeo_id':'S-01','profundidad_m':2.5,'secuencia':'4/6/8'}])
+    raw=contactos_a_dxf([],proyecto=pro,sondeos=s,dpsh=p,lecturas_dpsh=datos['Lecturas_DPSH'],
+                        intervalos=datos['Intervalos'],unidades=datos['Unidades'],terreno_puntos=t,spt=registros)
+    resultado=verificar_dxf(raw,pro,s,p,spt=registros,terreno_puntos=t)
+    assert resultado['correcto'],resultado
+    assert resultado['llamadas_ensayo']==1
+    desplazado=registros.copy()
+    desplazado['profundidad_m']+=.5
+    assert not verificar_dxf(raw,pro,s,p,spt=desplazado)['correcto']

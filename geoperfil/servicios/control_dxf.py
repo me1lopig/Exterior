@@ -5,6 +5,7 @@ from io import StringIO
 import math
 import ezdxf
 from shapely.geometry import Polygon
+from perfil_geologico.calculos.laboratorio import texto_laboratorio
 
 
 def _metadatos(entidad):
@@ -14,7 +15,8 @@ def _metadatos(entidad):
                 if tag.code == 1000 and '=' in tag.value)
 
 
-def verificar_dxf(raw, proyecto, sondeos, dpsh, zonas=(), tolerancia_m=1e-6):
+def verificar_dxf(raw, proyecto, sondeos, dpsh, zonas=(), tolerancia_m=1e-6, *,
+                  spt=None, muestras=None, laboratorio=None, terreno_puntos=None):
     """Comprueba estructura, anclas de reconocimientos, llamadas, areas y escala de papel.
 
     No sustituye una inspeccion en CAD ni acredita la impresion fisica.
@@ -47,7 +49,13 @@ def verificar_dxf(raw, proyecto, sondeos, dpsh, zonas=(), tolerancia_m=1e-6):
             reales.pop(candidato)
     if reales:
         errores.append(f'Anclas adicionales: {len(reales)}')
+    if terreno_puntos is not None and not terreno_puntos.empty and proyecto.capas.get('terreno',True):
+        esperados_terreno=list(terreno_puntos.groupby('s_m',as_index=False)['cota_boca_m'].mean().sort_values('s_m').itertuples(index=False,name=None))
+        observado=next((list(e.get_points('xy')) for e in entidades if e.dxftype()=='LWPOLYLINE' and e.dxf.layer=='TERRENO'),[])
+        if len(observado)!=len(esperados_terreno) or any(abs(a-b)>tolerancia_m for p,q in zip(observado,esperados_terreno) for a,b in zip(p,q)):
+            errores.append('Puntos de terreno alterados.')
     llamadas=0
+    llamadas_reales=[]
     contornos={}
     huecos={}
     for e in entidades:
@@ -55,6 +63,7 @@ def verificar_dxf(raw, proyecto, sondeos, dpsh, zonas=(), tolerancia_m=1e-6):
         if m.get('tipo')=='llamada_ensayo' and e.dxftype()=='LWPOLYLINE':
             llamadas+=1
             x,y=next(iter(e.get_points('xy')))
+            llamadas_reales.append((e.dxf.layer,x,y))
             if abs(x-float(m['pk_m']))>tolerancia_m or abs(y-float(m['cota_m']))>tolerancia_m:
                 errores.append('Ancla de llamada desplazada.')
         if m.get('tipo')=='zona' and e.dxftype()=='LWPOLYLINE':
@@ -63,6 +72,30 @@ def verificar_dxf(raw, proyecto, sondeos, dpsh, zonas=(), tolerancia_m=1e-6):
                 errores.append('Contorno de zona no cerrado.')
         if m.get('tipo')=='hueco_zona' and e.dxftype()=='LWPOLYLINE':
             huecos.setdefault(m.get('zona_id'),[]).append(list(e.get_points('xy')))
+    ubicaciones={str(r.sondeo_id):(float(r.s_m),float(r.cota_boca_m)) for r in sondeos.itertuples(index=False)}
+    esperadas_llamadas=[]
+    for capa,tabla,campo in (('SPT',spt,'sondeo_id'),('MUESTRAS',muestras,'reconocimiento'),('LABORATORIO',laboratorio,'reconocimiento')):
+        if tabla is None or not proyecto.capas.get(capa.lower(),capa=='SPT'):
+            continue
+        for r in tabla.itertuples(index=False):
+            uid=str(getattr(r,campo))
+            if uid not in ubicaciones: continue
+            if capa=='LABORATORIO':
+                seleccion=proyecto.campos_laboratorio
+                if r.tipo=='SPT' and not texto_laboratorio(r,[k for k in seleccion if k not in ('unidad_geotecnica','uscs')]):
+                    continue
+                if not texto_laboratorio(r,seleccion): continue
+            x,z=ubicaciones[uid]
+            esperadas_llamadas.append((capa,x,z-float(r.profundidad_m)))
+    for capa,x,y in esperadas_llamadas:
+        candidato=next((i for i,(c,xx,yy) in enumerate(llamadas_reales) if c==capa and abs(x-xx)<=tolerancia_m and abs(y-yy)<=tolerancia_m),None)
+        if candidato is None:
+            errores.append(f'Llamada de ensayo ausente o desplazada: {capa} PK {x:g}, cota {y:g}')
+        else:
+            llamadas_reales.pop(candidato)
+    for capa,tabla in (('SPT',spt),('MUESTRAS',muestras),('LABORATORIO',laboratorio)):
+        if tabla is not None and any(c==capa for c,_,_ in llamadas_reales):
+            errores.append(f'Llamadas adicionales en {capa}')
     areas=[]
     if proyecto.capas.get('rellenos',True):
         for z in zonas or []:
@@ -81,6 +114,8 @@ def verificar_dxf(raw, proyecto, sondeos, dpsh, zonas=(), tolerancia_m=1e-6):
             areas.append({'zona':uid,'area_origen_m2':origen.area,'area_dxf_m2':salida.area,'diferencia_m2':diferencia})
             if diferencia>max(tolerancia_m**2,origen.area*1e-9):
                 errores.append(f'Area alterada: {uid}')
+            if origen.is_valid and salida.is_valid and origen.symmetric_difference(salida).area>max(tolerancia_m**2,origen.area*1e-9):
+                errores.append(f'Geometria alterada: {uid}')
     escalas={}
     if 'GeoPerfil' in doc.layout_names():
         papel=doc.layout('GeoPerfil')

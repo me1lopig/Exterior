@@ -109,7 +109,7 @@
     }else if(!model||(!dirty&&!pendingCommit&&sig!==lastModelSignature)){
       lastModelSignature=sig;initialize(m);
     }else if(model){
-      model={...model,capas:m.capas,texto_general_pt:m.texto_general_pt,texto_ensayos_pt:m.texto_ensayos_pt,elementos:m.elementos};
+      model={...model,capas:m.capas,texto_general_pt:m.texto_general_pt,texto_ensayos_pt:m.texto_ensayos_pt,elementos:m.elementos,ensayos:m.ensayos};
       applyPresentation(m);render();
     }
     setHeight();
@@ -192,7 +192,7 @@
   function pointInPolygon(p,c){let inside=false;for(let i=0,j=c.length-1;i<c.length;j=i++){const xi=c[i][0],yi=c[i][1],xj=c[j][0],yj=c[j][1];if(((yi>p.z_m)!==(yj>p.z_m))&&(p.s_m<(xj-xi)*(p.z_m-yi)/(yj-yi)+xi))inside=!inside;}return inside;}
   function hitTest(p){if(layers.contactos){for(let ci=contacts.length-1;ci>=0;ci--){const c=contacts[ci];if(c.visible===false)continue;for(let vi=c.vertices.length-1;vi>=0;vi--)if(screenDistance(p,c.vertices[vi])<=9)return{type:'vertex',ci,vi};}let best=null,bd=8;contacts.forEach((c,ci)=>{if(c.visible===false)return;for(let i=0;i<c.vertices.length-1;i++){const d=distanceSegment(p,c.vertices[i],c.vertices[i+1]);if(d<bd){bd=d;best={type:'contact',ci};}}});if(best)return best;}if(layers.zonas&&!topologyDirty){const order=zones.map((z,zi)=>({z,zi})).sort((a,b)=>(a.z.area_m2||Infinity)-(b.z.area_m2||Infinity));for(const x of order)if(pointInPolygon(p,x.z.coordenadas||[])&&!(x.z.huecos||[]).some(h=>pointInPolygon(p,h)))return{type:'zone',zi:x.zi};}return null;}
   function nearestObserved(p){let best=null,bd=SNAP_PX;(model.observados||[]).forEach((q,oi)=>{const d=screenDistance(p,q);if(d<bd){bd=d;best={type:'observed',oi};}});return best;}
-  function render(){svg.innerHTML='';addDefs();drawGrid();if(layers.zonas)drawZones();if(layers.terreno)drawTerrain();if(layers.sondeos)drawBoreholes();if(layers.dpsh)drawDpsh();if(layers.contactos){drawReference();drawContacts();}drawElements();drawBorderGuides();drawDraft();drawObservedHover();const c=selectedContact(),z=selectedZone();$('undoBtn').disabled=!history.length&&!draft.length;$('redoBtn').disabled=!future.length;$('finishBtn').disabled=!(['draw','lens'].includes(mode))||draft.length<(mode==='lens'?3:2);$('selection').textContent=selection?.type==='vertex'?`Vertice ${selection.vi+1} de ${c.nombre}`:selection?.type==='contact'?`${isClosed(c)?'Lentejon':'Contacto'}: ${c.nombre}`:selection?.type==='zone'?`Zona: ${z.etiqueta||z.zona_id}`:['paint','clearFill'].includes(mode)?'Seleccione una zona':['deleteContact','deleteLens'].includes(mode)?'Seleccione el elemento que desea borrar':'Sin seleccion';$('validation').textContent=validationMessage();}
+  function render(){svg.innerHTML='';addDefs();drawGrid();if(layers.zonas)drawZones();if(layers.terreno)drawTerrain();if(layers.sondeos)drawBoreholes();if(layers.dpsh)drawDpsh();if(layers.contactos){drawReference();drawContacts();}drawElements();drawTestLabels();drawBorderGuides();drawDraft();drawObservedHover();const c=selectedContact(),z=selectedZone();$('undoBtn').disabled=!history.length&&!draft.length;$('redoBtn').disabled=!future.length;$('finishBtn').disabled=!(['draw','lens'].includes(mode))||draft.length<(mode==='lens'?3:2);$('selection').textContent=selection?.type==='vertex'?`Vertice ${selection.vi+1} de ${c.nombre}`:selection?.type==='contact'?`${isClosed(c)?'Lentejon':'Contacto'}: ${c.nombre}`:selection?.type==='zone'?`Zona: ${z.etiqueta||z.zona_id}`:['paint','clearFill'].includes(mode)?'Seleccione una zona':['deleteContact','deleteLens'].includes(mode)?'Seleccione el elemento que desea borrar':'Sin seleccion';$('validation').textContent=validationMessage();}
   function addDefs(){const defs=el('defs'),patterns={horizontal:'<path d="M0 5H12" stroke="#364152"/>',vertical:'<path d="M5 0V12" stroke="#364152"/>',diagonal_45:'<path d="M-2 12L12-2M4 14L14 4" stroke="#364152"/>',diagonal_135:'<path d="M-2 0L12 14M4-2L14 8" stroke="#364152"/>',cruzada:'<path d="M0 5H12M5 0V12" stroke="#364152"/>',puntos:'<circle cx="4" cy="4" r="1.2" fill="#364152"/>',grava:'<circle cx="3" cy="4" r="2" fill="none" stroke="#364152"/><circle cx="10" cy="10" r="2.5" fill="none" stroke="#364152"/>',roca:'<path d="M1 10L5 3L10 5L13 11Z" fill="none" stroke="#364152"/>'};Object.entries(patterns).forEach(([id,html])=>{const p=el('pattern',{id:`pat-${id}`,width:12,height:12,patternUnits:'userSpaceOnUse'});p.innerHTML=html;defs.appendChild(p);});
     const d=geologicalDomain(),t=d.terreno||[];
     if(t.length>=2){
@@ -206,6 +206,25 @@
   function drawZones(){if(topologyDirty)return;const g=el('g');zones.map((z,i)=>({z,i})).sort((a,b)=>(b.z.area_m2||0)-(a.z.area_m2||0)).forEach(({z,i})=>{const selected=selection?.type==='zone'&&selection.zi===i,hot=hover?.type==='zone'&&hover.zi===i,path=zonePath(z),stroke=selected?CORAL:hot?'#e88b8d':'#bac3cd';g.appendChild(el('path',{d:path,fill:z.color||'#d9dde2','fill-opacity':selected ? .72 : .55,stroke,'stroke-width':selected?2:hot?1.4:.7,'fill-rule':'evenodd'}));if(z.trama&&z.trama!=='sin_trama')g.appendChild(el('path',{d:path,fill:`url(#pat-${z.trama})`,'fill-opacity':.65,stroke:'none','fill-rule':'evenodd'}));if(z.centro_s_m!==undefined){const t=el('text',{x:sx(z.centro_s_m),y:sy(z.centro_z_m),'text-anchor':'middle','font-size':generalFont,fill:'#243447','pointer-events':'none'});t.textContent=`${z.etiqueta||'Z'} ${z.unidad_id||'?'}`;g.appendChild(t);}});svg.appendChild(g);}
   function drawElements(){const g=el('g',{'pointer-events':'none'});(model.elementos||[]).forEach(e=>{const p=e.puntos||[];if(!p.length)return;if(p.length===1){g.appendChild(el('circle',{cx:sx(p[0][0]),cy:sy(p[0][1]),r:4,fill:e.color}));}else{g.appendChild(el('polyline',{points:points(p),fill:'none',stroke:e.color,'stroke-width':2,'stroke-dasharray':e.trazo==='dash'?'6 4':''}));}const t=el('text',{x:sx(p[0][0])+5,y:sy(p[0][1])-5,fill:e.color,'font-size':testsFont});t.textContent=e.nombre;g.appendChild(t);});svg.appendChild(g);}
   function drawTerrain(){svg.appendChild(el('polyline',{points:points(model.terreno||[]),fill:'none',stroke:'#0a2239','stroke-width':2.4}));}
+  function drawTestLabels(){
+    const g=el('g',{'pointer-events':'none'}),boxes=[],c=model.capas||{};
+    for(const r of model.ensayos||[]){
+      if(r.capa==='spt'?c.spt===false:c[r.capa]!==true)continue;
+      const x=sx(r.s_m),y=sy(r.z_m),font=testsFont,ancho=Math.max(font,String(r.texto).length*font*.65);
+      const columna=(model.sondeos||[]).find(q=>q.sondeo_id===r.sondeo_id);
+      const sep=(columna?Math.abs(sx(columna.s1)-sx(columna.s0))/2:5)+font;
+      let lado=r.lado===-1?-1:1;
+      const disponible=lado>0?W-M.r-x:x-M.l,alternativo=lado>0?x-M.l:W-M.r-x;
+      if(disponible<sep+ancho&&alternativo>disponible)lado=-lado;
+      const xx=x+lado*sep,izq=lado>0?xx:xx-ancho,der=lado>0?xx+ancho:xx;
+      let yy=y;
+      while(boxes.some(b=>izq<b[1]&&der>b[0]&&Math.abs(yy-b[2])<font*1.4))yy+=font*1.5;
+      boxes.push([izq,der,yy]);
+      g.appendChild(el('polyline',{points:`${x},${y} ${xx-lado*font*.6},${y} ${xx},${yy}`,fill:'none',stroke:r.color,'stroke-width':.9,'data-capa-ensayo':r.capa}));
+      const t=el('text',{x:xx,y:yy,'text-anchor':lado>0?'start':'end','dominant-baseline':'central','font-size':font,fill:r.color});t.textContent=r.texto;g.appendChild(t);
+    }
+    svg.appendChild(g);
+  }
   function drawBoreholes(){
     const g=el('g'), c=model.capas||{}, seen=new Set();
     (model.sondeos||[]).forEach(r=>{
