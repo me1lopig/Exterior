@@ -47,6 +47,7 @@ from perfil_geologico.servicios.exportacion import (
 from perfil_geologico.servicios.persistencia import (
     huella_proyecto, proyecto_a_json, proyecto_desde_json,
 )
+from perfil_geologico.servicios.control_dxf import verificar_dxf
 from perfil_geologico.servicios.paquete_salida import (
     crear_manifest, manifest_a_json,
 )
@@ -117,6 +118,9 @@ CAPAS_PERFIL = (
     ("sondeos", "Sondeos / calicatas"),
     ("contactos", "Contactos y lentejones"),
     ("rellenos", "Rellenos geológicos"),
+    ("lito_vertical", "Contornos verticales de columnas"),
+    ("lito_horizontal", "Límites horizontales de columnas"),
+    ("lito_relleno", "Relleno de columnas litológicas"),
     ("penetracion", "Penetración dinámica"),
     ("spt", "SPT · secuencia de golpes"),
     ("muestras", "Muestras"),
@@ -1223,6 +1227,24 @@ def vista_exportacion() -> None:
                              use_container_width=True)
     else:
         col4.warning("PNG no disponible")
+    if png is not None:
+        with st.expander("Vista previa del plano en papel", expanded=False):
+            st.image(png,use_container_width=True)
+    if dxf is not None:
+        with st.expander("Control geométrico del DXF", expanded=False):
+            try:
+                control = verificar_dxf(dxf,proyecto,sondeos,dpsh,st.session_state.zonas)
+                if control["correcto"]:
+                    st.success("Comprobaciones geométricas del DXF superadas.")
+                else:
+                    st.error("Se han detectado discrepancias geométricas.")
+                for aviso in control["errores"]: st.error(aviso)
+                for aviso in control["avisos"]: st.warning(aviso)
+                st.json(control)
+                st.download_button("Descargar validación DXF (JSON)",json.dumps(control,ensure_ascii=False,indent=2).encode("utf-8"),
+                                   "validacion_dxf.json","application/json")
+            except Exception as exc:
+                st.warning(f"No se pudo validar el DXF: {type(exc).__name__}: {exc}")
     with st.expander("Control de integridad de exportaciones", expanded=False):
         salidas = {"perfil_geologico.json": proyecto_json}
         for nombre, contenido in (("perfil_interactivo.html",html),("perfil_geologico.dxf",dxf),("perfil_geologico.png",png)):

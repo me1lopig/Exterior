@@ -30,3 +30,22 @@ def test_rotulos_fuera_de_columna_sin_solapamiento():
     assert a==(5.6,20,1)
     assert b[0]==a[0] and b[1]<a[1]
     assert situar_rotulo([],9.8,20,'SPT 12/24/30',.1,.2,.6,1,(0,10))[2]==-1
+
+def test_cajetin_atributos_y_control_geometrico():
+    from perfil_geologico.servicios.control_dxf import verificar_dxf
+    datos,s,p,t=escenario()
+    pro=Proyecto(nombre='Proyecto sintetico')
+    pro.exportacion.update(escalas_independientes=True,peticionario='Cliente',expediente='EXP-01')
+    raw=contactos_a_dxf([],proyecto=pro,sondeos=s,dpsh=p,lecturas_dpsh=datos['Lecturas_DPSH'],
+                        intervalos=datos['Intervalos'],unidades=datos['Unidades'],terreno_puntos=t)
+    doc=ezdxf.read(StringIO(raw.decode()))
+    cajetin=next(e for e in doc.layout('GeoPerfil').query('INSERT') if e.dxf.name=='GP_CAJETIN')
+    assert cajetin.get_attrib_text('PETICIONARIO_1')=='Cliente'
+    assert cajetin.get_attrib_text('EXPEDIENTE_1')=='EXP-01'
+    resultado=verificar_dxf(raw,pro,s,p)
+    assert resultado['correcto'], resultado
+    assert resultado['anclas_esperadas']==len(s)+len(p)
+    assert resultado['escalas_efectivas']['horizontal']>=pro.escala_horizontal-1e-6
+    s2=s.copy()
+    s2['cota_boca_m']+=1
+    assert not verificar_dxf(raw,pro,s2,p)['correcto']

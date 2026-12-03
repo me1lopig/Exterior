@@ -13,6 +13,7 @@ from perfil_geologico.modelos.dominio import Contacto, Proyecto, opciones_export
 from perfil_geologico.calculos.presentacion_exportacion import dimensiones_papel, escala_barra, anexos_html
 from perfil_geologico.calculos.presentacion import preparar_guitarra
 from perfil_geologico.calculos.rotulos import situar_rotulo
+from perfil_geologico.calculos.cajetin import altura_cajetin, celdas_cajetin
 from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas
 
 
@@ -672,6 +673,21 @@ def contactos_a_dxf(
                 texto(f'Penetración: {escala_efectiva:.4g} m/golpe (representación).',x,yy-tam_general*1.8,tam_guitarra,'SIMBOLOGIA')
                 yy -= tam_general*1.8
             texto('SPT R: rechazo registrado; no equivale a N=0.',x,yy-tam_general*1.8,tam_guitarra,'SIMBOLOGIA')
+            yy -= tam_general*3.6
+            simbolos = []
+            if proyecto.capas.get('sondeos',True) and not sondeos.empty:
+                tipos = {getattr(r,'tipo_reconocimiento','Sondeo') for r in sondeos.itertuples(index=False)}
+                if 'Sondeo' in tipos: simbolos.append(('SONDEO','Sondeo'))
+                if 'Calicata' in tipos: simbolos.append(('CALICATA','Calicata'))
+            if proyecto.capas.get('penetracion',True) and dpsh is not None and not dpsh.empty:
+                simbolos.append(('PENETROMETRO','Penetrómetro'))
+            for tipo,rotulo_simbolo in simbolos:
+                simbolo_reconocimiento(tipo,x+tam_general,yy,'SIMBOLOGIA')
+                texto(rotulo_simbolo,x+tam_general*4,yy,tam_guitarra,'SIMBOLOGIA','MIDDLE_LEFT')
+                yy-=tam_general*1.8
+            for elemento in elementos or []:
+                texto(str(elemento['tipo'])+' · '+str(elemento['nombre']),x,yy,tam_guitarra,'SIMBOLOGIA')
+                yy-=tam_general*1.8
     if not fuente.empty:
         from ezdxf import bbox
         caja = bbox.extents(model, fast=True)
@@ -682,7 +698,7 @@ def contactos_a_dxf(
             papel = doc.layouts.new("GeoPerfil")
             papel.page_setup(size=(ancho, alto), margins=(10,10,10,10), units="mm", scale=(1,1))
             # Vista ajustada al papel: el modelo permanece en metros y sin deformación.
-            cajetin_h = 32 if opciones["cajetin"] else 12
+            cajetin_h = altura_cajetin(ancho)+8 if opciones["cajetin"] else 12
             vw, vh = ancho-24, alto-24-cajetin_h
             altura_vista = max(ymax-ymin, (xmax-xmin)*vh/vw, 1e-3)*1.12
             # Ventana isotrópica: denominador real del dibujo en papel = 1000*m/mm.
@@ -711,16 +727,27 @@ def contactos_a_dxf(
                 return papel.add_text(str(valor).replace("\\n"," ")[:180],
                     dxfattribs={"height":h,"layer":"CAJETIN","insert":(x,y)})
             if opciones["cajetin"]:
-                papel.add_line((10,10+cajetin_h),(ancho-10,10+cajetin_h),dxfattribs={"layer":"CAJETIN"})
-                rotulo(proyecto.nombre,14,34,4)
-                rotulo('CEMOSA',ancho-42,34,3)
-                rotulo(f"Plano {opciones['plano']}  |  Rev. {opciones['revision']}  |  {proyecto.autor}",14,26)
-                rotulo(f"{proyecto.localizacion}  |  {proyecto.sistema_referencia}",14,20)
-                rotulo(f"X=PK, Y=cota (m) | escala real H 1:{escala_h:.1f} / V 1:{escala_v:.1f} (impresión 1:1)",14,14,2.1)
+                bloque_cajetin = doc.blocks.new("GP_CAJETIN")
+                estilo = {"layer":"CAJETIN"}
+                valores = {}
+                celdas = celdas_cajetin(proyecto,opciones,ancho,escala_h,escala_v)
+                h = altura_cajetin(ancho)
+                bloque_cajetin.add_lwpolyline([(0,0),(ancho-20,0),(ancho-20,h),(0,h)],close=True,dxfattribs=estilo)
+                for c in celdas:
+                    x = c["x"]
+                    if x>0:
+                        bloque_cajetin.add_line((x,0),(x,h),dxfattribs=estilo)
+                    bloque_cajetin.add_text(c["titulo"],dxfattribs={**estilo,"height":c["titulo_h"],"insert":(x+1,h-c["titulo_h"]-1)})
+                    for i,valor in enumerate(c["lineas"]):
+                        tag = c["tag"]+"_"+str(i+1)
+                        yy = h*.62-i*c["valor_h"]*1.25
+                        bloque_cajetin.add_attdef(tag,insert=(x+1,yy),height=c["valor_h"],dxfattribs=estilo)
+                        valores[tag]=valor
+                papel.add_blockref("GP_CAJETIN",(10,10),dxfattribs=estilo).add_auto_attribs(valores)
             if opciones["escala_grafica"]:
                 metros = escala_barra(vw*escala_h/1000)
                 longitud = metros*1000/escala_h
-                x, y = ancho-18-longitud, 14
+                x, y = ancho-18-longitud, (10+altura_cajetin(ancho)+3 if opciones["cajetin"] else 14)
                 papel.add_line((x,y),(x+longitud,y),dxfattribs={"layer":"ESCALA_GRAFICA"})
                 for xx in (x,x+longitud):
                     papel.add_line((xx,y-1),(xx,y+1),dxfattribs={"layer":"ESCALA_GRAFICA"})
@@ -774,7 +801,8 @@ def _figura_perfil_documento(
     if ancho_mm * alto_mm * (opciones['dpi']/25.4)**2 > 80_000_000 and formato == 'png':
         raise ValueError('La resolución y el papel superan 80 megapíxeles. Reduzca DPI o formato.')
     fig = plt.figure(figsize=(ancho_mm/25.4, alto_mm/25.4))
-    gs = fig.add_gridspec(2,1,left=.085,right=.97,bottom=.10,top=.915,hspace=.16,
+    margen_inferior = max(.10,(altura_cajetin(ancho_mm)+22)/alto_mm) if opciones["cajetin"] else .10
+    gs = fig.add_gridspec(2,1,left=.085,right=.97,bottom=margen_inferior,top=.915,hspace=.16,
                           height_ratios=[4.4,1.25])
     ax = fig.add_subplot(gs[0])
     ax_g = fig.add_subplot(gs[1],sharex=ax)
@@ -946,13 +974,8 @@ def _figura_perfil_documento(
     )
     if referencia:
         fig.text(.045, .935, referencia, ha="left", va="top", fontsize=8, color="#536579")
-    fig.text(
-        .97, .015,
-        f"H 1:{proyecto.escala_horizontal:g} · V 1:{proyecto.escala_vertical:g} · "
-        f"EV {proyecto.exageracion_vertical:g}x"
-        + (f" · SHA-256 {huella_proyecto[:16]}…" if huella_proyecto else ""),
-        ha="right", va="bottom", fontsize=7, color="#687487",
-    )
+    if huella_proyecto:
+        fig.text(.97,.005,f"SHA-256 {huella_proyecto[:16]}…",ha="right",va="bottom",fontsize=6,color="#687487")
     ax.set_xlabel("")
     ax.set_ylabel("Cota (m)")
     if opciones["cuadricula"]:
@@ -979,11 +1002,7 @@ def _figura_perfil_documento(
         barra = escala_barra(x_max-x_min)
         if barra:
             ax.add_artist(AnchoredSizeBar(ax.transData, barra, f"{barra:g} m", "upper right", pad=.5, color="#243447", frameon=True))
-    if opciones["cajetin"]:
-        fig.text(.045,.03,f"Plano {opciones['plano']} · Rev. {opciones['revision']} · {proyecto.autor}",fontsize=8,color="#243447")
-        if opciones["observaciones"]:
-            fig.text(.045,.015,opciones["observaciones"].replace("\\n"," ")[:180],fontsize=6,color="#536579")
-    # Guitarra de perfil: PK, cota de terreno y reconocimientos en abscisas reales.
+     # Guitarra de perfil: PK, cota de terreno y reconocimientos en abscisas reales.
     guitarra = preparar_guitarra(sondeos_proyectados,dpsh_proyectados,(x_min,x_max),
                                  float(getattr(proyecto,'guitarra_paso_m',50.0)), terreno_puntos=terreno_puntos)
     ax_g.set_xlim(x_min,x_max)
@@ -995,9 +1014,9 @@ def _figura_perfil_documento(
     for m in guitarra['marcas'] if proyecto.capas.get('guitarra',True) else []:
         pk=m['pk_m']
         ax_g.vlines(pk,0,4,color='#CBD4DF',linewidth=.75)
-        ax_g.text(pk,3.5,f'{pk:.1f}' if abs(pk-round(pk))>1e-4 else f'{pk:.0f}',ha='center',va='center',fontsize=8)
+        ax_g.text(pk,3.5,f'{pk:.1f}' if abs(pk-round(pk))>1e-4 else f'{pk:.0f}',ha='center',va='center',fontsize=proyecto.texto_guitarra_pt)
         cot=m['terreno_m']
-        ax_g.text(pk,2.5,f'{cot:.2f}' if cot is not None else '—',ha='center',va='center',fontsize=8)
+        ax_g.text(pk,2.5,f'{cot:.2f}' if cot is not None else '—',ha='center',va='center',fontsize=proyecto.texto_guitarra_pt)
     for item in guitarra['reconocimientos'] if proyecto.capas.get('guitarra',True) else []:
         altura = 1.5 if item['tipo'] != 'DPSH' else 0.5
         ax_g.text(item['pk_m'],altura,item['nombre'],ha='center',va='center',
@@ -1006,7 +1025,7 @@ def _figura_perfil_documento(
     from matplotlib.transforms import blended_transform_factory
     left_axes=blended_transform_factory(ax_g.transAxes,ax_g.transData)
     for y,texto in ((3.5,'PK (m)'),(2.5,'Cota (m)'),(1.5,'Sondeos / calicatas'),(.5,'Penetrómetros')) if proyecto.capas.get('guitarra',True) else []:
-        ax_g.text(-.008,y,texto,transform=left_axes,ha='right',va='center',fontsize=8,clip_on=False)
+        ax_g.text(-.008,y,texto,transform=left_axes,ha='right',va='center',fontsize=proyecto.texto_guitarra_pt,clip_on=False)
     ax_g.set_xlabel('Distancia sobre el perfil / PK (m)',fontsize=9)
     ax.tick_params(axis='x', bottom=False, labelbottom=False)
     rango_x = max(np.diff(ax.get_xlim())[0], 1e-9)
@@ -1025,6 +1044,24 @@ def _figura_perfil_documento(
     superior = ax.get_position()
     inferior = ax_g.get_position()
     ax_g.set_position([superior.x0,inferior.y0,superior.width,inferior.height])
+    escala_h = 1000*rango_x/(superior.width*ancho_mm)
+    escala_v = 1000*rango_y/(superior.height*alto_mm)
+    if opciones["cajetin"]:
+        from matplotlib.lines import Line2D
+        h=altura_cajetin(ancho_mm)
+        for c in celdas_cajetin(proyecto,opciones,ancho_mm,escala_h,escala_v):
+            x=(10+c["x"])/ancho_mm
+            fig.add_artist(Rectangle((x,10/alto_mm),c["ancho"]/ancho_mm,h/alto_mm,
+                          transform=fig.transFigure,fill=False,edgecolor="#243447",linewidth=.5))
+            fig.text(x+1/ancho_mm,(10+h-c["titulo_h"]-1)/alto_mm,c["titulo"],
+                     fontsize=c["titulo_h"]*72/25.4,va="baseline",color="#243447")
+            for i,valor in enumerate(c["lineas"]):
+                fig.text(x+1/ancho_mm,(10+h*.62-i*c["valor_h"]*1.25)/alto_mm,valor,
+                         fontsize=c["valor_h"]*72/25.4,va="baseline",color="#243447")
+        fig.text(.97,(10+h+2)/alto_mm,f"Rev. {opciones['revision']} · {proyecto.autor} · Impresión a tamaño original",
+                 ha="right",va="bottom",fontsize=6,color="#687487")
+    else:
+        fig.text(.97,.015,f"H 1:{escala_h:.1f} / V 1:{escala_v:.1f} (tamaño original)",ha="right",fontsize=7)
     salida = BytesIO()
     if formato not in ('pdf','png','svg'):
         raise ValueError('Formato de imagen no admitido.')

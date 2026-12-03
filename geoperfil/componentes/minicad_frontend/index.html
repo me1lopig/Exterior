@@ -109,7 +109,7 @@
     }else if(!model||(!dirty&&!pendingCommit&&sig!==lastModelSignature)){
       lastModelSignature=sig;initialize(m);
     }else if(model){
-      model={...model,capas:m.capas,texto_general_pt:m.texto_general_pt,texto_ensayos_pt:m.texto_ensayos_pt};
+      model={...model,capas:m.capas,texto_general_pt:m.texto_general_pt,texto_ensayos_pt:m.texto_ensayos_pt,elementos:m.elementos};
       applyPresentation(m);render();
     }
     setHeight();
