@@ -54,7 +54,7 @@ def opciones_exportacion(valor=None):
         "tablas_html": True, "resumen_unidades": True, "incidencias": True,
         "incluir_originales": False, "escalas_independientes": False, "plano": "GEO-01", "revision": "00", "observaciones": "",
         "peticionario": "", "expediente": "", "titulo_plano": "PERFIL GEOLÓGICO",
-        "fecha_plano": "", "hoja": "1 de 1",
+        "fecha_plano": "", "hoja": "1 de 1", "modo_encaje": "ajustar",
     }
     for k, defecto in list(p.items()):
         x = v.get(k, defecto)
@@ -68,6 +68,8 @@ def opciones_exportacion(valor=None):
                 p[k] = n if math.isfinite(n) else defecto
             except (TypeError, ValueError):
                 pass
+    if p["modo_encaje"] not in ("ajustar","escala_fija","papel_auto"):
+        p["modo_encaje"] = "ajustar"
     if p["papel"] not in ("A4", "A3", "A2", "A1", "A0", "Personalizado"):
         p["papel"] = "A3"
     if p["orientacion"] not in ("horizontal", "vertical"):

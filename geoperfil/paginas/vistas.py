@@ -1137,7 +1137,10 @@ def vista_exportacion() -> None:
             c1,c2 = st.columns(2)
             for i,(k,titulo) in enumerate((("cajetin","Cajetín"),("leyenda","Leyenda"),("cuadricula","Cuadrícula"),("escala_grafica","Escala gráfica"),("escalas_independientes","DXF: escalas H/V independientes en papel"),("transparente","PNG transparente"),("tablas_html","Tablas HTML"),("resumen_unidades","Resumen de unidades"),("incidencias","Incidencias en HTML"),("incluir_originales","Incluir Excel originales y corregidos en JSON y HTML"))):
                 p[k] = (c1 if i%2==0 else c2).checkbox(titulo,p[k])
-            st.caption("El DXF conserva metros reales en el modelo. La opción H/V independientes genera una copia gráfica en papel, ajustada si no cabe; compruebe la escala efectiva indicada. El PNG se ajusta al papel.")
+            modos_encaje={"ajustar":"Formato fijo: ajustar escala","escala_fija":"Escalas fijas: avisar si no cabe","papel_auto":"Escalas fijas: elegir papel automáticamente"}
+            p["modo_encaje"]=st.selectbox("Encaje DXF (H/V independientes)",list(modos_encaje),
+                index=list(modos_encaje).index(p["modo_encaje"]),format_func=modos_encaje.get)
+            st.caption("El DXF conserva metros reales en el modelo. Los modos de encaje se aplican si se activan las escalas H/V independientes. El PNG se ajusta al papel seleccionado manualmente; sus escalas efectivas se indican en el cajetín.")
             st.caption("Si incorpora Excel originales, el JSON y el HTML contendrán sus bytes íntegros. Compruebe la confidencialidad antes de distribuirlos.")
             if st.form_submit_button("Aplicar configuración"):
                 proyecto.exportacion = opciones_exportacion(p)

@@ -73,3 +73,28 @@ def test_control_dxf_contrastado_con_profundidad():
     desplazado=registros.copy()
     desplazado['profundidad_m']+=.5
     assert not verificar_dxf(raw,pro,s,p,spt=desplazado)['correcto']
+
+
+def test_guitarra_escalona_sin_mover_pk():
+    from perfil_geologico.calculos.presentacion import niveles_guitarra
+    g={'limites':(0.,100.),'marcas':[],
+       'reconocimientos':[{'pk_m':50.,'nombre':f'S-{i}','tipo':'Sondeo'} for i in range(3)]}
+    _,_,niveles=niveles_guitarra(g,250,10)
+    assert niveles==[0,1,-1]
+    assert [r['pk_m'] for r in g['reconocimientos']]==[50.,50.,50.]
+
+
+def test_encaje_escala_fija_y_papel_automatico():
+    from perfil_geologico.servicios.control_dxf import verificar_dxf
+    datos,s,p,t=escenario()
+    pro=Proyecto(escala_horizontal=1,escala_vertical=1)
+    pro.exportacion.update(escalas_independientes=True,modo_encaje='escala_fija',papel='A4')
+    args=dict(proyecto=pro,sondeos=s,dpsh=p,lecturas_dpsh=datos['Lecturas_DPSH'],terreno_puntos=t)
+    with pytest.raises(ValueError,match='no cabe'):
+        contactos_a_dxf([],**args)
+    pro.escala_horizontal=pro.escala_vertical=1000
+    pro.exportacion['modo_encaje']='papel_auto'
+    raw=contactos_a_dxf([],**args)
+    qc=verificar_dxf(raw,pro,s,p)
+    assert qc['correcto'],qc
+    assert qc['escalas_efectivas']==pytest.approx({'horizontal':1000.,'vertical':1000.})

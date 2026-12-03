@@ -9,7 +9,8 @@ import plotly.graph_objects as go
 from perfil_geologico.calculos.contactos import interpolar_contacto
 from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas
 from perfil_geologico.modelos.dominio import Contacto, Proyecto
-from perfil_geologico.calculos.presentacion import preparar_guitarra
+from perfil_geologico.calculos.presentacion import preparar_guitarra, niveles_guitarra
+from perfil_geologico.calculos.presentacion_exportacion import dimensiones_papel
 from perfil_geologico.calculos.rotulos import situar_rotulo
 
 
@@ -321,21 +322,22 @@ def crear_figura_perfil(
             figura.add_trace(go.Scatter(
                 x=[inicio, fin], y=[y, y], mode='lines', xaxis='x2', yaxis='y2',
                 line={'color':'#7B8793', 'width':0.8}, hoverinfo='skip', showlegend=False))
-        for marca in guitarra['marcas']:
+        niveles_pk,niveles_cota,niveles_rec=niveles_guitarra(guitarra,dimensiones_papel(opciones)[0]*.72,proyecto.texto_guitarra_pt)
+        for i,marca in enumerate(guitarra['marcas']):
             pk = marca['pk_m']
             figura.add_trace(go.Scatter(
                 x=[pk, pk], y=[0,4], mode='lines', xaxis='x2', yaxis='y2',
                 line={'color':'#CFD6DE', 'width':0.8}, hoverinfo='skip', showlegend=False))
             figura.add_trace(go.Scatter(
-                x=[pk], y=[3.5], text=[f'{pk:.1f}' if abs(pk-round(pk))>1e-4 else f'{pk:.0f}'], mode='text', xaxis='x2', yaxis='y2',
+                x=[pk], y=[3.5+.30*niveles_pk[i]], text=[f'{pk:.1f}' if abs(pk-round(pk))>1e-4 else f'{pk:.0f}'], mode='text', xaxis='x2', yaxis='y2',
                 textfont={'size':proyecto.texto_guitarra_pt,'color':'#283849'}, hoverinfo='skip',showlegend=False))
             cota = marca['terreno_m']
             figura.add_trace(go.Scatter(
-                x=[pk], y=[2.5], text=[f'{cota:.2f}' if cota is not None else '—'],
+                x=[pk], y=[2.5+.30*niveles_cota[i]], text=[f'{cota:.2f}' if cota is not None else '—'],
                 mode='text', xaxis='x2', yaxis='y2',
                 textfont={'size':proyecto.texto_guitarra_pt,'color':'#283849'}, hoverinfo='skip',showlegend=False))
-        for rec in guitarra['reconocimientos']:
-            altura = 1.5 if rec['tipo'] != 'DPSH' else 0.5
+        for i,rec in enumerate(guitarra['reconocimientos']):
+            altura = (1.5 if rec['tipo'] != 'DPSH' else 0.5)+.30*niveles_rec[i]
             figura.add_trace(go.Scatter(
                 x=[rec['pk_m']], y=[altura], mode='text', text=[rec['nombre']],
                 xaxis='x2', yaxis='y2', textfont={'size':proyecto.texto_guitarra_pt,'color':'#0A5E80' if rec['tipo']=='Sondeo' else '#B6383B'},

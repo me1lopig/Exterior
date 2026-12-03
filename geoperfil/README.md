@@ -1,8 +1,8 @@
-# GeoPerfil 2D v0.9.1 — Perfiles geológicos y geotécnicos
+# GeoPerfil 2D v0.9.2 — Perfiles geológicos y geotécnicos
 
 Aplicación Python/Streamlit para construir perfiles geológicos 2D a partir de campañas de reconocimiento. Permite importar datos de campo y laboratorio, revisar su calidad documental, interpretar manualmente la geología mediante MiniCAD y exportar perfiles y proyectos trazables.
 
-**Documentación actualizada: 1 de diciembre de 2026.** La versión de aplicación declarada en `__init__.py` sigue siendo 0.9.1; esta guía describe las capacidades incorporadas posteriormente en la rama `main`.
+**Documentación actualizada: 3 de diciembre de 2026.** Versión 0.9.2: presentación gráfica y documentación corporativa.
 
 > La interpretación de contactos, lentejones y unidades corresponde al técnico. La aplicación no deduce automáticamente la continuidad geológica, no transforma resultados de ensayos en parámetros de cálculo y no sustituye la revisión profesional.
 
@@ -228,9 +228,13 @@ Las pruebas automatizadas no constituyen una certificación ni sustituyen la com
 - La continuidad lateral de las unidades es interpretada, no deducida de forma automática. Los datos de agua observada no se extrapolan.
 - Las etiquetas pueden solaparse en perfiles densos; puede ajustar las capas y los tamaños de letra.
 - La presentación en AutoCAD/BricsCAD y la escala efectiva de impresión requieren verificación visual y métrica. Queda pendiente incorporar el anagrama corporativo oficial y ampliar el control geométrico de las exportaciones.
-- **M27 (pendiente):** independizar contornos verticales, límites horizontales y rellenos de columnas litológicas; persistir preferencias y añadir configuraciones rápidas de vista litológica y vista limpia de ensayos.
-- **M28 (pendiente):** etiquetas de SPT, muestras y laboratorio fuera de las columnas, con líneas de llamada desde su posición real, gestión de solapamientos, elección de lado y coherencia en MiniCAD, Plotly y exportaciones CAD.
-- **Propuesta adicional (no implementada):** selector de versiones DXF compatibles, manteniendo R2010 como opción predeterminada.
+- **M27:** controles independientes para contornos verticales, límites horizontales y relleno de columnas. Presets Vista litológica y Ensayos limpios. Preferencias en JSON. Capas CAD LITO_VERTICAL, LITO_HORIZONTAL y LITO_RELLENO.
+- **M28:** etiquetas exteriores y llamadas con anclaje real en MiniCAD, Plotly/HTML, PNG y DXF; resolución aproximada de colisiones. MiniCAD no permite editar los ensayos desde el dibujo.
+- **M11/M16/M21:** círculo (sondeo), cuadrado (calicata) y rombo (penetrómetro); referencias y leyenda CAD ampliadas. La posición tipográfica puede variar entre motores gráficos.
+- **M15:** guitarra escalonada en tres carriles sin desplazar PK; las campañas extremadamente densas pueden necesitar ajuste manual de letra o encuadre.
+- **M19/M20:** cajetín horizontal de ocho campos en DXF (bloque GP_CAJETIN y atributos) y PNG, vista previa en papel y escalas efectivas. En DXF H/V independientes: ajuste de escala, escalas fijas con aviso si no cabe, o papel automático A4–A0. Pendientes: logo vectorial oficial, paginación automática y contraste físico en AutoCAD/BricsCAD; el PNG usa el papel seleccionado manualmente.
+- **M26:** informe JSON del DXF reabierto con auditoría estructural, contraste de anclas y llamadas, terreno, geometría de zonas y escalas efectivas. No verifica la impresión física ni sustituye la revisión CAD.
+- Se mantiene DXF R2010 como único formato CAD; no se añade selector de versiones.
 
 ## Historial de versiones
 

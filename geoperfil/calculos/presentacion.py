@@ -71,3 +71,33 @@ def preparar_guitarra(sondeos: pd.DataFrame, dpsh: pd.DataFrame, limites: tuple[
                 reconocimientos.append({'pk_m': pk, 'nombre': str(getattr(fila, columna)), 'tipo': str(getattr(fila, 'tipo_reconocimiento', tipo)) if tipo == 'Sondeo' else tipo})
     reconocimientos.sort(key=lambda r:(r['pk_m'], r['tipo'], r['nombre']))
     return {'limites': (inicio, fin), 'marcas': muestras, 'reconocimientos': reconocimientos}
+
+
+def niveles_guitarra(guitarra, ancho_mm, fuente_pt):
+    """Escalona textos de la guitarra sin mover el PK de ningun registro.
+
+    Estimacion de ancho tipografico en tres carriles por fila.
+    Los tres carriles pueden saturarse con reconocimientos muy densos.
+    """
+    inicio,fin=guitarra['limites']
+    ancho_caracter=max(1e-9,(fin-inicio)/max(float(ancho_mm),1.)*float(fuente_pt)*25.4/72*.72)
+    def niveles(filas):
+        fin_carril=[-math.inf]*3
+        resultados=[]
+        for pk,valor in filas:
+            mitad=max(1,len(str(valor)))*ancho_caracter/2
+            izq,der=pk-mitad,pk+mitad
+            carril=next((i for i,f in enumerate(fin_carril) if f<=izq),None)
+            if carril is None:
+                carril=min(range(3),key=lambda i:fin_carril[i])
+            fin_carril[carril]=max(fin_carril[carril],der+ancho_caracter)
+            resultados.append((0,1,-1)[carril])
+        return resultados
+    marcas=guitarra['marcas']
+    n_pk=niveles([(m['pk_m'],f"{m['pk_m']:g}") for m in marcas])
+    n_cota=niveles([(m['pk_m'],f"{m['terreno_m']:.2f}" if m['terreno_m'] is not None else '—') for m in marcas])
+    n_rec={}
+    for tipo in (False,True):
+        indices=[i for i,r in enumerate(guitarra['reconocimientos']) if (r['tipo']=='DPSH')==tipo]
+        n_rec.update(zip(indices,niveles([(guitarra['reconocimientos'][i]['pk_m'],guitarra['reconocimientos'][i]['nombre']) for i in indices])))
+    return n_pk,n_cota,[n_rec[i] for i in range(len(guitarra['reconocimientos']))]

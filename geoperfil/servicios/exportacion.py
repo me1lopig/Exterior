@@ -11,7 +11,7 @@ import pandas as pd
 from perfil_geologico.calculos.contactos import interpolar_contacto
 from perfil_geologico.modelos.dominio import Contacto, Proyecto, opciones_exportacion
 from perfil_geologico.calculos.presentacion_exportacion import dimensiones_papel, escala_barra, anexos_html
-from perfil_geologico.calculos.presentacion import preparar_guitarra
+from perfil_geologico.calculos.presentacion import preparar_guitarra, niveles_guitarra
 from perfil_geologico.calculos.rotulos import situar_rotulo
 from perfil_geologico.calculos.cajetin import altura_cajetin, celdas_cajetin
 from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas
@@ -498,14 +498,15 @@ def contactos_a_dxf(
         for h in range(5) if proyecto.capas.get('guitarra',True) else []:
             y=base-h*alto
             linea([(inicio,y),(fin,y)],'GUITARRA')
-        for marca in guitarra['marcas'] if proyecto.capas.get('guitarra',True) else []:
+        niveles_pk,niveles_cota,niveles_rec=niveles_guitarra(guitarra,ancho_papel*.72,proyecto.texto_guitarra_pt)
+        for i,marca in enumerate(guitarra['marcas'] if proyecto.capas.get('guitarra',True) else []):
             pk=float(marca['pk_m'])
             linea([(pk,base),(pk,base-4*alto)],'GUITARRA')
-            texto(f'{pk:g}',pk,base-.5*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER')
+            texto(f'{pk:g}',pk,base-(.5-.31*niveles_pk[i])*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER')
             z=marca['terreno_m']
-            texto(f'{z:.2f}' if z is not None else '-',pk,base-1.5*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER')
-        for rec in guitarra['reconocimientos'] if proyecto.capas.get('guitarra',True) else []:
-            altura = 2.5 if rec['tipo'] != 'DPSH' else 3.5
+            texto(f'{z:.2f}' if z is not None else '-',pk,base-(1.5-.31*niveles_cota[i])*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER')
+        for i,rec in enumerate(guitarra['reconocimientos'] if proyecto.capas.get('guitarra',True) else []):
+            altura = (2.5 if rec['tipo'] != 'DPSH' else 3.5)-.31*niveles_rec[i]
             rgb(texto(rec['nombre'],rec['pk_m'],base-altura*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER'), '0A5E80' if rec['tipo']!='DPSH' else 'B6383B')
         for n,etiqueta in enumerate(('PK (m)','Cota (m)','Sondeos / calicatas','Penetrómetros')) if proyecto.capas.get('guitarra',True) else []:
             texto(etiqueta,inicio-tam_guitarra,base-(n+.5)*alto,tam_guitarra,'GUITARRA','MIDDLE_RIGHT')
@@ -695,6 +696,23 @@ def contactos_a_dxf(
             xmin, ymin = float(caja.extmin.x), float(caja.extmin.y)
             xmax, ymax = float(caja.extmax.x), float(caja.extmax.y)
             ancho, alto = dimensiones_papel(opciones)
+            modo_encaje=opciones["modo_encaje"] if opciones["escalas_independientes"] else "ajustar"
+            def factor_encaje(a,b):
+                reserva=altura_cajetin(a)+8 if opciones["cajetin"] else 12
+                sx,sy=1000/proyecto.escala_horizontal,1000/proyecto.escala_vertical
+                return min(1.,(a-24)*.90/max((xmax-xmin)*sx,1e-9),
+                           (b-24-reserva)*.90/max((ymax-ymin)*sy,1e-9))
+            if modo_encaje=="papel_auto":
+                for formato in ("A4","A3","A2","A1","A0"):
+                    a,b=dimensiones_papel({**opciones,"papel":formato})
+                    if factor_encaje(a,b)>=1.-1e-9:
+                        ancho,alto=a,b
+                        opciones["papel"]=formato
+                        break
+                else:
+                    raise ValueError("El perfil no cabe en A0 a las escalas fijas solicitadas. Cambie escalas o intervalo PK.")
+            if modo_encaje=="escala_fija" and factor_encaje(ancho,alto)<1.-1e-9:
+                raise ValueError("El perfil no cabe en el papel elegido a las escalas H/V fijas. Cambie el formato, las escalas o el intervalo PK.")
             papel = doc.layouts.new("GeoPerfil")
             papel.page_setup(size=(ancho, alto), margins=(10,10,10,10), units="mm", scale=(1,1))
             # Vista ajustada al papel: el modelo permanece en metros y sin deformación.
@@ -713,6 +731,8 @@ def contactos_a_dxf(
                 # Copia gráfica en papel: el modelo original conserva metros reales.
                 sx, sy = 1000/proyecto.escala_horizontal, 1000/proyecto.escala_vertical
                 ajuste = min(1., vw*.90/max((xmax-xmin)*sx,1e-9), vh*.90/max((ymax-ymin)*sy,1e-9))
+                if modo_encaje in ("escala_fija","papel_auto"):
+                    ajuste=1.
                 sx *= ajuste; sy *= ajuste
                 bloque = doc.blocks.new("GP_PRESENTACION")
                 for entidad in model:
@@ -1011,16 +1031,17 @@ def _figura_perfil_documento(
     ax_g.tick_params(axis='x', bottom=False,labelbottom=False)
     for y in (0,1,2,3,4) if proyecto.capas.get('guitarra',True) else []:
         ax_g.hlines(y,x_min,x_max,color='#8C9BA8',linewidth=.75)
-    for m in guitarra['marcas'] if proyecto.capas.get('guitarra',True) else []:
+    niveles_pk,niveles_cota,niveles_rec=niveles_guitarra(guitarra,ancho_mm*.72,proyecto.texto_guitarra_pt)
+    for i,m in enumerate(guitarra['marcas'] if proyecto.capas.get('guitarra',True) else []):
         pk=m['pk_m']
         ax_g.vlines(pk,0,4,color='#CBD4DF',linewidth=.75)
-        ax_g.text(pk,3.5,f'{pk:.1f}' if abs(pk-round(pk))>1e-4 else f'{pk:.0f}',ha='center',va='center',fontsize=proyecto.texto_guitarra_pt)
+        ax_g.text(pk,3.5+.30*niveles_pk[i],f'{pk:.1f}' if abs(pk-round(pk))>1e-4 else f'{pk:.0f}',ha='center',va='center',fontsize=proyecto.texto_guitarra_pt)
         cot=m['terreno_m']
-        ax_g.text(pk,2.5,f'{cot:.2f}' if cot is not None else '—',ha='center',va='center',fontsize=proyecto.texto_guitarra_pt)
-    for item in guitarra['reconocimientos'] if proyecto.capas.get('guitarra',True) else []:
-        altura = 1.5 if item['tipo'] != 'DPSH' else 0.5
+        ax_g.text(pk,2.5+.30*niveles_cota[i],f'{cot:.2f}' if cot is not None else '—',ha='center',va='center',fontsize=proyecto.texto_guitarra_pt)
+    for i,item in enumerate(guitarra['reconocimientos'] if proyecto.capas.get('guitarra',True) else []):
+        altura = (1.5 if item['tipo'] != 'DPSH' else 0.5)+.30*niveles_rec[i]
         ax_g.text(item['pk_m'],altura,item['nombre'],ha='center',va='center',
-                  fontsize=proyecto.texto_guitarra_pt,rotation=25,
+                  fontsize=proyecto.texto_guitarra_pt,rotation=0,
                   color='#B6383B' if item['tipo']=='DPSH' else '#0A5E80')
     from matplotlib.transforms import blended_transform_factory
     left_axes=blended_transform_factory(ax_g.transAxes,ax_g.transData)
@@ -1047,7 +1068,6 @@ def _figura_perfil_documento(
     escala_h = 1000*rango_x/(superior.width*ancho_mm)
     escala_v = 1000*rango_y/(superior.height*alto_mm)
     if opciones["cajetin"]:
-        from matplotlib.lines import Line2D
         h=altura_cajetin(ancho_mm)
         for c in celdas_cajetin(proyecto,opciones,ancho_mm,escala_h,escala_v):
             x=(10+c["x"])/ancho_mm
