@@ -49,10 +49,11 @@ def test_miniCAD_sondeo_y_penetro_sobre_terreno_con_cota_irregular():
               const tr=Array.from(svg.querySelectorAll('polyline')).find(x=>x.getAttribute('stroke')==='#0a2239');
               const pts=tr.getAttribute('points').trim().split(/\\s+/).map(v=>v.split(',').map(Number));
               const rect=Array.from(svg.querySelectorAll('rect')).find(r=>r.getAttribute('fill')==='#D1A979');
-              const head=Array.from(svg.querySelectorAll('circle')).find(c=>c.getAttribute('r')==='4'&&c.getAttribute('stroke')==='#e45658');
+              const head=Array.from(svg.querySelectorAll('polygon')).find(c=>c.getAttribute('stroke')==='#e45658');
               if(!tr||!rect||!head)return null;
+              const vertices=head.getAttribute('points').split(/\s+/).map(v=>v.split(',').map(Number));
               return {terreno:pts,sondeo:{x:Number(rect.getAttribute('x'))+Number(rect.getAttribute('width'))/2,y:Number(rect.getAttribute('y'))},
-                penetracion:{x:Number(head.getAttribute('cx')),y:Number(head.getAttribute('cy'))},
+                penetracion:{x:vertices.reduce((a,v)=>a+v[0],0)/vertices.length,y:vertices.reduce((a,v)=>a+v[1],0)/vertices.length},
                 texts:svg.textContent};
             }''')
             assert not errors, errors

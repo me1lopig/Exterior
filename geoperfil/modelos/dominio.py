@@ -53,6 +53,8 @@ def opciones_exportacion(valor=None):
         "cajetin": True, "leyenda": True, "cuadricula": True, "escala_grafica": True,
         "tablas_html": True, "resumen_unidades": True, "incidencias": True,
         "incluir_originales": False, "escalas_independientes": False, "plano": "GEO-01", "revision": "00", "observaciones": "",
+        "peticionario": "", "expediente": "", "titulo_plano": "PERFIL GEOLÓGICO",
+        "fecha_plano": "", "hoja": "1 de 1",
     }
     for k, defecto in list(p.items()):
         x = v.get(k, defecto)

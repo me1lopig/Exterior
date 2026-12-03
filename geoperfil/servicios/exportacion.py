@@ -12,6 +12,7 @@ from perfil_geologico.calculos.contactos import interpolar_contacto
 from perfil_geologico.modelos.dominio import Contacto, Proyecto, opciones_exportacion
 from perfil_geologico.calculos.presentacion_exportacion import dimensiones_papel, escala_barra, anexos_html
 from perfil_geologico.calculos.presentacion import preparar_guitarra
+from perfil_geologico.calculos.rotulos import situar_rotulo
 from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas
 
 
@@ -246,27 +247,18 @@ def contactos_a_dxf(
     # Desplazar solo las etiquetas, nunca las cotas medidas; conectar las desplazadas.
     cajas_texto = []
     def etiqueta_ensayo(valor, x, y, tam, capa, lado=1, separacion=.7):
-        ancho = max(tam, len(str(valor))*tam*.9)
-        xx = x + lado*separacion
-        izq, der = (xx, xx+ancho) if lado > 0 else (xx-ancho, xx)
-        yy = y
-        while any(izq < b[1] and der > b[0] and abs(yy-b[2]) < max(tam,b[3])*1.4 for b in cajas_texto):
-            yy -= tam*1.5
-        cajas_texto.append((izq,der,yy,tam))
-        if capa in ('SPT','MUESTRAS','LABORATORIO'):
+        ensayo = capa in ('SPT','MUESTRAS','LABORATORIO')
+        if ensayo:
             separacion = max(separacion, extension*.007, .55) + tam*.8
-            # Recalcular desde el borde de columna antes de evaluar nuevas etiquetas.
-            xx = x + lado*separacion
-            izq, der = (xx, xx+ancho) if lado > 0 else (xx-ancho, xx)
-            cajas_texto.pop()
-            while any(izq < b[1] and der > b[0] and abs(yy-b[2]) < max(tam,b[3])*1.4 for b in cajas_texto):
-                yy -= tam*1.5
-            cajas_texto.append((izq,der,yy,tam))
-            guia = linea([(x,y),(x+lado*(separacion-tam*.6),y),(xx,yy)],capa)
+        xx,yy,lado = situar_rotulo(cajas_texto,x,y,valor,tam*.9,tam,separacion,lado,
+                                  rango_pk if ensayo else None)
+        if ensayo:
+            guia = linea([(x,y),(xx-lado*tam*.6,y),(xx,yy)],capa)
             xdata(guia,'llamada_ensayo',{'pk_m':x,'cota_m':y})
         elif abs(yy-y) > 1e-8:
             linea([(x,y),(xx,yy)],capa)
         return texto(valor,xx,yy,tam,capa,'MIDDLE_LEFT' if lado>0 else 'MIDDLE_RIGHT')
+
     for contacto in contactos if proyecto.capas.get('contactos', True) else []:
         if not contacto.visible:
             continue
@@ -910,20 +902,28 @@ def _figura_perfil_documento(
         ax.text(ensayo.s_m, ensayo.cota_inicio_m + 0.8, ensayo.ensayo_id,
                 ha="center", va="bottom", fontsize=proyecto.texto_ensayos_pt, color="#B6383B")
     ubicaciones={str(r.sondeo_id):(float(r.s_m),float(r.cota_boca_m)) for r in sondeos_proyectados.itertuples(index=False)}
+    cajas_ensayos = []
+    rango_rotulos = rango_pk or (float(terreno['s_m'].min()),float(terreno['s_m'].max()))
+    ancho_letra = max(.001,(rango_rotulos[1]-rango_rotulos[0])*proyecto.texto_ensayos_pt/1400)
+    alto_letra = max(.01,(float(terreno['cota_boca_m'].max())-fondo)*proyecto.texto_ensayos_pt/400)
+    def rotulo_ensayo(valor,x,y,color,lado=1):
+        xx,yy,lado = situar_rotulo(cajas_ensayos,x,y,valor,ancho_letra,alto_letra,
+                                   ancho_sondeo+ancho_letra*2,lado,rango_rotulos)
+        ax.annotate(valor,(x,y),xytext=(xx,yy),textcoords='data',
+                    ha='left' if lado>0 else 'right',va='center',
+                    arrowprops={'arrowstyle':'-','color':color,'linewidth':.6,'shrinkA':1,'shrinkB':0},
+                    fontsize=proyecto.texto_ensayos_pt,color=color,zorder=9)
     if spt is not None and len(spt) and proyecto.capas.get('spt',True):
         for r in spt.itertuples(index=False):
             if r.sondeo_id not in ubicaciones: continue
             x,z=ubicaciones[r.sondeo_id]; y=z-float(r.profundidad_m)
             ax.plot([x],[y],marker='_',color='#365E9C',markersize=8,zorder=7)
-            ax.annotate('SPT '+str(r.secuencia),(x,y),xytext=(7,0),textcoords='offset points',
-                        va='center',fontsize=proyecto.texto_ensayos_pt,color='#365E9C',zorder=9)
+            rotulo_ensayo('SPT '+str(r.secuencia),x,y,'#365E9C')
     if muestras is not None and len(muestras) and proyecto.capas.get('muestras',False):
         for r in muestras.itertuples(index=False):
             if r.reconocimiento not in ubicaciones: continue
             x,z=ubicaciones[r.reconocimiento]
-            ax.annotate(str(r.tipo)+' '+str(r.unidad_geotecnica),(x,z-float(r.profundidad_m)),
-                        xytext=(-5,0),textcoords='offset points',ha='right',va='center',
-                        fontsize=proyecto.texto_ensayos_pt,color='#855F2E',zorder=9)
+            rotulo_ensayo(str(r.tipo)+' '+str(r.unidad_geotecnica),x,z-float(r.profundidad_m),'#855F2E',lado=-1)
     if laboratorio is not None and len(laboratorio) and proyecto.capas.get('laboratorio',False):
         for r in laboratorio.itertuples(index=False):
             if r.reconocimiento not in ubicaciones: continue
@@ -934,9 +934,7 @@ def _figura_perfil_documento(
                 continue
             contenido=texto_laboratorio(r, seleccion)
             if not contenido: continue
-            ax.annotate(contenido,(x,z-float(r.profundidad_m)),
-                        xytext=(5,-12),textcoords='offset points',ha='left',va='center',
-                        fontsize=proyecto.texto_ensayos_pt,color='#6A5B4B',zorder=9)
+            rotulo_ensayo(contenido,x,z-float(r.profundidad_m),'#6A5B4B')
     for e in elementos or []:
         puntos = e["puntos"]
         ax.plot([p[0] for p in puntos],[p[1] for p in puntos],
@@ -975,7 +973,7 @@ def _figura_perfil_documento(
                 float(terreno["cota_boca_m"].max()),
                 float(dpsh_proyectados["cota_inicio_m"].max()) if not dpsh_proyectados.empty else -np.inf) + 2.0
     ax.set_xlim(x_min, x_max)
-    ax.set_ylim(y_min, max([y_max]+[p[1]+.5 for e in elementos or [] for p in e['puntos']]))
+    ax.set_ylim(min([y_min]+[b[2]-b[3] for b in cajas_ensayos]), max([y_max]+[p[1]+.5 for e in elementos or [] for p in e['puntos']]))
     if opciones["escala_grafica"]:
         from mpl_toolkits.axes_grid1.anchored_artists import AnchoredSizeBar
         barra = escala_barra(x_max-x_min)

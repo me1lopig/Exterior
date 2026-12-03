@@ -1107,6 +1107,11 @@ def vista_exportacion() -> None:
             p["alto_mm"] = c2.number_input("Alto personalizado (mm)",100.,1200.,float(p["alto_mm"]))
             p["plano"] = c1.text_input("Código de plano",p["plano"])
             p["revision"] = c2.text_input("Revisión",p["revision"])
+            p["peticionario"] = c1.text_input("Peticionario",p["peticionario"])
+            p["expediente"] = c2.text_input("Nº expediente",p["expediente"])
+            p["titulo_plano"] = c1.text_input("Título del plano",p["titulo_plano"])
+            p["fecha_plano"] = c2.text_input("Fecha del plano",p["fecha_plano"])
+            p["hoja"] = c1.text_input("Hoja",p["hoja"])
             p["observaciones"] = st.text_area("Observaciones",p["observaciones"])
             c1,c2 = st.columns(2)
             for i,(k,titulo) in enumerate((("cajetin","Cajetín"),("leyenda","Leyenda"),("cuadricula","Cuadrícula"),("escala_grafica","Escala gráfica"),("escalas_independientes","DXF: escalas H/V independientes en papel"),("transparente","PNG transparente"),("tablas_html","Tablas HTML"),("resumen_unidades","Resumen de unidades"),("incidencias","Incidencias en HTML"),("incluir_originales","Incluir Excel originales y corregidos en JSON y HTML"))):

@@ -10,6 +10,7 @@ from perfil_geologico.calculos.contactos import interpolar_contacto
 from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas
 from perfil_geologico.modelos.dominio import Contacto, Proyecto
 from perfil_geologico.calculos.presentacion import preparar_guitarra
+from perfil_geologico.calculos.rotulos import situar_rotulo
 
 
 def _rgba(hex_color: str, alpha: float) -> str:
@@ -242,10 +243,21 @@ def crear_figura_perfil(
             )
 
     # Capas de ensayos puntuales: profundidad y cota originales de los registros.
+    cajas_ensayos = []
+    rango_rotulos = rango_pk or (xmin,xmax)
+    ancho_letra = max(.001,ancho*proyecto.texto_ensayos_pt/1400)
+    cotas_rotulos = list(z_terreno) + [float(r.cota_boca_m)-float(r.profundidad_m) for r in sondeos.itertuples(index=False)]
+    alto_letra = max(.01,(max(cotas_rotulos)-min(cotas_rotulos))*proyecto.texto_ensayos_pt/400)
+    def rotulo_ensayo(valor,x,y,color,lado=1,origen=None):
+        xx,yy,lado = situar_rotulo(cajas_ensayos,x,y,valor,ancho_letra,alto_letra,
+                                   ancho_sondeo+ancho_letra*2,lado,rango_rotulos)
+        figura.add_annotation(x=x,y=y,ax=xx,ay=yy,xref='x',yref='y',axref='x',ayref='y',
+            text=valor,hovertext=origen,showarrow=True,arrowhead=0,arrowwidth=1,arrowcolor=color,
+            xanchor='left' if lado>0 else 'right',font={'size':proyecto.texto_ensayos_pt,'color':color})
     if spt is not None and len(spt) and capas.get('spt', True):
         sp = spt.sort_values(['pk_m', 'profundidad_m'])
         figura.add_trace(go.Scatter(
-            x=sp['pk_m'], y=sp['cota_m'], mode='markers+text',
+            x=sp['pk_m'], y=sp['cota_m'], mode='markers',
             text=['SPT '+str(v) for v in sp['secuencia']],
             textposition='middle right',
             textfont={'size':proyecto.texto_ensayos_pt,'color':'#365E9C'},
@@ -254,6 +266,9 @@ def crear_figura_perfil(
             customdata=np.column_stack([sp['sondeo_id'],sp['profundidad_m'],sp['n_central'].fillna(-1)]),
             hovertemplate='%{customdata[0]} · prof. %{customdata[1]:.2f} m<br>%{text}<extra></extra>',
         ))
+        for r in sp.itertuples(index=False):
+            if np.isfinite(r.pk_m) and np.isfinite(r.cota_m):
+                rotulo_ensayo('SPT '+str(r.secuencia),r.pk_m,r.cota_m,'#365E9C')
     if muestras is not None and len(muestras) and capas.get('muestras',False):
         grupos=muestras.copy()
         grupos['pk'] = grupos['reconocimiento'].map(
@@ -262,10 +277,12 @@ def crear_figura_perfil(
             {str(r.sondeo_id):float(r.cota_boca_m) for r in sondeos.itertuples(index=False)})-grupos['profundidad_m']
         grupos=grupos.dropna(subset=['pk','z'])
         figura.add_trace(go.Scatter(
-            x=grupos['pk'],y=grupos['z'],mode='markers+text',
+            x=grupos['pk'],y=grupos['z'],mode='markers',
             text=[str(t)+' · '+str(u) for t,u in zip(grupos['tipo'],grupos['unidad_geotecnica'])],
             textposition='middle left',textfont={'size':proyecto.texto_ensayos_pt,'color':'#855F2E'},
             marker={'symbol':'square','size':7,'color':'#855F2E'}, name='Muestras'))
+        for r in grupos.itertuples(index=False):
+            rotulo_ensayo(str(r.tipo)+' · '+str(r.unidad_geotecnica),r.pk,r.z,'#855F2E',lado=-1)
     if laboratorio is not None and len(laboratorio) and capas.get('laboratorio',False):
         labs=laboratorio
         ubi={str(r.sondeo_id):(float(r.s_m),float(r.cota_boca_m)) for r in sondeos.itertuples(index=False)}
@@ -279,9 +296,7 @@ def crear_figura_perfil(
             contenido=texto_laboratorio(r, seleccion)
             if not contenido: continue
             origen=f"{getattr(r, 'archivo', '')}, fila {getattr(r, 'fila', '')}; {getattr(r, 'tipo', '')}"
-            figura.add_annotation(x=pk,y=cota-float(r.profundidad_m),text=contenido, hovertext=origen,
-               showarrow=False,xanchor='left',xshift=15,yshift=-max(12,proyecto.texto_ensayos_pt+3),
-               font={'size':proyecto.texto_ensayos_pt,'color':'#6A5B4B'})
+            rotulo_ensayo(contenido,pk,cota-float(r.profundidad_m),'#6A5B4B',origen=origen)
 
     # Elementos auxiliares: no participan en los contactos ni en la topología.
     for e in elementos or []:
