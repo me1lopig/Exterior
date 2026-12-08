@@ -1,0 +1,35 @@
+name: Compilación de todo el repositorio
+
+# Comprobación rápida y global: detecta errores de sintaxis y marcas de
+# conflicto de git sin resolver en cualquier carpeta, antes de que lleguen
+# a una app desplegada.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compilacion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Marcas de conflicto de git sin resolver
+        run: |
+          if git grep -nI -E '^(<<<<<<<|>>>>>>>)( |$)'; then
+            echo "::error::Hay marcas de conflicto de git sin resolver en los ficheros listados arriba."
+            exit 1
+          fi
+          echo "Sin marcas de conflicto."
+
+      - name: Compilación de todos los ficheros Python
+        run: python -m compileall -q -x '/\.git/' .
