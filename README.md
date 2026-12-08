@@ -1,104 +1,213 @@
-# GeoPerfil 2D v0.8.4 — Ajuste de curvas N20 y contactos a bordes del perfil
+# 🌍 Exterior — Suite de herramientas de cálculo geotécnico
 
-Aplicacion Python/Streamlit para dibujar perfiles geologicos manualmente a partir de sondeos y ensayos de campo. La geologia se interpreta mediante contactos y lentejones en el MiniCAD; los ensayos no generan correlaciones geologicas automaticas.
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-Apps-FF4B4B?logo=streamlit&logoColor=white)
+![Geotecnia](https://img.shields.io/badge/Ingenier%C3%ADa-Geot%C3%A9cnica-8B5A2B)
+![Licencia](https://img.shields.io/badge/Licencia-GNU_GPL_v3-6B7280)
+[![GeoPerfil](https://github.com/me1lopig/Exterior/actions/workflows/geoperfil-tests.yml/badge.svg?branch=main)](https://github.com/me1lopig/Exterior/actions/workflows/geoperfil-tests.yml)
+[![Micropilotes](https://github.com/me1lopig/Exterior/actions/workflows/micropilotes.yml/badge.svg?branch=main)](https://github.com/me1lopig/Exterior/actions/workflows/micropilotes.yml)
+[![ZapatasCTE](https://github.com/me1lopig/Exterior/actions/workflows/tests-zapatascte.yml/badge.svg?branch=main)](https://github.com/me1lopig/Exterior/actions/workflows/tests-zapatascte.yml)
 
-## Importacion unica: libros originales de campana
+Repositorio que reúne un conjunto de **aplicaciones Streamlit de ingeniería geotécnica**: cimentaciones superficiales y profundas, asientos, estabilidad de taludes, caracterización del terreno y perfiles geológicos. Cada carpeta es una aplicación **independiente**, con su propio `requirements.txt`, su documentación y, en la mayoría de los casos, su batería de pruebas automatizadas.
 
-- **Importacion simultanea de varios archivos Excel**: `PERFIL1.xlsx` define PK y cotas reales, `BKFL.XLSX` litologias, `DPRG.XLSX` penetracion dinamica, `ISPT.XLSX` SPT y `ListadoLab.XLSX` laboratorio.
-- Reconocimiento por **cabeceras del archivo**, no por nombre literal. PERFIL1 es obligatorio; los cuatro restantes son opcionales. Para un perfil geologico dibujable es necesario al menos BKFL.
-- Interfaz de **validar antes de aplicar**. Se informa del numero de sondeos, curvas, ensayos y muestras; el usuario confirma expresamente antes de sustituir la campana o descartar contactos anteriores.
-- La columna **Cota** de PERFIL1 indica la elevacion real de cada punto (m). Cero es valido; vacio es error. La columna **Distancia** es el PK acumulado (m). **STA es un punto topografico del terreno**, no un sondeo, penetracion ni otro trabajo de campo. Su PK y su cota forman parte de la superficie del perfil.
-- La topografia observada procede de **todos los puntos de PERFIL1**, incluido STA, sin inventar cotas fuera del primer y ultimo punto; entre PK se interpola linealmente.
-- Los intervalos BKFL se conservan con estrato, descripcion y origen. Los codigos `EST_*` no se equiparan automaticamente a unidades geotecnicas `UG-*` del laboratorio.
-- DPRG conserva los golpes originales separados por profundidad de 0,20 m; **el subtipo de penetracion debe confirmarse**. No interpreta rechazo ni convierte los golpes en SPT. La tabla interna se denomina `Ensayos_DPSH` por compatibilidad con v0.7, aunque se registra el tipo como `PENETROMETRO (subtipo no confirmado)`.
-- Los SPT se muestran como **`SPT 24/13/4/4`** a su cota, sin reemplazar los incrementos por N. Se deduplican los SPT presentes tanto en ISPT como en ListadoLab, dando prioridad a ISPT y avisando si hay discrepancias.
-- Muestras no SPT y resultados de laboratorio resumidos disponibles como **capas optativas**, con codigo UG, USCS, IP, RCS donde existan datos. Se guardan los registros completos de ListadoLab en el proyecto.
-- Controles de visibilidad de terreno, sondeos, contactos, rellenos, curvas de penetracion, SPT, muestras, laboratorio y guitarra. Tamano de letra **general, ensayos y guitarra** de 6 a 18 pt; parametros serializados en JSON.
-- Exportaciones HTML, PNG, SVG, PDF y DXF comparten estas capas. En DXF, los SPT, muestras y laboratorio son textos editables en capas CAD especificas.
-- **Solo existe la entrada multifichero**. Se han retirado la plantilla Excel unica, la edicion de tablas de entrada y el inicio automatico con datos demostrativos. Los proyectos JSON guardados siguen siendo recuperables.
+> [!WARNING]
+> Las herramientas son **de apoyo al cálculo**. No sustituyen el estudio geotécnico, la revisión de un técnico competente ni las comprobaciones exigidas por la normativa aplicable a cada proyecto.
 
-## Interfaz v0.8.3
+---
 
-- Cabecera azul oscuro con operaciones **Nuevo**, **Abrir** (proyecto JSON) y **Guardar** (descarga del proyecto). Nuevo y Abrir solicitan confirmación antes de sustituir trabajo existente. El guardado MiniCAD se mantiene independiente de la descarga del JSON.
-- Pestañas superiores en este orden: **Datos**, **Trazado**, **Perfil**, **Unidades**, **Interpretación** y **Exportar**. Los metadatos y las escalas del proyecto están en un apartado desplegable de **Datos**.
-- Panel **izquierdo** contextual: capas geológicas, capas de ensayos, guitarra y tres tamaños de letra (general, ensayos y guitarra). El perfil y sus exportaciones usan estas preferencias. Las preferencias se restauran correctamente al abrir otro proyecto.
-- Barra horizontal de herramientas del MiniCAD **encima del lienzo**, agrupada en Dibujo, Rellenos y Vista. Incluye seleccionar, dibujar/borrar contacto, dibujar/borrar lentejón, finalizar, rellenar/quitar relleno, limpiar, deshacer/rehacer, mover, encuadrar y ajuste magnético. El desplazamiento con la mano es adicional a **Mayús+arrastrar** y al botón central; el zoom con rueda sigue disponible.
-- Los puntos **STA solo aportan PK/cota a la superficie**: no se dibujan símbolos ni etiquetas STA en el trazado, en el MiniCAD, en el perfil ni en la guitarra. La topografía sigue incluyendo esos datos de forma exacta.
-- **Unidades** muestra la tabla de colores/códigos importados, sin introducir una segunda fuente editable. La clasificación de polígonos sigue siendo manual en Interpretación.
-- Las modificaciones estéticas no cambian el motor de contactos, cotas, SPT, lectura DPRG, construcción de zonas ni las coordenadas de exportación.
+## 📑 Índice
 
-## Instalacion
+- [🗂️ Catálogo de aplicaciones](#️-catálogo-de-aplicaciones)
+  - [🏗️ Cimentaciones superficiales y asientos](#️-cimentaciones-superficiales-y-asientos)
+  - [🔩 Cimentaciones profundas y mejora del terreno](#-cimentaciones-profundas-y-mejora-del-terreno)
+  - [⛰️ Estabilidad de taludes](#️-estabilidad-de-taludes)
+  - [🧪 Caracterización del terreno y ensayos](#-caracterización-del-terreno-y-ensayos)
+  - [🗺️ Perfiles geológicos](#️-perfiles-geológicos)
+  - [📐 Mecánica de medios continuos](#-mecánica-de-medios-continuos)
+- [🧱 Arquitectura común](#-arquitectura-común)
+- [🚀 Instalación y ejecución](#-instalación-y-ejecución)
+- [✅ Pruebas e integración continua](#-pruebas-e-integración-continua)
+- [☁️ Despliegue](#️-despliegue)
+- [📁 Estructura del repositorio](#-estructura-del-repositorio)
+- [📄 Licencia](#-licencia)
 
-En macOS o Linux, dentro de la carpeta `perfil_geologico`:
+---
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python3 -m pip install -r requirements.txt
-python3 -m streamlit run app.py
+## 🗂️ Catálogo de aplicaciones
+
+**Leyenda de estado:** 🟢 activa, con pruebas automatizadas · 🟡 funcional, sin pruebas automatizadas · 🟠 versión histórica, sustituida por otra carpeta · ⚪ en desarrollo, sin contenido
+
+### 🏗️ Cimentaciones superficiales y asientos
+
+| App | Descripción | Métodos y normativa | Estado |
+|---|---|---|---|
+| [**zapatasCTE**](zapatasCTE/) | Predimensionamiento de zapatas rectangulares B × L con barrido de malla de dimensiones: hundimiento, asientos y coeficiente de balasto, y comparativa con zapata corrida. | CTE DB-SE-C · Steinbrenner multicapa · módulo de balasto | 🟢 56 pruebas · CI |
+| [**ZapatasGCOC**](ZapatasGCOC/) | Dimensionamiento y verificación de zapatas en suelo con cartas de tensiones admisibles y comprobación con cargas reales. | Guía de Cimentaciones en Obras de Carretera · Brinch-Hansen | 🟡 |
+| [**Asientos_Zapata_ITQ**](Asientos_Zapata_ITQ/) | Asientos de zapata rectangular flexible sobre terreno estratificado, con nivel freático y módulo variable; informe Word y Excel. | Boussinesq + módulo confinado por capas · contraste con Steinbrenner · casos publicados | 🟢 41 pruebas |
+| [**Asientos_gf**](Asientos_gf/) | Asientos de cimentaciones rectangulares, circulares y en banda, con consolidación 1D por estrato cohesivo. | Boussinesq (integración sobre la planta) · Terzaghi 1D | 🟢 16 pruebas |
+| [**AsientosZapata**](AsientosZapata/) | Asiento elástico inmediato de cimentación rectangular, flexible o rígida, con cálculo opcional por elementos finitos 3D. | Steinbrenner multicapa · MEF con OpenSeesPy | 🟢 18 pruebas |
+| [**Consolidacion**](Consolidacion/) | Simulador académico de consolidación unidimensional bajo carga extensa. | Teoría de Terzaghi | 🟡 |
+
+### 🔩 Cimentaciones profundas y mejora del terreno
+
+| App | Descripción | Métodos y normativa | Estado |
+|---|---|---|---|
+| [**PilotesCTE16112026**](PilotesCTE16112026/) | **PilotesCTE v3.0.0**: resistencia axial de pilotes por punta y fuste, reorganizada en motor (`src/pilotes_cte`), informe e interfaz. | CTE DB-SE-C, Anejo F.2 | 🟢 59 pruebas |
+| [**PilotesCTE**](PilotesCTE/) | Versión anterior de PilotesCTE (fichero único `PilotesCTE_2.py`), que sigue desplegada. | CTE DB-SE-C, Anejo F.2 · tope estructural, Tabla 5.1 | 🟠 |
+| [**micropilotes**](micropilotes/) | Diseño paramétrico axial de micropilotes en terreno estratificado: catálogos comerciales de tubería y armadura, curvas resistencia–longitud y tipos de inyección. | Guía para el proyecto y la ejecución de micropilotes en obras de carretera | 🟢 62 pruebas · CI |
+| [**ColumnasGrava**](ColumnasGrava/) | Mejora del terreno con columnas de grava: influencia de la malla y del espaciado, y parámetros equivalentes del terreno tratado. | Método de homogeneización de Priebe (1995) | 🟡 |
+
+### ⛰️ Estabilidad de taludes
+
+| App | Descripción | Métodos y normativa | Estado |
+|---|---|---|---|
+| [**GeoTalud**](GeoTalud/) | Estabilidad de taludes simples (GeoSlope): perfil multicapa, nivel freático, barridos paramétricos, informe DOCX y libro XLSX de resultados. | Equilibrio límite · Fellenius · Bishop simplificado | 🟢 26 pruebas |
+| [**TaludesTemporales**](TaludesTemporales/) | Variante enfocada a taludes temporales: búsqueda de la superficie crítica y sensibilidad paramétrica. | Equilibrio límite · Fellenius · Bishop simplificado | 🟢 22 pruebas |
+
+### 🧪 Caracterización del terreno y ensayos
+
+| App | Descripción | Métodos y normativa | Estado |
+|---|---|---|---|
+| [**Correlaciones**](Correlaciones/) | **GeoCorr**: estimación trazable de parámetros geotécnicos a partir de SPT, otros ensayos de campo y tablas orientativas; informe Word. | CTE DB-SE-C (4.1, D.23–D.29, F.24–F.26) | 🟢 38 pruebas |
+| [**spt**](spt/) | Corrección de ensayos SPT y obtención de (N₁)₆₀. | Liao y Whitman · Skempton (1986) · Youd et al. | 🟡 |
+| [**tablas**](tablas/) | Base de consulta de parámetros de suelos separada por fuente documental, con datos en YAML y validación de consistencia. | CTE · EAU 1970 · NAVFAC 1971 · Grundbau-Taschenbuch · Metrosur 1999 | 🟢 52 pruebas |
+| [**expansividad**](expansividad/) | Clasificación del potencial expansivo de suelos arcillosos e informe Word. | Criterios de Chen (1988) · R. Ortiz (1975) | 🟡 |
+
+### 🗺️ Perfiles geológicos
+
+| App | Descripción | Métodos y normativa | Estado |
+|---|---|---|---|
+| [**geoperfil**](geoperfil/) | **GeoPerfil 2D v0.9.2**: perfiles geológico-geotécnicos a partir de campañas de reconocimiento (sondeos, penetrómetros, SPT y laboratorio). Interpretación manual con MiniCAD y exportación a PDF, PNG, SVG, DXF, HTML, Excel y JSON. | Importación multifichero con trazabilidad (SHA-256) · interpretación del técnico | 🟢 169 pruebas · CI |
+
+### 📐 Mecánica de medios continuos
+
+| App | Descripción | Métodos y normativa | Estado |
+|---|---|---|---|
+| [**MMC_tensores**](MMC_tensores/) | Análisis tensorial de esfuerzos y deformaciones: invariantes, tensiones principales y tensión de Von Mises. | Álgebra tensorial 3 × 3 | 🟡 |
+| [**Losas**](Losas/) | Futuro módulo de cálculo de losas por elementos finitos (mallado, motor MEF y posproceso). | MEF | ⚪ esqueleto vacío |
+
+---
+
+## 🧱 Arquitectura común
+
+Las aplicaciones más recientes siguen la misma separación de responsabilidades, de modo que el motor de cálculo puede probarse sin interfaz:
+
+```text
+<app>/
+├── app.py              # 🖥️ Interfaz Streamlit (solo presentación y entrada de datos)
+├── calculos/           # ⚙️ Motor de cálculo puro, sin dependencias de Streamlit
+├── modelos/            # 🧩 Estructuras de datos y validación de entradas
+├── servicios/          # 📤 Exportación de informes (DOCX, XLSX, DXF, JSON…)
+├── visualizacion/      # 📊 Gráficos (Plotly / Matplotlib)
+├── utiles/             # 🛠️ Utilidades y estilos
+├── tests/              # ✅ Pruebas automatizadas (pytest / unittest)
+├── requirements.txt
+└── README.md           # 📘 Documentación específica de la app
 ```
 
-En Windows, active `.venv\Scripts\activate` y ejecute `python -m pip install -r requirements.txt` y `python -m streamlit run app.py`.
+Algunas apps incluyen además documentación técnica de validación o auditoría: `VALIDACION.md`, `METODOLOGIA_ASIENTOS.md`, `AUDIT.md`, `docs/AUDITORIA.md` y `NOTAS_TECNICAS.md`.
 
-## Procedimiento con varios archivos
+---
 
-1. Abra la pestaña **Datos** y seleccione **Importar campana desde varios archivos Excel**.
-2. Seleccione juntos `PERFIL1.xlsx`, `BKFL.XLSX`, `DPRG.XLSX`, `ISPT.XLSX` y/o `ListadoLab.XLSX`. Los nombres pueden ser diferentes, pero las cabeceras deben coincidir con los formatos reconocidos.
-3. Pulse **Validar archivos**, revise estaciones y advertencias y confirme la sustitucion.
-4. Pulse **Aplicar campana validada**. Las tablas derivadas quedan bloqueadas para impedir inconsistencias con PERFIL1. Para corregir datos, modifique el original y vuelva a importar. La interpretacion anterior se descarta solo tras confirmacion.
-5. En **Trazado**, revise el eje de PK acumulados y la guitarra. El eje es de solo lectura para una campana importada por PK.
-6. En **Interpretación**, utilice la barra MiniCAD horizontal (selección, contactos, lentejones, rellenos, desplazamiento y ajuste magnético).
-7. En **Perfil**, active las capas y ajuste los tamaños de letra desde el panel lateral izquierdo; cambie la escala gráfica de golpes en la zona central.
-8. En **Exportar**, descargue PDF, PNG, SVG, DXF, HTML, Excel o proyecto JSON. Guarde el JSON para poder reabrir la campana y su interpretacion.
+## 🚀 Instalación y ejecución
 
-La carpeta `ejemplos/campana_multifichero_sintetica/` contiene cinco libros inventados expresamente para probar el importador. No se entrega ninguna plantilla de entrada unica.
-
-## Trazabilidad de los datos
-
-Las tablas internas derivadas que usa el motor (`Sondeos`, `Intervalos`, `Unidades`, `Ensayos_DPSH`, `Lecturas_DPSH`, `Eje`) se mantienen para el motor de GeoPerfil. Ademas, la nueva importacion agrega `Estaciones`, `SPT`, `Muestras`, `Laboratorio`, `Laboratorio_original` y `Fuentes`. Las tablas contienen nombre del archivo, numero de fila e identificadores donde corresponde. `Fuentes` incluye hash SHA-256 del libro; la aplicacion **no guarda los bytes originales del Excel en el JSON**. Conserve sus originales separadamente.
-
-SPT y laboratorio son datos observados de campo/ensayo. Las zonas geologicas dibujadas y clasificadas constituyen interpretacion del tecnico, no medicion de los libros.
-
-## Pruebas
-
-Desde la carpeta superior que contiene `perfil_geologico`:
+Cada aplicación se instala y se ejecuta **desde su propia carpeta**:
 
 ```bash
-python3 -m pytest -q perfil_geologico/tests
-python3 -m compileall -q perfil_geologico
+git clone https://github.com/me1lopig/Exterior.git
+cd Exterior/<carpeta_de_la_app>
+
+python -m venv .venv
+# 🐧 Linux/macOS:  source .venv/bin/activate
+# 🪟 Windows:      .venv\Scripts\activate
+
+pip install -r requirements.txt
+streamlit run app.py
 ```
 
-La versión **v0.8.4 ha superado 88 pruebas automatizadas** (incluidas las 79 anteriores). Incluye regresiones del importador, topografia con STA, guardado, capas y DXF, ademas de pruebas de navegador del MiniCAD y una prueba integral con los cinco libros aportados en esta conversacion. El DXF fue releido con `ezdxf`; las imagenes fueron generadas y revisadas. No se pudo ejecutar una sesión completa de Streamlit aquí porque Streamlit no estaba instalado. Se comprobó el MiniCAD en Chromium mediante Playwright, incluyendo que las bocas y puntos de inicio estén sobre la línea del terreno, pero no toda la interfaz Streamlit. Debe validarse localmente en macOS antes de usarlo en un trabajo real; la apertura del DXF en AutoCAD sigue pendiente.
+Puntos de entrada que no se llaman `app.py`:
 
-## Correccion v0.8.3: posicion real de los reconocimientos
+| App | Comando |
+|---|---|
+| Consolidacion | `streamlit run consolidacion_streamlit_3.py` |
+| PilotesCTE (histórica) | `streamlit run PilotesCTE_2.py` |
+| AsientosZapata (versión desplegada) | `streamlit run app_asientos_FEM_4.py` |
 
-- Sondeos y penetrómetros comienzan **exactamente en el PK y la Cota indicados en PERFIL1**, sin desplazamiento vertical de la geometría. Los datos de entrada nunca se alteran automáticamente.
-- La cota del terreno de PDF/PNG/SVG se obtiene ahora de **todos los puntos de PERFIL1**, como en MiniCAD, Plotly y DXF. Se ha corregido un error anterior del PDF que utilizaba únicamente cotas de sondeos.
-- Se representa la posición de inicio de cada reconocimiento con una marca de boca y, en el caso del penetrómetro, un eje fino desde la cota de inicio hasta la profundidad final. La curva de golpes sigue comenzando en la **primera lectura real**, normalmente 0,20 m por debajo, sin inventar una lectura N20 a profundidad 0.
-- Los puntos STA contribuyen a la geometría de la línea del terreno **sin símbolos ni etiquetas individuales**.
-- La aplicación verifica diferencias de más de **0,001 m** entre la cota de los reconocimientos y la superficie interpolada de PERFIL1. Si hay discrepancia bloquea la representación para solicitar corrección en el archivo, sin mover el ensayo automáticamente.
-- Se incluyen pruebas de regresión con terreno quebrado, con los Excel aportados por el usuario, la salida DXF y el componente MiniCAD en Chromium.
+> [!NOTE]
+> `AsientosZapata` usa `openseespy` para el cálculo MEF opcional. Este paquete solo publica ruedas para versiones concretas de Python; si no se instala, la app funciona sin el módulo MEF.
 
-## Limitaciones importantes
+---
 
-- Las escalas H/V aplican la exageracion en la visualizacion, pero en perfiles muy cortos y profundos la composicion de PDF/PNG/SVG se ajusta para ser legible. **Esa salida ajustada NO garantiza escala fisica de impresion** y se rotula expresamente. Para planos medidos, revise el DXF y su ventana de impresion.
-- Los reconocimientos de PERFIL1 se ubican sobre un **perfil definido por PK**. Esta modalidad no crea coordenadas UTM reales: X se utiliza internamente como PK e Y=0. La entrada clasica con coordenadas XY se ha eliminado de la interfaz; el proyecto usa PK y cotas de PERFIL1.
-- Si solo hay un sondeo litologico BKFL, las superficies fuera del sondeo siguen siendo interpretacion manual; no se infiere continuidad lateral.
-- El terreno se interpola entre cotas de todos los puntos de PERFIL1 (incluido STA); no sustituye un modelo digital del terreno.
-- El nivel freatico indicado como cero en libros de ensayo no se dibuja automaticamente como nivel de agua.
-- Las etiquetas densas pueden solaparse al activar muchas capas y letras grandes. En tal caso desactive capas o reduzca la fuente.
-- El DXF usa coordenadas de perfil X=PK, Y=cota, no coordenadas UTM. Las tramas HATCH de unidades geologicas dependen de la interpretacion que el usuario complete.
-- La aplicacion aun requiere validacion funcional completa con navegador + Streamlit local y revision del perfil por profesional geotecnico.
+## ✅ Pruebas e integración continua
 
-## Novedades v0.8.4 - contactos hasta los bordes y penetraciones contenidas
+Las pruebas se ejecutan desde la carpeta de cada app:
 
-- El MiniCAD permite terminar contactos en la topografia, en el borde izquierdo,
-  el derecho y el limite inferior sin sobrepasarlos. Las guias azules aparecen
-  durante el modo de dibujo y permiten captura exacta a cualquier nivel de zoom.
-- Las curvas N20 se ajustan automaticamente al espacio disponible sin cambiar
-  el PK del penetrómetro, la cota de inicio ni las lecturas. El ensayo extremo
-  derecho puede dibujar su curva hacia la izquierda. La escala horizontal de
-  **representacion de golpes** puede reducirse respecto a la solicitada para
-  respetar los limites del perfil.
-- Los valores observados siempre tienen prioridad en la captura magnetica.
-- Consulte `CAMBIOS_v0.8.4.md` y ejecute `pytest -q` antes de uso.
+```bash
+cd <carpeta_de_la_app>
+python -m pytest -q                         # apps con pytest
+python -m unittest discover -s tests -v     # micropilotes, zapatasCTE
+```
+
+`geoperfil` necesita registrar antes su paquete interno, y sus pruebas de navegador (Playwright) se excluyen en CI:
+
+```bash
+python -c "import runpy, pytest; runpy.run_path('geoperfil/app.py', run_name='geoperfil_test_bootstrap'); raise SystemExit(pytest.main(['geoperfil/tests', '-m', 'not browser', '-q']))"
+```
+
+Flujos de trabajo de GitHub Actions (`.github/workflows/`):
+
+| Workflow | Disparador | Acción |
+|---|---|---|
+| 🧪 `geoperfil-tests.yml` | Cambios en `geoperfil/**` | Compilación y pruebas sin navegador (Python 3.12) |
+| 🧪 `micropilotes.yml` | Cambios en `micropilotes/**` | Pruebas unitarias y prueba de humo de Streamlit |
+| 🧪 `tests-zapatascte.yml` | Cambios en `zapatasCTE/**` | Pruebas unitarias y de humo (Python 3.11) |
+| ⏰ `keep-awake.yml` | Programado cada 5 días | Visita las apps desplegadas para evitar que se suspendan |
+
+---
+
+## ☁️ Despliegue
+
+Las aplicaciones se publican en **Streamlit Community Cloud** apuntando al fichero de entrada de cada carpeta. Despliegues que mantiene activos el workflow `keep-awake.yml`:
+
+- 🔗 [AsientosZapata — `app_asientos_FEM_4.py`](https://appasientosfem4py-hscfwqmwyszn2tmc9cq5rr.streamlit.app)
+- 🔗 [PilotesCTE — `PilotesCTE_2.py`](https://pilotescte2py-xe6oqkrpdr6mdpcqxucrmx.streamlit.app)
+
+---
+
+## 📁 Estructura del repositorio
+
+```text
+Exterior/
+├── .github/workflows/     # ⚙️ CI y mantenimiento de despliegues
+├── AsientosZapata/        # 🏗️ Asientos elásticos · Steinbrenner + MEF OpenSees
+├── Asientos_Zapata_ITQ/   # 🏗️ Asientos de zapata flexible · Boussinesq
+├── Asientos_gf/           # 🏗️ Asientos de rectángulo, círculo y banda + consolidación
+├── ColumnasGrava/         # 🔩 Mejora del terreno · Priebe
+├── Consolidacion/         # 🏗️ Consolidación 1D · Terzaghi
+├── Correlaciones/         # 🧪 GeoCorr · correlaciones de parámetros
+├── GeoTalud/              # ⛰️ GeoSlope · estabilidad de taludes
+├── Losas/                 # ⚪ Losas MEF (en desarrollo)
+├── MMC_tensores/          # 📐 Análisis tensorial
+├── PilotesCTE/            # 🟠 PilotesCTE (versión histórica desplegada)
+├── PilotesCTE16112026/    # 🔩 PilotesCTE v3.0.0
+├── TaludesTemporales/     # ⛰️ Taludes temporales
+├── ZapatasGCOC/           # 🏗️ Zapatas · GCOC
+├── expansividad/          # 🧪 Potencial expansivo
+├── geoperfil/             # 🗺️ GeoPerfil 2D
+├── micropilotes/          # 🔩 Micropilotes
+├── spt/                   # 🧪 Corrección SPT
+├── tablas/                # 🧪 Tablas de parámetros geotécnicos
+├── zapatasCTE/            # 🏗️ Zapatas · CTE DB-SE-C
+├── LICENSE
+└── README.md
+```
+
+---
+
+## 📄 Licencia
+
+Distribuido bajo la licencia **GNU General Public License v3.0**. Consulte el fichero [LICENSE](LICENSE).
+
+---
+
+<p align="center">👷 Desarrollado por <strong>Germán López Pineda</strong> · Ingeniería geotécnica y software de cálculo</p>
