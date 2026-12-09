@@ -1,8 +1,8 @@
-# GeoPerfil 2D v0.9.4 — Perfiles geológicos y geotécnicos
+# GeoPerfil 2D v0.9.5 — Perfiles geológicos y geotécnicos
 
 Aplicación Python/Streamlit para construir perfiles geológicos 2D a partir de campañas de reconocimiento. Permite importar datos de campo y laboratorio, revisar su calidad documental, interpretar manualmente la geología mediante MiniCAD y exportar perfiles y proyectos trazables.
 
-**Versión 0.9.4:** composición común de papel, penetración hacia la derecha y paquete de hojas a escalas H/V fijas.
+**Versión 0.9.5:** detalle de penetrómetros, escalas N20 individuales, leyendas y anagrama vectorizado.
 
 > La interpretación de contactos, lentejones y unidades corresponde al técnico. La aplicación no deduce automáticamente la continuidad geológica, no transforma resultados de ensayos en parámetros de cálculo y no sustituye la revisión profesional.
 
@@ -260,3 +260,13 @@ Consulte los documentos de cambios existentes: [v0.8.0](CAMBIOS_v0.8.0.md), [v0.
 - M20/M38: controles computacionales de escalas, llamadas, cajas y referencias de calibración. La impresión física al 100 % y la revisión visual en AutoCAD/BricsCAD requieren comprobación externa. Consulte `assets/README.md`.
 
 Los módulos de importación, proyección, persistencia y cálculo de la interpretación geológica no se modifican. Se conserva DXF R2010.
+
+## Presentación v0.9.5 (M41–M45)
+
+- M41: todas las curvas siguen hacia la derecha. El cero coincide con el PK real; una guía discontinua señala el desplazamiento de la primera lectura. No se inventan golpeos a profundidad cero. Se ofrece una recomendación de escala común cuando el valor elegido resulta amplio frente a la separación de reconocimientos; no se modifica sin intervención del usuario.
+- M42: graduaciones N20 individuales debajo de cada ensayo; cero anclado, marcas según los golpeos máximos, disposición escalonada cuando coinciden los intervalos horizontales y ampliación del encuadre. Capa `escalas_penetracion` activable desde el panel lateral. No se amplía el dominio geológico. Los casos de densidad extrema pueden requerir una escala menor.
+- M43: los códigos EST_n se conservan en datos, JSON, capas y metadatos de trazabilidad. En los rótulos visibles se muestran la denominación y los códigos UG disponibles; no se inventan códigos UG para unidades sin asignar.
+- M44: se incorpora `assets/cemosa_logo.dxf`, vectorización monocromática de la imagen facilitada, con geometría HATCH sólida. No es el fichero maestro corporativo original. El cajetín conserva la proporción del anagrama.
+- M45: leyenda simplificada, sin textos de sentido ni m/golpe, sin barra N20 general y con una entrada de penetración dinámica. Se mantienen los colores y tramas de las unidades representadas. La presentación interactiva conserva sus controles; DXF tradicional y composición común aún pueden diferir en tipografía y disposición.
+
+Se mantiene DXF R2010, los datos de campaña y el motor de interpretación. La revisión de impresión física sigue pendiente.

@@ -12,7 +12,10 @@ def texto_publico(valor):
 
 
 def unidad_publica(uid,nombres):
-    nombre=texto_publico(nombres.get(str(uid),str(uid)))
+    clave=str(uid or '')
+    nombre=texto_publico(nombres.get(clave,clave))
+    if re.fullmatch(r'UG[-_ ]?\d+',clave,re.IGNORECASE) and not re.search(r'\b'+re.escape(clave)+r'\b',nombre,re.IGNORECASE):
+        nombre=clave+' - '+nombre if nombre else clave
     return nombre or 'Unidad sin denominación'
 
 

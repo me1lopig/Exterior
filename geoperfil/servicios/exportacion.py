@@ -527,7 +527,7 @@ def contactos_a_dxf(
             for r in muestras.itertuples(index=False):
                 if r.reconocimiento in ubicaciones:
                     x,z=ubicaciones[r.reconocimiento]
-                    entidad=etiqueta_ensayo(str(r.tipo)+' '+str(r.unidad_geotecnica),x,z-float(r.profundidad_m),alto,'MUESTRAS',lado=-1)
+                    entidad=etiqueta_ensayo(str(r.tipo)+' '+texto_unidad(r.unidad_geotecnica,nombres_unidad),x,z-float(r.profundidad_m),alto,'MUESTRAS',lado=-1)
                     xdata(entidad,'muestra',{**r._asdict(),'sha256_estado_canonico':huella_proyecto})
         if laboratorio is not None and len(laboratorio) and proyecto.capas.get('laboratorio',False):
             for r in laboratorio.itertuples(index=False):
@@ -694,13 +694,15 @@ def contactos_a_dxf(
             y = techo - (len(mostradas)*alto_muestra*2 if proyecto.capas.get('rellenos',True) and zonas else 0) - tam_general*3
             rgb(texto('SIMBOLOGÍA Y REFERENCIAS',x,y,tam_general,'SIMBOLOGIA'),'005EB8')
             evidencias={c.evidencia for c in contactos if c.visible} if proyecto.capas.get('contactos',True) else set()
-            filas = [(rotulo,tipo) for evidencia,rotulo,tipo in (
+            filas = [('Superficie del terreno','Continuous')] if proyecto.capas.get('terreno',True) else []
+            filas += [(rotulo,tipo) for evidencia,rotulo,tipo in (
                 ('observado','Contacto observado','Continuous'),('interpretado','Contacto interpretado','DASHED'),
                 ('proyectado','Contacto proyectado','DOT')) if evidencia in evidencias]
             for i,(rotulo,tipo) in enumerate(filas,1):
                 yy = y-i*tam_general*1.8
                 e = linea([(x,yy),(x+tam_general*3,yy)],'SIMBOLOGIA')
                 e.dxf.linetype = tipo
+                if rotulo=='Superficie del terreno': rgb(e,'0A2239')
                 e.dxf.ltscale = max(.01,extension/100.)
                 texto(rotulo,x+tam_general*4,yy,tam_guitarra,'SIMBOLOGIA','MIDDLE_LEFT')
             yy = y-(len(filas)+1)*tam_general*1.8

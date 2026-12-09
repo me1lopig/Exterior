@@ -189,7 +189,7 @@ def crear_figura_perfil(
                 name=texto_publico(contacto.nombre),
                 customdata=[[
                     p.origen, p.referencia, contacto.contacto_id,
-                    contacto.unidad_superior, contacto.unidad_inferior,
+                    texto_unidad(contacto.unidad_superior,nombres), texto_unidad(contacto.unidad_inferior,nombres),
                     contacto.evidencia, contacto.incertidumbre_m,
                 ] for p in contacto.vertices],
                 hovertemplate=(
@@ -227,7 +227,7 @@ def crear_figura_perfil(
                         line={"color": "#E45658", "width": 1.7, "shape": "linear"},
                         marker={"size": 4, "color": "#E45658"},
                         name=str(ensayo.ensayo_id),
-                        legendgroup=str(ensayo.ensayo_id),
+                        legendgroup='penetracion',
                         showlegend=False,
                         customdata=np.column_stack(
                             [tramo["profundidad_m"].to_numpy(float), tramo["n20"].to_numpy(float)]
@@ -251,7 +251,7 @@ def crear_figura_perfil(
             if not leyenda_dpsh:
                 figura.add_trace(go.Scatter(x=[None],y=[None],mode='markers',
                     marker={'symbol':'diamond-open','size':8,'color':'#E45658'},
-                    name='Penetración dinámica',hoverinfo='skip',showlegend=True))
+                    name='Penetración dinámica',legendgroup='penetracion',hoverinfo='skip',showlegend=True))
             leyenda_dpsh=True
             figura.add_annotation(
                 x=float(ensayo.s_m), y=float(ensayo.cota_inicio_m) + 0.65,

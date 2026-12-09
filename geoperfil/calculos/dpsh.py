@@ -125,7 +125,11 @@ def escalas_individuales(dpsh, lecturas, escala, rango_pk, sondeos=None):
         puntos=[p for tramo in c['tramos'] for p in tramo]
         if not puntos: continue
         maximo=max(0.,max(p['n20'] for p in puntos))
-        objetivo=max(1.,maximo/5.)
+        # Menos graduaciones en ejes de poca anchura; no cambia la escala.
+        ancho=maximo*escala
+        ancho_referencia=max(b-a,ancho,.01)
+        divisiones=max(1,min(5,int(ancho/(ancho_referencia*.035))))
+        objetivo=max(1.,maximo/divisiones)
         potencia=10**math.floor(math.log10(objetivo))
         paso=next(n*potencia for n in (1,2,5,10) if n*potencia>=objetivo)
         nmax=max(paso,math.ceil(maximo/paso)*paso)

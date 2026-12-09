@@ -266,9 +266,9 @@
         for(const m of r.marcas){
           const xx=sx(m.x);
           ref.appendChild(el('line',{x1:xx,x2:xx,y1:y-3,y2:y+3,stroke:CORAL}));
-          const t=el('text',{x:xx,y:y+11,'text-anchor':'middle','font-size':9,fill:CORAL});t.textContent=m.n20;ref.appendChild(t);
+          const t=el('text',{x:xx,y:sy(r.etiqueta_y)+3,'text-anchor':'middle','font-size':9,fill:CORAL});t.textContent=m.n20;ref.appendChild(t);
         }
-        const t=el('text',{x:(x+xf)/2,y:y+22,'text-anchor':'middle','font-size':9,fill:CORAL});t.textContent=r.ensayo_id+' · N20 (golpes)';ref.appendChild(t);
+        const t=el('text',{x:(x+xf)/2,y:sy(r.titulo_y)+3,'text-anchor':'middle','font-size':9,fill:CORAL});t.textContent=r.ensayo_id+' · N20 (golpes)';ref.appendChild(t);
         g.appendChild(ref);
       }
     }
