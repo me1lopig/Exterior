@@ -1,5 +1,4 @@
-..........................................                               [100%]
-42 passed in 1.69s
-
-Pruebas offline con datos sinteticos y respuestas simuladas. Compilacion Python correcta.
-No se ha podido probar Streamlit ni la conexion HTTP real a IGME/PNOA: Streamlit no instalado y fallo de DNS externo en este entorno.
+45 pruebas superadas (42 existentes + 3 nuevas de flujo de interfaz simulado).
+Compilacion Python correcta.
+Pruebas offline con datos sinteticos y respuestas simuladas; el doble de Streamlit comprueba arranque sin HTTP, consulta separada, reutilizacion de imagenes y consulta conjunta.
+No se ha podido probar Streamlit real ni la conexion HTTP real a IGME/PNOA. No se ha medido el arranque en Community Cloud.

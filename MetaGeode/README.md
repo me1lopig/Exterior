@@ -1,6 +1,6 @@
-# MetaGeode / GeoIGME v0.2 — Extractor de cartografía para geotecnia
+# MetaGeode / GeoIGME v0.2.1 — Extractor de cartografía para geotecnia
 
-Aplicación Streamlit para consulta geológica, ortofoto PNOA, mapas UTM y documentación. Versión de corrección del motor de leyendas. Estado: verificada computacionalmente con datos sintéticos y respuestas simuladas; pendiente de contraste en vivo y revisión profesional.
+Aplicación Streamlit para consulta geológica, ortofoto PNOA, mapas UTM y documentación. Versión de optimización de arranque y consulta en dos fases; conserva el motor geológico v0.2. Estado: verificada computacionalmente con datos sintéticos y respuestas simuladas; pendiente de contraste en vivo y revisión profesional.
 
 ## Instalación
 
@@ -19,9 +19,10 @@ Streamlit Community Cloud: repositorio `me1lopig/Exterior`, rama `main`, archivo
 ## Uso
 
 1. Introducir coordenadas del centro UTM, huso y datum (ETRS89 29/30/31 o REGCAN95 28), anchura y altura en m. No se convierte ED50 automáticamente.
-2. Elegir PNOA, servicios y capas. Activar «Leyenda local: unidades potencialmente visibles» (por defecto), autorizar la consulta y pulsar Consultar.
+2. Elegir PNOA, servicios y capas. Por defecto: GEODE recintos (8) y 1200 px, ampliables. Autorizar la consulta y pulsar «Consultar mapa». No se consultan servidores en el arranque con la configuración predeterminada.
+   Calcular las leyendas posteriormente con «Calcular / actualizar leyendas», sin descargar de nuevo las imágenes, o activar «Calcular también las leyendas al consultar» para ambas fases. Se muestra la duración de cada fase (sin incluir arranque del hosting).
 3. Ajustar opacidad, posición de PNOA, centro y cuadrícula. Los ejes están en metros UTM; norte de cuadrícula y escala gráfica en la proyección.
-4. Consultar las pestañas de mapa, leyenda e inventario; exportar PNG, PDF, JSON y paquete GIS con PNG + PGW + PRJ y GeoJSON del rectángulo.
+4. Seleccionar la vista de mapa, leyenda o documentación; solo se ejecuta la vista activa. Se calculan los controles de visibilidad al abrir leyendas o documentación; el PNG de salida se genera al abrir documentación, y PDF/ZIP se preparan bajo petición con las leyendas consultadas.
 5. Modo demostración sin internet: X=350000, Y=4200000, EPSG:25830, 2000 x 2000 m. Capa 8: dos polígonos ficticios con ocupaciones del 57,5% y 42,5%; poner la ortofoto opaca por encima debe dejar la leyenda local sin candidatos. Todos los datos demo son ficticios.
 
 ## Motor de leyendas v0.2
