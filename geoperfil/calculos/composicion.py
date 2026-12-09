@@ -1,0 +1,99 @@
+"""Composicion de papel y guitarra, sin modificar coordenadas geologicas."""
+from __future__ import annotations
+
+from functools import lru_cache
+import math
+from matplotlib.font_manager import FontProperties
+from matplotlib.textpath import TextToPath
+
+PT_MM = 25.4 / 72
+MARGEN = 10.0
+SEPARACION = 4.0
+FONT = "DejaVu Sans"
+
+
+@lru_cache(maxsize=8192)
+def medir_texto(texto, fuente_pt):
+    """Ancho y alto de texto en mm, incluyendo margen tipografico."""
+    prop = FontProperties(family=FONT, size=float(fuente_pt))
+    ancho, alto, descenso = TextToPath().get_text_width_height_descent(str(texto), prop, False)
+    return (max(ancho, 0.)*PT_MM, max(alto+descenso, float(fuente_pt))*PT_MM)
+
+
+def paso_impreso(limites, paso, ancho_mm, fuente_pt):
+    """Paso de guitarra comun: no fuerza marcas que no caben."""
+    inicio, fin = limites
+    largo=fin-inicio
+    ancho_texto=max(medir_texto(f"{inicio:g}",fuente_pt)[0],
+                    medir_texto(f"{fin:g}",fuente_pt)[0],
+                    medir_texto("-1234.56",fuente_pt)[0])+2
+    capacidad=max(1,int(ancho_mm/max(ancho_texto,1)))
+    minimo=largo/capacidad
+    objetivo=max(float(paso),minimo)
+    potencia=10**math.floor(math.log10(objetivo))
+    return next((n*potencia for n in (1,2,5,10) if n*potencia>=objetivo-1e-10),objetivo)
+
+
+def guitarra_compuesta(guitarra, ancho_mm, fuente_pt):
+    """Carriles sin limite fijo. PK anclado, texto de extremo desplazado solo si necesario.
+
+    Coordenadas en mm de papel, origen arriba izquierda del area de datos.
+    Cada fila crece segun el numero de carriles ocupados.
+    """
+    inicio,fin=map(float,guitarra["limites"])
+    if not fin>inicio or ancho_mm<=0: raise ValueError("Guitarra sin extension util.")
+    grupos=[("PK (m)",[(m["pk_m"],f'{m["pk_m"]:g}') for m in guitarra["marcas"]]),
+            ("Cota (m)",[(m["pk_m"],f'{m["terreno_m"]:.2f}' if m["terreno_m"] is not None else "—") for m in guitarra["marcas"]]),
+            ("Sondeos / calicatas",[(r["pk_m"],r["nombre"]) for r in guitarra["reconocimientos"] if r["tipo"]!="DPSH"]),
+            ("Penetrómetros",[(r["pk_m"],r["nombre"]) for r in guitarra["reconocimientos"] if r["tipo"]=="DPSH"])]
+    alto_carril=max(3.2,float(fuente_pt)*PT_MM*1.35)
+    filas=[]; y=0.
+    for nombre, datos in grupos:
+        ocupados=[]; rotulos=[]
+        for pk, texto in sorted(datos,key=lambda r:(r[0],str(r[1]))):
+            ancho,_=medir_texto(str(texto),fuente_pt)
+            ancho+=.9
+            x_real=(pk-inicio)/(fin-inicio)*ancho_mm
+            if ancho>ancho_mm:
+                raise ValueError(f"El rotulo {texto} no cabe en la guitarra; amplie papel o reduzca letra.")
+            x=max(ancho/2,min(ancho_mm-ancho/2,x_real))
+            a,b=x-ancho/2,x+ancho/2
+            carril=next((i for i,intervalos in enumerate(ocupados)
+                         if all(b<=l or a>=r for l,r in intervalos)),len(ocupados))
+            if carril==len(ocupados): ocupados.append([])
+            ocupados[carril].append((a,b))
+            rotulos.append(dict(pk=float(pk),texto=str(texto),x=x,x_real=x_real,
+                                y=y+(carril+.5)*alto_carril,carril=carril,ancho=ancho))
+        alto=max(1,len(ocupados))*alto_carril
+        filas.append(dict(nombre=nombre,y=y,alto=alto,rotulos=rotulos))
+        y+=alto
+    return dict(filas=filas,alto=y,ancho=ancho_mm,
+                encabezado=max(medir_texto(n,fuente_pt)[0] for n,_ in grupos)+5)
+
+
+def espacios_papel(ancho,alto,alto_cajetin,alto_guitarra,encabezado,leyenda):
+    """Reservas fisicas en mm: perfil, guitarra, leyenda, titulo y cajetin."""
+    izquierda=max(MARGEN+encabezado,28.)
+    derecha=ancho-MARGEN
+    ancho_leyenda=min(82.,max(44.,(ancho-2*MARGEN)*.23)) if leyenda else 0.
+    if leyenda: derecha-=ancho_leyenda+SEPARACION
+    base=MARGEN+alto_cajetin+(9 if alto_cajetin else 5)
+    ancho_perfil=derecha-izquierda
+    fondo=base+alto_guitarra+(SEPARACION if alto_guitarra else 0.)
+    techo=alto-MARGEN-18.
+    if ancho_perfil<30 or techo-fondo<25:
+        raise ValueError("La composicion no cabe con los textos actuales. Amplie papel o reduzca letra.")
+    return dict(perfil=(izquierda,fondo,ancho_perfil,techo-fondo),
+                guitarra=(izquierda,base,ancho_perfil,alto_guitarra),
+                leyenda=(derecha+SEPARACION,base,ancho_leyenda,techo-base),
+                titulo=(MARGEN,techo+3,ancho-2*MARGEN,15.))
+
+
+def detectar_colisiones(cajas, tolerancia=.15):
+    """Cajas (identificador,x0,y0,x1,y1) en mm o unidades homogeneas."""
+    hallazgos=[]
+    for i,(n,x0,y0,x1,y1) in enumerate(cajas):
+        for m,a,b,c,d in cajas[:i]:
+            if min(x1,c)-max(x0,a)>tolerancia and min(y1,d)-max(y0,b)>tolerancia:
+                hallazgos.append((m,n))
+    return hallazgos

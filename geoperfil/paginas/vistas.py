@@ -43,6 +43,7 @@ from perfil_geologico.servicios.exportacion import (
     contactos_a_dxf,
     figura_html_autocontenida,
     figura_perfil_imagen,
+    figura_perfil_pdf,
 )
 from perfil_geologico.servicios.persistencia import (
     huella_proyecto, proyecto_a_json, proyecto_desde_json,
@@ -1232,6 +1233,16 @@ def vista_exportacion() -> None:
     except Exception as exc:
         st.warning(f"PNG no disponible: {type(exc).__name__}: {exc}")
 
+    pdf = None
+    if st.checkbox("Generar también PDF vectorial",value=False,key="generar-pdf-perfil"):
+        try:
+            pdf=figura_perfil_pdf(proyecto,sondeos,datos["Intervalos"],_catalogo_interpretacion(),
+                st.session_state.contactos,dpsh,datos["Lecturas_DPSH"],escala,
+                zonas=st.session_state.zonas,rango_pk=rango,huella_proyecto=huella,**extras)
+        except Exception as exc:
+            st.warning(f"PDF no disponible: {type(exc).__name__}: {exc}")
+    if pdf is not None:
+        st.download_button("Plano PDF",pdf,"perfil_geologico.pdf","application/pdf",use_container_width=True)
     col1, col2 = st.columns(2)
     col1.download_button("Proyecto JSON", proyecto_json, "perfil_geologico.json",
                          "application/json", use_container_width=True)
@@ -1269,7 +1280,7 @@ def vista_exportacion() -> None:
                 st.warning(f"No se pudo validar el DXF: {type(exc).__name__}: {exc}")
     with st.expander("Control de integridad de exportaciones", expanded=False):
         salidas = {"perfil_geologico.json": proyecto_json}
-        for nombre, contenido in (("perfil_interactivo.html",html),("perfil_geologico.dxf",dxf),("perfil_geologico.png",png)):
+        for nombre, contenido in (("perfil_interactivo.html",html),("perfil_geologico.dxf",dxf),("perfil_geologico.png",png),("perfil_geologico.pdf",pdf)):
             if contenido is not None:
                 salidas[nombre] = contenido
         manifest_control = crear_manifest(proyecto, datos, salidas)

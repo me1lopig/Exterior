@@ -14,6 +14,7 @@ from perfil_geologico.calculos.presentacion_exportacion import dimensiones_papel
 from perfil_geologico.calculos.presentacion import preparar_guitarra, niveles_guitarra
 from perfil_geologico.calculos.rotulos import situar_rotulo
 from perfil_geologico.calculos.cajetin import altura_cajetin, celdas_cajetin
+from perfil_geologico.calculos.composicion import guitarra_compuesta, espacios_papel, paso_impreso, medir_texto, detectar_colisiones, PT_MM
 from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas
 
 
@@ -476,15 +477,10 @@ def contactos_a_dxf(
             rgb(etiqueta_ensayo(e["nombre"],*puntos[0],tam_ensayo,capa),e["color"].lstrip("#"))
         if rango_pk is None:
             rango_pk=(float(terreno['s_m'].min()),float(terreno['s_m'].max()))
-        paso = float(getattr(proyecto,'guitarra_paso_m',50.0))
-        largo = float(rango_pk[1]-rango_pk[0])
-        # Respeta el intervalo elegido si resulta legible; adapta extremos.
-        if largo > 0 and not 3 <= largo/paso <= 25:
-            paso = escala_barra(largo)
+        paso = paso_impreso(rango_pk,proyecto.guitarra_paso_m,ancho_papel*.72,proyecto.texto_guitarra_pt)
         guitarra=preparar_guitarra(sondeos,dpsh if dpsh is not None else pd.DataFrame(),
                    rango_pk,paso,terreno_puntos=terreno_puntos)
         inicio,fin=guitarra['limites']
-        # La guitarra se sitúa bajo el último reconocimiento: Y son cotas CAD locales.
         cotas_fondo = [float(terreno['cota_boca_m'].min())]
         if not sondeos.empty:
             cotas_fondo.append(float((sondeos['cota_boca_m']-sondeos['profundidad_m']).min()))
@@ -492,24 +488,6 @@ def contactos_a_dxf(
             cotas_fondo.append(float((dpsh['cota_inicio_m']-dpsh['profundidad_m']).min()))
         cotas_fondo.extend(float(p[1]) for zona in (zonas or []) for p in zona.get('coordenadas',[]))
         cotas_fondo.extend(p[1] for e in elementos or [] for p in e['puntos'])
-        # El intervalo se adapta solo a la representación DXF.
-        base=min(cotas_fondo)-max(4*tam_general,extension*.035,.5)
-        alto=max(tam_guitarra*3.1,.4)
-        for h in range(5) if proyecto.capas.get('guitarra',True) else []:
-            y=base-h*alto
-            linea([(inicio,y),(fin,y)],'GUITARRA')
-        niveles_pk,niveles_cota,niveles_rec=niveles_guitarra(guitarra,ancho_papel*.72,proyecto.texto_guitarra_pt)
-        for i,marca in enumerate(guitarra['marcas'] if proyecto.capas.get('guitarra',True) else []):
-            pk=float(marca['pk_m'])
-            linea([(pk,base),(pk,base-4*alto)],'GUITARRA')
-            texto(f'{pk:g}',pk,base-(.5-.31*niveles_pk[i])*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER')
-            z=marca['terreno_m']
-            texto(f'{z:.2f}' if z is not None else '-',pk,base-(1.5-.31*niveles_cota[i])*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER')
-        for i,rec in enumerate(guitarra['reconocimientos'] if proyecto.capas.get('guitarra',True) else []):
-            altura = (2.5 if rec['tipo'] != 'DPSH' else 3.5)-.31*niveles_rec[i]
-            rgb(texto(rec['nombre'],rec['pk_m'],base-altura*alto,tam_guitarra,'GUITARRA','MIDDLE_CENTER'), '0A5E80' if rec['tipo']!='DPSH' else 'B6383B')
-        for n,etiqueta in enumerate(('PK (m)','Cota (m)','Sondeos / calicatas','Penetrómetros')) if proyecto.capas.get('guitarra',True) else []:
-            texto(etiqueta,inicio-tam_guitarra,base-(n+.5)*alto,tam_guitarra,'GUITARRA','MIDDLE_RIGHT')
     # Las anotaciones de ensayo son texto CAD real, en capas independientes.
     if sondeos is not None and not sondeos.empty:
         ubicaciones={str(x.sondeo_id):(float(x.s_m),float(x.cota_boca_m)) for x in sondeos.itertuples(index=False)}
@@ -544,6 +522,36 @@ def contactos_a_dxf(
                 rgb(entidad,'6A5B4B')
                 xdata(entidad,'laboratorio',{**r._asdict(),'sha256_estado_canonico':huella_proyecto})
     if not fuente.empty:
+        # Guitarra DESPUES de colocar las anotaciones. Su parte superior queda
+        # bajo toda la geometria y todas las cajas de rotulos.
+        if proyecto.capas.get('guitarra',True):
+            from ezdxf import bbox
+            caja_previa=bbox.extents(model,fast=True)
+            limites_inferiores=cotas_fondo+[b[2]-b[3] for b in cajas_texto]
+            if caja_previa.has_data: limites_inferiores.append(float(caja_previa.extmin.y))
+            base=min(limites_inferiores)-max(4*tam_general,extension*.035,.5)
+            mm_modelo=tam_guitarra/(proyecto.texto_guitarra_pt*PT_MM)
+            ancho_util=max(35.,(fin-inicio)/mm_modelo)
+            mm_modelo=(fin-inicio)/ancho_util
+            tam_guitarra=mm_modelo*proyecto.texto_guitarra_pt*PT_MM
+            composicion=guitarra_compuesta(guitarra,ancho_util,proyecto.texto_guitarra_pt)
+            izquierda_tabla=inicio-composicion['encabezado']*mm_modelo
+            for fila in composicion['filas']:
+                superior=base-fila['y']*mm_modelo
+                inferior=superior-fila['alto']*mm_modelo
+                linea([(izquierda_tabla,superior),(fin,superior)],'GUITARRA')
+                texto(fila['nombre'],izquierda_tabla+mm_modelo, (superior+inferior)/2,tam_guitarra,'GUITARRA','MIDDLE_LEFT')
+                for r in fila['rotulos']:
+                    xx=inicio+r['x']*mm_modelo
+                    yy=base-r['y']*mm_modelo
+                    entidad=texto(r['texto'],xx,yy,tam_guitarra,'GUITARRA','MIDDLE_CENTER')
+                    xdata(entidad,'rotulo_guitarra',{'pk_m':r['pk'],'fila':fila['nombre']})
+                    if abs(xx-r['pk'])>1e-8:
+                        linea([(r['pk'],superior),(xx,yy+tam_guitarra*.6)],'GUITARRA')
+            abajo=base-composicion['alto']*mm_modelo
+            linea([(izquierda_tabla,abajo),(fin,abajo)],'GUITARRA')
+            for pk in (izquierda_tabla,inicio,fin):
+                linea([(pk,base),(pk,abajo)],'GUITARRA')
         import math
         # Ejes y rótulos auxiliares: nunca transforman los puntos geológicos.
         izquierda, derecha = map(float, rango_pk)
@@ -569,7 +577,8 @@ def contactos_a_dxf(
         for marca in guitarra['marcas']:
             pk = float(marca['pk_m'])
             linea([(pk,fondo),(pk,fondo-tam_general*.45)],'EJES')
-            texto(f'{pk:g}',pk,fondo-tam_general*.75,tam_guitarra,'EJES','TOP_CENTER')
+            if not proyecto.capas.get('guitarra',True):
+                texto(f'{pk:g}',pk,fondo-tam_general*.75,tam_guitarra,'EJES','TOP_CENTER')
             if opciones['cuadricula']:
                 e = linea([(pk,fondo),(pk,techo)],'CUADRICULA')
                 rgb(e,'A7B3BF')
@@ -821,11 +830,9 @@ def _figura_perfil_documento(
     if ancho_mm * alto_mm * (opciones['dpi']/25.4)**2 > 80_000_000 and formato == 'png':
         raise ValueError('La resolución y el papel superan 80 megapíxeles. Reduzca DPI o formato.')
     fig = plt.figure(figsize=(ancho_mm/25.4, alto_mm/25.4))
-    margen_inferior = max(.10,(altura_cajetin(ancho_mm)+22)/alto_mm) if opciones["cajetin"] else .10
-    gs = fig.add_gridspec(2,1,left=.085,right=.97,bottom=margen_inferior,top=.915,hspace=.16,
-                          height_ratios=[4.4,1.25])
-    ax = fig.add_subplot(gs[0])
-    ax_g = fig.add_subplot(gs[1],sharex=ax)
+    ax = fig.add_axes([.1,.2,.7,.65])
+    ax_g = fig.add_axes([.1,.1,.7,.1],sharex=ax)
+    ax_g.set_axis_off()
     originales = unidades_originales if unidades_originales is not None else unidades
     colores = dict(zip(originales["unidad_id"].astype(str), originales["color"].astype(str)))
     nombres = dict(zip(unidades["unidad_id"].astype(str), unidades["nombre"].astype(str)))
@@ -988,12 +995,22 @@ def _figura_perfil_documento(
         ax.plot([p[0] for p in puntos],[p[1] for p in puntos],
                 color=e["color"],linestyle="--" if e["trazo"]=="dash" else "-",
                 marker="o",markersize=3,linewidth=1.5,zorder=8,label=e["nombre"])
-    fig.suptitle(proyecto.nombre, x=0.045, ha="left", fontsize=15, fontweight="bold", color="#0A2239")
+    import textwrap
+    titulo=' '.join(str(proyecto.nombre).split())
+    ancho_titulo=ancho_mm-20.
+    tam_titulo=12.
+    while medir_texto(titulo,tam_titulo)[0]>ancho_titulo and tam_titulo>8.:
+        tam_titulo-=.5
+    if medir_texto(titulo,tam_titulo)[0]>ancho_titulo:
+        limite=max(10,int(len(titulo)*ancho_titulo/medir_texto(titulo,tam_titulo)[0]))
+        titulo='\\n'.join(textwrap.wrap(titulo,width=limite)[:2])
+    fig.text(10/ancho_mm,1-10/alto_mm,titulo,ha="left",va="top",fontsize=tam_titulo,
+             fontweight="bold",color="#0A2239")
     referencia = " · ".join(
         valor for valor in (proyecto.localizacion, proyecto.sistema_referencia, proyecto.autor) if valor
     )
     if referencia:
-        fig.text(.045, .935, referencia, ha="left", va="top", fontsize=8, color="#536579")
+        fig.text(10/ancho_mm,1-22/alto_mm,referencia,ha="left",va="top",fontsize=7,color="#536579")
     if huella_proyecto:
         fig.text(.97,.005,f"SHA-256 {huella_proyecto[:16]}…",ha="right",va="bottom",fontsize=6,color="#687487")
     ax.set_xlabel("")
@@ -1004,8 +1021,7 @@ def _figura_perfil_documento(
         ax.grid(False)
     ax.set_facecolor("#FAFBFC")
     handles, labels = ax.get_legend_handles_labels()
-    if handles and opciones["leyenda"]:
-        ax.legend(handles, labels, loc="lower left", ncol=3, fontsize=7, frameon=False)
+    # La leyenda se coloca en su reserva de papel, fuera del perfil.
     if rango_pk is None:
         x_min = float(terreno['s_m'].min())
         x_max = float(terreno['s_m'].max())
@@ -1022,49 +1038,63 @@ def _figura_perfil_documento(
         barra = escala_barra(x_max-x_min)
         if barra:
             ax.add_artist(AnchoredSizeBar(ax.transData, barra, f"{barra:g} m", "upper right", pad=.5, color="#243447", frameon=True))
-     # Guitarra de perfil: PK, cota de terreno y reconocimientos en abscisas reales.
-    guitarra = preparar_guitarra(sondeos_proyectados,dpsh_proyectados,(x_min,x_max),
-                                 float(getattr(proyecto,'guitarra_paso_m',50.0)), terreno_puntos=terreno_puntos)
-    ax_g.set_xlim(x_min,x_max)
-    ax_g.set_ylim(0,4)
-    ax_g.set_yticks([])
-    ax_g.tick_params(axis='x', bottom=False,labelbottom=False)
-    for y in (0,1,2,3,4) if proyecto.capas.get('guitarra',True) else []:
-        ax_g.hlines(y,x_min,x_max,color='#8C9BA8',linewidth=.75)
-    niveles_pk,niveles_cota,niveles_rec=niveles_guitarra(guitarra,ancho_mm*.72,proyecto.texto_guitarra_pt)
-    for i,m in enumerate(guitarra['marcas'] if proyecto.capas.get('guitarra',True) else []):
-        pk=m['pk_m']
-        ax_g.vlines(pk,0,4,color='#CBD4DF',linewidth=.75)
-        ax_g.text(pk,3.5+.30*niveles_pk[i],f'{pk:.1f}' if abs(pk-round(pk))>1e-4 else f'{pk:.0f}',ha='center',va='center',fontsize=proyecto.texto_guitarra_pt)
-        cot=m['terreno_m']
-        ax_g.text(pk,2.5+.30*niveles_cota[i],f'{cot:.2f}' if cot is not None else '—',ha='center',va='center',fontsize=proyecto.texto_guitarra_pt)
-    for i,item in enumerate(guitarra['reconocimientos'] if proyecto.capas.get('guitarra',True) else []):
-        altura = (1.5 if item['tipo'] != 'DPSH' else 0.5)+.30*niveles_rec[i]
-        ax_g.text(item['pk_m'],altura,item['nombre'],ha='center',va='center',
-                  fontsize=proyecto.texto_guitarra_pt,rotation=0,
-                  color='#B6383B' if item['tipo']=='DPSH' else '#0A5E80')
-    from matplotlib.transforms import blended_transform_factory
-    left_axes=blended_transform_factory(ax_g.transAxes,ax_g.transData)
-    for y,texto in ((3.5,'PK (m)'),(2.5,'Cota (m)'),(1.5,'Sondeos / calicatas'),(.5,'Penetrómetros')) if proyecto.capas.get('guitarra',True) else []:
-        ax_g.text(-.008,y,texto,transform=left_axes,ha='right',va='center',fontsize=proyecto.texto_guitarra_pt,clip_on=False)
-    ax_g.set_xlabel('Distancia sobre el perfil / PK (m)',fontsize=9)
-    ax.tick_params(axis='x', bottom=False, labelbottom=False)
-    rango_x = max(np.diff(ax.get_xlim())[0], 1e-9)
-    rango_y = max(np.diff(ax.get_ylim())[0], 1e-9)
-    aspecto_caja = max(1e-4, rango_y * proyecto.exageracion_vertical / rango_x)
-    # En perfiles muy cortos y profundos la exageracion fisica solicitada
-    # produciria un lienzo de pocos milimetros de ancho en A3 horizontal.
-    # Limitamos SOLO la composicion de la imagen, dejando intactas cotas/PK.
-    aspecto_impreso = max(0.22, min(0.63, float(aspecto_caja)))
-    if abs(aspecto_impreso-aspecto_caja)>1e-4:
-        fig.text(.97,.94,'Vista ajustada para lectura · verificar escala fisica al imprimir',
-                 ha='right',va='top',fontsize=8,color='#687487')
-    ax.set_box_aspect(aspecto_impreso)
-    # Tras fijar aspecto vertical, la guitarra debe ocupar exactamente el mismo ancho.
+    # Reserva de papel: la guitarra crece con sus carriles y comparte la
+    # abscisa exacta del perfil. Sin guitarra no se reserva una fila vacia.
+    fuente_g=proyecto.texto_guitarra_pt
+    alto_caj=altura_cajetin(ancho_mm) if opciones["cajetin"] else 0.
+    encabezado=max(medir_texto(t,fuente_g)[0] for t in ('PK (m)','Cota (m)','Sondeos / calicatas','Penetrómetros'))+5
+    mostrar_g=proyecto.capas.get('guitarra',True)
+    hay_leyenda=bool(handles and opciones["leyenda"])
+    reserva=espacios_papel(ancho_mm,alto_mm,alto_caj,0.,encabezado if mostrar_g else 18.,hay_leyenda)
+    ancho_dibujo=reserva['perfil'][2]
+    paso=paso_impreso((x_min,x_max),proyecto.guitarra_paso_m,ancho_dibujo,fuente_g)
+    guitarra=preparar_guitarra(sondeos_proyectados,dpsh_proyectados,(x_min,x_max),paso,terreno_puntos=terreno_puntos)
+    comp=guitarra_compuesta(guitarra,ancho_dibujo,fuente_g) if mostrar_g else dict(alto=0.,filas=[])
+    reserva=espacios_papel(ancho_mm,alto_mm,alto_caj,comp['alto'],encabezado if mostrar_g else 18.,hay_leyenda)
+    def normalizar(rect):
+        x,y,w,h=rect
+        return [x/ancho_mm,y/alto_mm,w/ancho_mm,h/alto_mm]
+    ax.set_position(normalizar(reserva['perfil']))
+    # La caja de perfil ocupa la reserva, con exageracion efectiva declarada.
+    if mostrar_g:
+        ax_g.set_position(normalizar(reserva['guitarra']))
+        ax_g.set_ylim(0,comp['alto'])
+        ax_g.set_xlim(x_min,x_max)
+        ax_g.set_axis_off()
+        from matplotlib.transforms import blended_transform_factory
+        izquierda=blended_transform_factory(ax_g.transAxes,ax_g.transData)
+        borde=-encabezado/ancho_dibujo
+        for fila in comp['filas']:
+            superior=comp['alto']-fila['y']
+            inferior=superior-fila['alto']
+            ax_g.plot([borde,1],[superior,superior],transform=izquierda,color='#8C9BA8',linewidth=.5,clip_on=False)
+            ax_g.text(borde+2/ancho_dibujo,(superior+inferior)/2,fila['nombre'],transform=izquierda,
+                      ha='left',va='center',fontsize=fuente_g,clip_on=False)
+            for r in fila['rotulos']:
+                xx=x_min+r['x']/ancho_dibujo*(x_max-x_min)
+                yy=comp['alto']-r['y']
+                if abs(xx-r['pk'])>1e-8:
+                    ax_g.plot([r['pk'],xx],[superior,yy+fuente_g*PT_MM*.5],color='#8C9BA8',linewidth=.4)
+                ax_g.text(xx,yy,r['texto'],ha='center',va='center',fontsize=fuente_g,
+                          color='#B6383B' if fila['nombre']=='Penetrómetros' else '#243447')
+        ax_g.plot([borde,1],[0,0],transform=izquierda,color='#8C9BA8',linewidth=.5,clip_on=False)
+        for x in (borde,0,1):
+            ax_g.plot([x,x],[0,comp['alto']],transform=izquierda,color='#8C9BA8',linewidth=.5,clip_on=False)
+    else:
+        ax_g.set_visible(False)
+    ax.tick_params(axis='x',bottom=not mostrar_g,labelbottom=not mostrar_g)
+    if hay_leyenda:
+        import textwrap
+        ax_l=fig.add_axes(normalizar(reserva['leyenda']))
+        ax_l.set_axis_off()
+        ancho_l=reserva['leyenda'][2]
+        etiquetas=['\\n'.join(textwrap.wrap(str(t),width=max(10,int((ancho_l-9)/1.5)))) for t in labels]
+        ley=ax_l.legend(handles,etiquetas,loc='upper left',fontsize=7,frameon=False,
+                        title='LEYENDA',borderaxespad=.2,handlelength=1.6,labelspacing=.7)
     fig.canvas.draw()
-    superior = ax.get_position()
-    inferior = ax_g.get_position()
-    ax_g.set_position([superior.x0,inferior.y0,superior.width,inferior.height])
+    superior=ax.get_position()
+    rango_x=max(np.diff(ax.get_xlim())[0],1e-9)
+    rango_y=max(np.diff(ax.get_ylim())[0],1e-9)
     escala_h = 1000*rango_x/(superior.width*ancho_mm)
     escala_v = 1000*rango_y/(superior.height*alto_mm)
     if opciones["cajetin"]:
