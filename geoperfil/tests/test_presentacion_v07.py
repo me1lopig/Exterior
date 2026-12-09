@@ -62,7 +62,8 @@ def test_figure_guitarra_pk(caso):
     fig=crear_figura_perfil(Proyecto(),s,d['Intervalos'],d['Unidades'],[],p,d['Lecturas_DPSH'],rango_pk=(0,largo))
     fig.to_json()  # valida todos los atributos Plotly
     assert fig.layout.xaxis2.matches=='x'
-    assert list(fig.layout.xaxis.range)==[0,largo]
+    assert fig.layout.xaxis.range[0]==0
+    assert fig.layout.xaxis.range[1]>=largo
     assert len([t for t in fig.data if t.xaxis=='x2'])>0
 
 

@@ -67,47 +67,31 @@ def distribucion_curvas(
     sondeos: pd.DataFrame | None = None,
     rango_pk: tuple[float, float] | None = None,
 ) -> tuple[float, dict[str, int]]:
-    """Escala comun segura para N20 y direccion por ensayo en el dibujo.
+    """Escala solicitada comun y sentido positivo en todos los ensayos.
 
-    Las cotas y el PK reales son invariantes. El N20 se representa como una
-    abscisa auxiliar junto al eje; se limita al espacio comprendido entre los
-    puntos medios de los reconocimientos mas proximos y los extremos del perfil.
-    En el borde derecho el grafico crece a la izquierda, sin falsear N20.
+    No se reduce por proximidad ni se invierte en el borde. La abscisa
+    de la curva es auxiliar; PK y cotas de ensayo no cambian.
     """
-    if dpsh.empty:
-        return float(escala_solicitada), {}
     if not np.isfinite(escala_solicitada) or escala_solicitada <= 0:
         raise ValueError('Escala grafica de penetracion no valida.')
-    posiciones = [float(x) for x in dpsh['s_m']]
-    if sondeos is not None and not sondeos.empty:
-        posiciones.extend(float(x) for x in sondeos['s_m'])
-    posiciones = sorted(set(posiciones))
-    if rango_pk is None:
-        return float(escala_solicitada), {str(r.ensayo_id): 1 for r in dpsh.itertuples(index=False)}
-    xmin,xmax = map(float,rango_pk)
-    if not np.isfinite(xmin+xmax) or xmax <= xmin:
-        raise ValueError('Limites PK de penetracion no validos.')
-    posiciones = sorted(set([xmin,xmax,*posiciones]))
-    maximos = lecturas.groupby('ensayo_id')['n20'].max().to_dict() if lecturas is not None and not lecturas.empty else {}
-    sentidos: dict[str,int] = {}
-    candidatos = [float(escala_solicitada)]
+    if rango_pk is not None:
+        a,b=map(float,rango_pk)
+        if not np.isfinite(a+b) or b<=a:
+            raise ValueError('Limites PK de penetracion no validos.')
+    return float(escala_solicitada), {str(r.ensayo_id):1 for r in dpsh.itertuples(index=False)}
+
+
+def limite_grafico_dpsh(dpsh, lecturas, escala, rango_pk):
+    """Extremo de encuadre, distinto del limite geologico y del PK final."""
+    a,b=map(float,rango_pk)
+    if dpsh is None or dpsh.empty or lecturas is None or lecturas.empty:
+        return b
+    maximos=lecturas.groupby('ensayo_id')['n20'].max().to_dict()
+    extremos=[b]
     for r in dpsh.itertuples(index=False):
-        s = float(r.s_m)
-        if not (xmin - 1e-8 <= s <= xmax + 1e-8):
-            continue  # Ensayo fuera del tramo visible.
-        menores = [x for x in posiciones if x < s-1e-8]
-        mayores = [x for x in posiciones if x > s+1e-8]
-        izq = max(xmin, (menores[-1]+s)/2) if menores else xmin
-        der = min(xmax, (mayores[0]+s)/2) if mayores else xmax
-        ancho_izq = max(0.0,s-izq)
-        ancho_der = max(0.0,der-s)
-        # Preferir la derecha salvo en el ultimo reconocimiento o si apenas hay sitio.
-        sentido = 1 if ancho_der >= max(0.15, ancho_izq * .20) else -1
-        espacio = ancho_der if sentido == 1 else ancho_izq
-        if espacio <= 1e-9 and ancho_izq > 0:
-            sentido,espacio=-1,ancho_izq
-        sentidos[str(r.ensayo_id)] = sentido
-        max_n = max(0.0,float(maximos.get(r.ensayo_id,0) or 0))
-        if max_n > 0:
-            candidatos.append(max(0.0, .90 * espacio / max_n))
-    return min(candidatos), sentidos
+        if a-1e-8<=r.s_m<=b+1e-8:
+            n=float(maximos.get(r.ensayo_id,0.))
+            if np.isfinite(n):
+                extremos.append(float(r.s_m)+max(0.,n)*escala)
+    extremo=max(extremos)
+    return extremo+max(.2,(extremo-a)*.025) if extremo>b else b

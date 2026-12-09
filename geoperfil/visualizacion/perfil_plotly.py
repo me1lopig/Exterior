@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 
 from perfil_geologico.calculos.contactos import interpolar_contacto
-from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas
+from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas, limite_grafico_dpsh
 from perfil_geologico.modelos.dominio import Contacto, Proyecto
 from perfil_geologico.calculos.presentacion import preparar_guitarra, niveles_guitarra
 from perfil_geologico.calculos.presentacion_exportacion import dimensiones_papel
@@ -204,6 +204,8 @@ def crear_figura_perfil(
         escala_efectiva, sentidos = distribucion_curvas(dpsh, lecturas_dpsh, escala_dpsh,
                                                        sondeos, rango_pk or (xmin,xmax))
         for ensayo in dpsh.sort_values("s_m").itertuples(index=False):
+            a_pk,b_pk=rango_pk or (xmin,xmax)
+            if not a_pk-1e-8<=ensayo.s_m<=b_pk+1e-8: continue
             grupo = lecturas_dpsh[lecturas_dpsh["ensayo_id"] == ensayo.ensayo_id]
             for indice, tramo in enumerate(separar_tramos_contiguos(grupo)):
                 x = float(ensayo.s_m) + sentidos.get(str(ensayo.ensayo_id),1) * tramo["n20"].to_numpy(float) * escala_efectiva
@@ -228,7 +230,7 @@ def crear_figura_perfil(
             figura.add_shape(
                 type="line", x0=float(ensayo.s_m), x1=float(ensayo.s_m),
                 y0=float(ensayo.cota_inicio_m), y1=float(ensayo.cota_inicio_m) - profundidad,
-                line={"color": "rgba(228,86,88,0.45)", "width": 1, "dash": "dot"},
+                line={"color": "rgba(228,86,88,0.85)", "width": 1.3, "dash": "dot"},
             )
             figura.add_trace(go.Scatter(
                 x=[float(ensayo.s_m)], y=[float(ensayo.cota_inicio_m)],
@@ -314,6 +316,7 @@ def crear_figura_perfil(
         inicio, fin = float(rango_pk[0]), float(rango_pk[1])
     else:
         inicio, fin = xmin, xmax
+    fin_grafico=limite_grafico_dpsh(dpsh,lecturas_dpsh,escala_dpsh,(inicio,fin)) if mostrar_dpsh else fin
     guitarra = preparar_guitarra(sondeos, dpsh, (inicio, fin),
                                  float(paso_guitarra or getattr(proyecto, 'guitarra_paso_m', 50.0)),
                                  terreno_puntos=terreno_puntos)
@@ -350,7 +353,7 @@ def crear_figura_perfil(
         template="plotly_white",
         height=780,
         showlegend=opciones.get("leyenda", True),
-        margin={"l": 55, "r": 25, "t": 25, "b": 55},
+        margin={"l": 125, "r": 25, "t": 45, "b": 55},
         paper_bgcolor="white",
         plot_bgcolor="#FAFBFC",
         font={"family": "Arial, sans-serif", "color": "#243447", "size": 12},
@@ -363,7 +366,7 @@ def crear_figura_perfil(
             "showgrid": opciones.get("cuadricula", True),
             "zeroline": False,
             "domain": [0, 1],
-            "range": [inicio, fin],
+            "range": [inicio, fin_grafico],
         },
         yaxis={
             "title": "Cota (m)",
@@ -374,7 +377,7 @@ def crear_figura_perfil(
             "showgrid": opciones.get("cuadricula", True),
             "zeroline": False,
         },
-        xaxis2={"visible":capas.get("guitarra",True),"anchor":"y2", "domain":[0,1], "matches":"x", "range":[inicio,fin],
+        xaxis2={"visible":capas.get("guitarra",True),"anchor":"y2", "domain":[0,1], "matches":"x", "range":[inicio,fin_grafico],
                 "title":"Distancia sobre el perfil / PK (m)","showgrid":False,"zeroline":False},
         yaxis2={"visible":capas.get("guitarra",True),"anchor":"x2", "domain":[0,0.22], "range":[-0.05,4.05],
                 "showticklabels":False,"showgrid":False,"zeroline":False,"fixedrange":True},

@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from perfil_geologico.calculos.dpsh import distribucion_curvas, curvas_dpsh
+from perfil_geologico.calculos.dpsh import distribucion_curvas, curvas_dpsh, limite_grafico_dpsh
 from perfil_geologico.calculos.proyeccion import proyectar_puntos
 from perfil_geologico.calculos.terreno import terreno_de_campana
 from perfil_geologico.calculos.zonas import construir_zonas, validar_contactos_dominio, base_dominio
@@ -42,25 +42,20 @@ def test_curvas_limitadas_sin_modificar_n20_ni_cotas():
         px=[p for tramo in c['tramos'] for p in tramo]
         assert [p['n20'] for p in px]==pytest.approx(original['n20'].tolist())
         assert [p['z_m'] for p in px]==pytest.approx((q.cota_inicio_m-original['profundidad_m']).tolist())
-        assert all(pk[0]-1e-9 <= p['s_m'] <= pk[1]+1e-9 for p in px)
-        sorted_others=[v for v in all_stations if v!=station]
-        for p in px:
-            if p['s_m']>=station:
-                right=min((v for v in sorted_others if v>station),default=pk[1])
-                assert p['s_m'] <= (station+right)/2+1e-7
-            else:
-                left=max((v for v in sorted_others if v<station),default=pk[0])
-                assert p['s_m'] >= (station+left)/2-1e-7
+        assert c['sentido']==1
+        assert escala==pytest.approx(.12)
+        assert [p['s_m'] for p in px]==pytest.approx((station+original['n20']*.12).tolist())
 
 
-def test_ultimo_penetro_se_representa_hacia_dentro():
+def test_ultimo_penetro_se_representa_hacia_derecha():
     s=pd.DataFrame([{'s_m':3.0}])
     d=pd.DataFrame([{'s_m':10.,'ensayo_id':'P-final', 'cota_inicio_m':130.,'profundidad_m':10.}])
     l=pd.DataFrame([{'ensayo_id':'P-final','profundidad_m':.2,'n20':100.}])
     escala,sentidos=distribucion_curvas(d,l,.12,s,(0,10))
-    assert sentidos['P-final']==-1
+    assert sentidos['P-final']==1
     p=curvas_dpsh(d,l,escala,sentidos)[0]['tramos'][0][0]
-    assert 0 < p['s_m'] < 10
+    assert p['s_m']==pytest.approx(22.)
+    assert limite_grafico_dpsh(d,l,escala,(0,10))>22.
     assert p['z_m']==pytest.approx(129.8)
     assert p['n20']==100
 
@@ -103,7 +98,8 @@ def test_plotly_y_dxf_no_desbordan_y_conservan_bocas():
     keys=set(d['ensayo_id'])
     for trace in fig.data:
         if trace.name in keys:
-            assert all(xmin-1e-9<=float(x)<=xmax+1e-9 for x in trace.x)
+            pk=float(d.loc[d['ensayo_id']==trace.name,'s_m'].iloc[0])
+            assert all(pk-1e-9<=float(x)<=fig.layout.xaxis.range[1] for x in trace.x)
     raw=contactos_a_dxf([],proyecto=project,sondeos=s,dpsh=d,
                  lecturas_dpsh=datos['Lecturas_DPSH'],intervalos=datos['Intervalos'],
                  unidades=datos['Unidades'],escala_dpsh=.12,rango_pk=(xmin,xmax),terreno_puntos=t)
@@ -112,7 +108,7 @@ def test_plotly_y_dxf_no_desbordan_y_conservan_bocas():
     assert len(lines)>=len(d)
     for line in lines:
         for xy in line.get_points('xy'):
-            assert xmin-1e-7<=xy[0]<=xmax+1e-7
+            assert xmin-1e-7<=xy[0]<=limite_grafico_dpsh(d,datos['Lecturas_DPSH'],.12,(xmin,xmax))+1e-7
     heads=[entity for entity in doc.modelspace() if entity.dxf.layer=='DPSH' and entity.dxftype()=='INSERT' and entity.dxf.name=='GP_PENETROMETRO']
     for row in d.itertuples(index=False):
         assert any(abs(x.dxf.insert.x-row.s_m)<1e-8 and abs(x.dxf.insert.y-row.cota_inicio_m)<1e-8 for x in heads)

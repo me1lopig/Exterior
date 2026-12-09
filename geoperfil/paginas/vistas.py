@@ -1062,13 +1062,7 @@ def vista_perfil() -> None:
     escala=proyecto.escala_penetracion_m_golpe
     st.caption("Los golpes DPRG se representan como registrados cada 20 cm; subtipo y rechazo requieren confirmacion documental.")
     if not dpsh.empty:
-        limite_grafico=terreno_de_campana(st.session_state.datos,sondeos)
-        lim_b=(float(limite_grafico['s_m'].min()),float(limite_grafico['s_m'].max()))
-        efectiva, sentidos = distribucion_curvas(dpsh,st.session_state.datos['Lecturas_DPSH'],escala,sondeos,lim_b)
-        if efectiva < escala - 1e-8:
-            st.caption(f"Escala grafica aplicada: {efectiva:.4f} m/golpe (reducida automaticamente para no invadir otros trabajos ni los limites del perfil).")
-        if any(v==-1 for v in sentidos.values()):
-            st.caption("Las curvas en el extremo derecho se dibujan hacia el interior; sus PK, cotas y N20 no cambian.")
+        st.caption(f"Penetración hacia la derecha · escala común {escala:g} m/golpe. El margen gráfico puede superar el PK final; la primera lectura conserva su profundidad real.")
     rellenos=proyecto.capas['rellenos']
     mostrar_dpsh=proyecto.capas['penetracion']
     extras={
