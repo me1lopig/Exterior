@@ -114,13 +114,17 @@ def test_paquete_hojas_recorta_y_mantiene_escalas():
     assert ss.empty and dd.empty
     assert list(tt['s_m'])==[0.,4.]
     assert tt.iloc[-1]['cota_boca_m']==pytest.approx(120.4)
+    with pytest.raises(ValueError,match='no cabe'):
+        paquete_hojas(pro,s,datos['Intervalos'],datos['Unidades'],[],p,datos['Lecturas_DPSH'],.12,
+                      rango_pk=(0.,8.),longitud_hoja_m=4.,terreno_puntos=t,formatos=('png',))
+    pro.escala_horizontal=pro.escala_vertical=100.
     raw=paquete_hojas(pro,s,datos['Intervalos'],datos['Unidades'],[],p,datos['Lecturas_DPSH'],.12,
-                      rango_pk=(0.,8.),longitud_hoja_m=4.,terreno_puntos=t,formatos=('dxf','png','pdf'))
+                      rango_pk=(0.,8.),longitud_hoja_m=4.,terreno_puntos=t,formatos=('dxf','png','pdf','svg'))
     with ZipFile(BytesIO(raw)) as z:
         assert {'hoja_01.dxf','hoja_02.png','perfil_hojas.pdf','hojas.json'}<=set(z.namelist())
         m=json.loads(z.read('hojas.json'))
         assert len(m['hojas'])==2
         for hoja in m['hojas']:
             for control in hoja['controles'].values():
-                assert control['escalas_efectivas']==pytest.approx({'horizontal':1000.,'vertical':1000.})
+                assert control['escalas_efectivas']==pytest.approx({'horizontal':100.,'vertical':100.})
     assert pro.exportacion['hoja']=='1 de 1'

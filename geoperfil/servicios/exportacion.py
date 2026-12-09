@@ -793,6 +793,13 @@ def contactos_a_dxf(
                 for xx in (x,x+longitud):
                     papel.add_line((xx,y-1),(xx,y+1),dxfattribs={"layer":"ESCALA_GRAFICA"})
                 rotulo(f"{metros:g} m",x,y+2)
+                # Referencias de contraste fisico, fuera de la ventana.
+                # 20 mm de papel equivalen a 20*denominador/1000 metros.
+                if ancho>=150:
+                    for eje,denom,xx in (('H',escala_h,14.),('V',escala_v,66.)):
+                        barra=papel.add_line((xx,y),(xx+20.,y),dxfattribs={"layer":"ESCALA_GRAFICA"})
+                        xdata(barra,'calibracion_papel',{'eje':eje,'longitud_mm':20.,'equivalente_m':20.*denom/1000})
+                        rotulo(f'{eje}: {20.*denom/1000:.3g} m / 20 mm',xx,y+2,1.8)
     # HATCH de zonas al fondo; contornos, contactos y etiquetas siempre encima.
     def prioridad_dibujo(e):
         capa = e.dxf.layer
@@ -1128,6 +1135,8 @@ def _figura_perfil_documento(
     else:
         ax_g.set_visible(False)
     ax.tick_params(axis='x',bottom=not mostrar_g,labelbottom=not mostrar_g)
+    if x_grafico>x_max and not mostrar_g:
+        ax.set_xticks([m['pk_m'] for m in guitarra['marcas']])
     leyendas=[]
     if hay_leyenda:
         lx,ly,lw,lh=reserva['leyenda']
@@ -1193,9 +1202,13 @@ def _figura_perfil_documento(
     escala_h = 1000*rango_x/(superior.width*ancho_mm)
     escala_v = 1000*rango_y/(superior.height*alto_mm)
     ev_real=escala_h/escala_v
-    fig.text((rect_perfil[0]+rect_perfil[2])/ancho_mm,
+    fig.text(rect_perfil[0]/ancho_mm,
              (rect_perfil[1]+rect_perfil[3]+1)/alto_mm,
-             f"EV efectiva {ev_real:.2f}x",ha="right",va="bottom",fontsize=6,color="#536579")
+             f"EV efectiva {ev_real:.2f}x",ha="left",va="bottom",fontsize=6,color="#536579")
+    if x_grafico>x_max:
+        fig.text((rect_perfil[0]+rect_perfil[2])/ancho_mm,
+                 (rect_perfil[1]+rect_perfil[3]+1)/alto_mm,'Margen gráfico DPSH',
+                 ha='right',va='bottom',fontsize=6,color='#536579')
     if opciones["cajetin"]:
         h=altura_cajetin(ancho_mm,proyecto,opciones)
         for c in celdas_cajetin(proyecto,opciones,ancho_mm,escala_h,escala_v):

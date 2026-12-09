@@ -152,8 +152,30 @@ def verificar_dxf(raw, proyecto, sondeos, dpsh, zonas=(), tolerancia_m=1e-6, *,
         avisos.append('Revisar separacion vertical de guitarra y ensayos.')
     if colisiones:
         avisos.append(f'Revisar {len(colisiones)} posibles colisiones de textos CAD.')
-    grafica={'colisiones':colisiones,'rotulos_revisados':len(cajas),
-             'alcance':'Cajas estimadas por ezdxf; verificar fuentes y aspecto en CAD.'}
+    # Cruces de llamadas, medidos sobre las polilineas CAD, y contraste
+    # de las barras fisicas de papel; nunca se certifica una impresion real.
+    from shapely.geometry import LineString
+    guias=[]
+    for e in entidades:
+        if e.dxftype()=='LWPOLYLINE' and _metadatos(e).get('tipo')=='llamada_ensayo':
+            puntos=list(e.get_points('xy'))
+            if len(puntos)>1: guias.append((e.dxf.handle,LineString(puntos)))
+    cruces=[(a,b) for i,(a,g) in enumerate(guias) for b,h in guias[:i] if g.crosses(h)]
+    if cruces: avisos.append(f'Revisar {len(cruces)} cruces de llamadas CAD.')
+    calibracion=[]
+    if 'GeoPerfil' in doc.layout_names():
+        for e in doc.layout('GeoPerfil').query('LINE'):
+            m=_metadatos(e)
+            if m.get('tipo')!='calibracion_papel': continue
+            longitud=float(e.dxf.start.distance(e.dxf.end))
+            eje=m['eje']
+            denom=escalas.get('horizontal' if eje=='H' else 'vertical')
+            esperado=float(m['equivalente_m'])
+            ok=math.isclose(longitud,float(m['longitud_mm']),abs_tol=1e-6) and denom is not None and math.isclose(longitud*denom/1000,esperado,rel_tol=1e-6)
+            calibracion.append({'eje':eje,'longitud_mm':longitud,'equivalente_m':esperado,'correcto':ok})
+            if not ok: errores.append('Referencia de calibracion incoherente.')
+    grafica={'colisiones':colisiones,'rotulos_revisados':len(cajas),'cruces_llamadas':cruces,
+             'calibracion_papel':calibracion,'alcance':'Cajas estimadas por ezdxf; verificar fuentes y aspecto en CAD.'}
     return {'control_grafico':grafica,'correcto':not errores,'errores':errores,'avisos':avisos,'entidades_modelo':len(entidades),
             'anclas_esperadas':len(esperados),'llamadas_ensayo':llamadas,'areas':areas,'escalas_efectivas':escalas,
             'alcance':'Estructura y geometria del modelo reabierto; impresion fisica no verificada.'}

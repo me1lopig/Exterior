@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import replace
-from io import BytesIO, StringIO
+from io import BytesIO
 import json
 from zipfile import ZipFile, ZIP_DEFLATED
 
