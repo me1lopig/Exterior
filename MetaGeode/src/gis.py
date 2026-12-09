@@ -85,9 +85,9 @@ def orthophoto(area,size):
 def list_layers(url):
     return [l for l in jget(url).get('layers',[]) if not l.get('subLayerIds')]
 
-def export_layer(url,lid,area,size):
+def export_layer(url,lid,area,size,extra=None):
     # Request metadata first, to reject any silently expanded extent or wrong CRS.
-    data=jget(url+'/export',{'bbox':','.join(map(str,area.bbox)),'bboxSR':area.epsg,'imageSR':area.epsg,'size':f'{size[0]},{size[1]}','format':'png32','transparent':'true','layers':f'show:{lid}','dpi':96})
+    data=jget(url+'/export',{'bbox':','.join(map(str,area.bbox)),'bboxSR':area.epsg,'imageSR':area.epsg,'size':f'{size[0]},{size[1]}','format':'png32','transparent':'true','layers':f'show:{lid}','dpi':96,**(extra or {})})
     e=data.get('extent',{}); sr=e.get('spatialReference',{})
     if sr.get('latestWkid',sr.get('wkid'))!=area.epsg: raise ServiceError('CRS de imagen no coincide con UTM solicitado')
     try: actual=tuple(e[k] for k in ('xmin','ymin','xmax','ymax'))
@@ -117,7 +117,7 @@ def query_attributes(url,lid,area):
     return rows
 
 def local_legend(entries,renderer,rows,display_field):
-    """Filter only when unique-value field mapping is unambiguous. Keep full legend otherwise."""
+    """Legacy v0.1 compatibility only; UI now uses src.legends with vector QC."""
     if not rows: return [], 'Sin elementos intersectados'
     if renderer.get('type')=='simple': return [(e,'') for e in entries], 'Simbología simple'
     field=renderer.get('field1')

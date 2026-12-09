@@ -1,2 +1,5 @@
-...................                                                      [100%]
-19 passed in 3.47s
+..........................................                               [100%]
+42 passed in 1.69s
+
+Pruebas offline con datos sinteticos y respuestas simuladas. Compilacion Python correcta.
+No se ha podido probar Streamlit ni la conexion HTTP real a IGME/PNOA: Streamlit no instalado y fallo de DNS externo en este entorno.

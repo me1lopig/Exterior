@@ -35,19 +35,41 @@ def png(fig):
     b=BytesIO(); fig.savefig(b,format='png',dpi=180); return b.getvalue()
 
 def legend_pages(legends):
+    """Paginate local legends without discarding entries or descriptions."""
     for group in legends:
-        entries=group['entries']; lines=entries[:120] or [(dict(label='—'),group['status'])]
-        for start in range(0,len(lines),12):
-            fig=plt.figure(figsize=(8.27,11.69)); fig.text(.07,.96,'LEYENDA CARTOGRÁFICA',fontsize=17,weight='bold'); fig.text(.07,.925,group['title'][:110],fontsize=10,weight='bold'); fig.text(.07,.89,'\n'.join(textwrap.wrap(group['status'],95)),fontsize=8)
-            for i,(entry,desc) in enumerate(lines[start:start+12]):
-                y=.82-i*.061
+        entries=group['entries']; lines=(entries[:120] if group.get('catalog_only') else entries) or [(dict(label='—'),group['status'])]
+        items=[]
+        for entry,desc in lines:
+            wrapped=textwrap.wrap(str(desc),95) or ['']
+            for i in range(0,len(wrapped),30):
+                label=str(entry.get('label','')) or '(sin etiqueta)'
+                items.append((entry,label+(' (cont.)' if i else ''),wrapped[i:i+30]))
+        pages=[]; page=[]; used=0
+        for entry,label,desc_lines in items:
+            labels=textwrap.wrap(label,90) or ['']
+            height=max(.057,.020+.013*(len(labels)+len(desc_lines)))
+            if page and used+height>.71:
+                pages.append(page); page=[]; used=0
+            page.append((entry,labels,desc_lines,height)); used+=height
+        if page: pages.append(page)
+        for page_no,page in enumerate(pages,1):
+            fig=plt.figure(figsize=(8.27,11.69)); fig.text(.07,.96,'LEYENDA CARTOGRÁFICA',fontsize=17,weight='bold')
+            fig.text(.07,.925,group['title'][:110],fontsize=10,weight='bold')
+            status=textwrap.wrap(group['status'],105)
+            fig.text(.07,.895,'\n'.join(status[:4]),fontsize=8,va='top')
+            y=.825
+            for entry,labels,desc_lines,height in page:
                 data=symbol_bytes(entry)
                 if data:
-                    ax=fig.add_axes([.07,y-.015,.07,.045]); ax.imshow(Image.open(BytesIO(data)).convert('RGBA')); ax.axis('off')
-                fig.text(.17,y+.013,str(entry.get('label',''))[:100] or '(sin etiqueta)',fontsize=9,weight='bold')
-                d=textwrap.wrap(desc,95); fig.text(.17,y-.005,'\n'.join(d[:3])+(' … (ver JSON)' if len(d)>3 else ''),fontsize=8,va='top')
-            suffix='Ver catálogo completo en JSON' if len(entries)>120 else 'Símbolos sin transparencia aplicada'
-            fig.text(.07,.045,f'{start+1}–{min(start+12,len(lines))} de {len(entries) or 1} | {suffix}',fontsize=8)
+                    try: im=Image.open(BytesIO(data)).convert('RGBA')
+                    except (OSError,ValueError): im=None
+                    if im is not None:
+                        ax=fig.add_axes([.07,y-.035,.07,.040]); ax.imshow(im); ax.axis('off')
+                fig.text(.17,y,'\n'.join(labels),fontsize=9,weight='bold',va='top')
+                fig.text(.17,y-.014*len(labels),'\n'.join(desc_lines),fontsize=8,va='top')
+                y-=height
+            suffix='Catálogo completo en JSON; PDF limitado a 120' if group.get('catalog_only') and len(entries)>120 else 'Símbolos originales; sin transparencia aplicada'
+            fig.text(.07,.045,f'Página {page_no}/{len(pages)} | {len(entries)} entradas | {suffix}',fontsize=8)
             yield fig
 
 def pdf(fig,legends):
@@ -57,12 +79,13 @@ def pdf(fig,legends):
         for page in legend_pages(legends): p.savefig(page); plt.close(page)
     return b.getvalue()
 
-def bundle(fig,legends,metadata,area,attrs,raw_images):
+def bundle(fig,legends,metadata,area,attrs,raw_images,inventory=None):
     b=BytesIO()
     with zipfile.ZipFile(b,'w',zipfile.ZIP_DEFLATED) as z:
         z.writestr('mapa.png',png(fig)); z.writestr('mapa_y_leyenda.pdf',pdf(fig,legends))
         z.writestr('metadatos.json',json.dumps(metadata,ensure_ascii=False,indent=2)); z.writestr('area.geojson',json.dumps(area.geojson(),ensure_ascii=False))
-        z.writestr('leyendas.json',json.dumps(legends,ensure_ascii=False))
+        z.writestr('leyendas.json',json.dumps([{k:v for k,v in g.items() if k!='records'} for g in legends],ensure_ascii=False))
+        if inventory is not None: z.writestr('inventario_geologico.json',json.dumps(inventory,ensure_ascii=False))
         for name,rows in attrs.items():
             if rows is None: continue
             z.writestr(f'atributos/{name}.json',json.dumps(rows,ensure_ascii=False))

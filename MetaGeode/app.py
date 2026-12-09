@@ -5,13 +5,16 @@ import streamlit as st
 import pandas as pd
 import matplotlib.pyplot as plt
 from src.gis import (Area, SERVICES, CRS_OPTIONS, GEODE, GEODE_NAMES, PNOA, ServiceError,
-    list_layers, orthophoto, export_layer, jget, legend_for, symbol_bytes)
+    list_layers, orthophoto, jget, symbol_bytes)
 from src.render import map_figure, png, pdf, bundle, WARNING
+from src.legends import query_local_legend, compose_legends, export_checked_layer, inventory
+from shapely.geometry import Polygon
+from shapely.errors import ShapelyError
 from PIL import Image, ImageDraw
 
 st.set_page_config(page_title='GeoIGME | Cartografía geotécnica',layout='wide')
 st.title('GeoIGME · Geological Map Extractor')
-st.caption('v0.1 · IGME-CSIC / IGN-CNIG · Consulta y documentación cartográfica en UTM')
+st.caption('v0.2 · IGME-CSIC / IGN-CNIG · Consulta y documentación cartográfica en UTM')
 st.sidebar.header('1 · Emplazamiento')
 project=st.sidebar.text_input('Proyecto / referencia (no se envía al proveedor)', 'Ejemplo de consulta')
 crs_name=st.sidebar.selectbox('Sistema de referencia y huso',list(CRS_OPTIONS),index=1)
@@ -46,7 +49,7 @@ for service in selected_services:
     for lid in chosen: choices.append((service,url,lid,ids[lid]))
 if len(choices)>12: st.error('Selecciona como máximo 12 capas por consulta.'); st.stop()
 res=st.sidebar.select_slider('Resolución de descarga (lado mayor, px)',options=[800,1200,1600,2000],value=1600)
-filter_legend=st.sidebar.checkbox('Intentar filtrar leyenda al área',True)
+filter_legend=st.sidebar.checkbox('Leyenda local: unidades potencialmente visibles',True,help='Recorte vectorial, simbología oficial y comprobación de alfa. Desactivar solo para consultar el catálogo completo, no equivalente a las unidades presentes.')
 st.sidebar.caption('La consulta transmite coordenadas y extensión a los servidores públicos seleccionados. No se envían nombres ni informes.')
 consent=st.sidebar.checkbox('Autorizo la consulta externa de estas coordenadas',False,disabled=demo)
 # Render settings deliberately excluded from retrieval signature.
@@ -67,20 +70,24 @@ def synthetic_layer(lid,size):
     return im
 
 if st.sidebar.button('Consultar / actualizar cartografía',type='primary',disabled=not (demo or consent)):
-    images={}; legends={}; attrs={}; errors=[]; scales={}; size=area.size(res)
+    images={}; legends={}; attrs={}; errors=[]; scales={}; methods={}; size=area.size(res)
     with st.status('Consultando fuentes…',expanded=True) as status:
         if base_on:
             try: images['pnoa']=(synthetic(area,size) if demo else orthophoto(area,size),area.bbox)
             except ServiceError as exc: errors.append(f'PNOA: {exc}')
-        legend_cache={}
+        legend_cache={}; service_cache={}
         for service,url,lid,name in choices:
             key=f'{list(SERVICES).index(service)}_{lid}'; st.write(f'{service} · {name}')
+            layer_meta=None
             try:
                 if demo: images[key]=(synthetic_layer(lid,size),area.bbox); scales[key]=None
                 else:
-                    im,ext,scale=export_layer(url,lid,area,size); images[key]=(im,ext); scales[key]=scale
+                    if url not in service_cache: service_cache[url]=jget(url)
+                    layer_meta=jget(f'{url}/{lid}')
+                    im,ext,scale,method=export_checked_layer(url,lid,area,size,service_cache[url],layer_meta); images[key]=(im,ext); scales[key]=scale; methods[key]=method
                     if im.getchannel('A').getextrema()[1]==0: errors.append(f'{name}: imagen transparente; sin cobertura o fuera de rango de escala.')
             except ServiceError as exc: errors.append(f'{name}: {exc}')
+            records=None; qc={}
             try:
                 if demo:
                     import base64
@@ -88,16 +95,26 @@ if st.sidebar.button('Consultar / actualizar cartografía',type='primary',disabl
                     for label,color in ([('A','#e6b968'),('B','#8dbbc7')] if lid==8 else [('Símbolo sintético','#373737')]):
                         b=BytesIO(); Image.new('RGBA',(24,16),color).save(b,'PNG'); entries.append(({'label':label,'imageData':base64.b64encode(b.getvalue()).decode()},'Ejemplo ficticio'))
                     state='DEMOSTRACIÓN — no es leyenda IGME'; rows=[]
+                    if lid==8 and filter_legend:
+                        X0,Y0,X1,Y1=area.bbox; mid=X0+.5*area.width; low=X0+.65*area.width
+                        raw=[e for e,d in entries]
+                        features=[({'CODE_UNIO':'A','CODE_COTR':'A','ZONA':'DEMO','DESC_UNIT':'Unidad sintética A'},Polygon([(X0,Y1),(mid,Y1),(low,Y0),(X0,Y0)])),({'CODE_UNIO':'B','CODE_COTR':'B','ZONA':'DEMO','DESC_UNIT':'Unidad sintética B'},Polygon([(mid,Y1),(X1,Y1),(X1,Y0),(low,Y0)]))]
+                        meta={'geometryType':'esriGeometryPolygon','drawingInfo':{'renderer':{'type':'uniqueValue','field1':'CODE_COTR','uniqueValueInfos':[{'value':'A','label':'A'},{'value':'B','label':'B'}]}}}
+                        records,qc=inventory(features,raw,meta,area,10000); rows=[r for r,g in features]; entries=[]
                 else:
                     if url not in legend_cache: legend_cache[url]=jget(url+'/legend').get('layers',[])
                     raw=next((l.get('legend',[]) for l in legend_cache[url] if l.get('layerId')==lid),[])
                     if not raw: raise ServiceError('No se han recibido símbolos oficiales')
-                    if filter_legend: entries,state,rows=legend_for(url,lid,raw,area)
-                    else: entries,state,rows=[(e,'') for e in raw],'Catálogo completo (sin filtro)',None
-                legends[key]={'title':f'{service} · {name}','entries':entries,'status':state}; attrs[key]=rows
-            except ServiceError as exc:
+                    if filter_legend:
+                        layer_meta=layer_meta or jget(f'{url}/{lid}')
+                        records,qc,rows=query_local_legend(url,lid,area,size,raw,layer_meta,scales.get(key))
+                        entries=[]; state='Leyenda local: unidades recortadas, comprobación conservadora de visibilidad'
+                    else: entries,state,rows=[(e,'') for e in raw],'Catálogo completo (sin filtro; NO representa presencia local)',None
+                legends[key]={'title':f'{service} · {name}','entries':entries,'status':state,'catalog_only':not filter_legend}; attrs[key]=rows
+                if records is not None: legends[key].update(records=records,qc=qc)
+            except (ServiceError,ValueError,TypeError,ShapelyError) as exc:
                 errors.append(f'Leyenda {name}: {exc}'); legends[key]={'title':f'{service} · {name}','entries':[],'status':f'No disponible: {exc}'}
-        st.session_state['result']={'config':config,'images':images,'legends':legends,'attrs':attrs,'errors':errors,'scales':scales,'timestamp':datetime.now(timezone.utc).isoformat()}
+        st.session_state['result']={'config':config,'images':images,'legends':legends,'attrs':attrs,'errors':errors,'scales':scales,'methods':methods,'timestamp':datetime.now(timezone.utc).isoformat()}
         status.update(label='Consulta finalizada',state='complete' if not errors else 'error',expanded=False)
 result=st.session_state.get('result')
 if not result or result['config']!=config:
@@ -115,7 +132,7 @@ grid=st.sidebar.number_input('Intervalo UTM (m; 0 = automático)',min_value=0,va
 if grid and max(w,h)/grid>30: st.error('Intervalo demasiado pequeño: máximo 30 divisiones por eje.'); st.stop()
 # Draw bottom to top; polygon layer 8 before lines/labels in GEODE.
 order=sorted(choices,key=lambda c:(list(SERVICES).index(c[0]),-c[2]))
-stack=[]; raw_images=[]; active_legends=[]; opacity={}
+stack=[]; keyed_stack=[]; raw_images=[]; opacity={}
 for service,url,lid,name in order:
     key=f'{list(SERVICES).index(service)}_{lid}'
     if key not in result['images']: continue
@@ -123,12 +140,14 @@ for service,url,lid,name in order:
     opacity[key]=a
     if a>0:
         im,ext=result['images'][key]; stack.append((im,ext,a)); raw_images.append((key,im,ext))
-        if key in result['legends']: active_legends.append(result['legends'][key])
+        keyed_stack.append((key,im,ext,a))
 if 'pnoa' in result['images'] and base_alpha>0:
     im,ext=result['images']['pnoa']; item=(im,ext,base_alpha)
     stack=stack+[item] if base_top else [item]+stack; raw_images.append(('pnoa',im,ext))
+    keyed=('pnoa',im,ext,base_alpha); keyed_stack=keyed_stack+[keyed] if base_top else [keyed]+keyed_stack
 if not stack: st.warning('Todas las capas están ocultas.'); st.stop()
-metadata={'version':'0.1','proyecto':project,'fecha_consulta_utc':result['timestamp'],'epsg':area.epsg,'centro_utm':[x,y],'bbox_utm':area.bbox,'dimensiones_m':[w,h],'demo':demo,'opacidad':opacity,'opacidad_pnoa':base_alpha,'pnoa_arriba':base_top,'cuadricula_m':grid,'cuadricula_visible':show_grid,'centro_visible':show_center,'servicios':[{'servicio':s,'url':u,'id':i,'nombre':n} for s,u,i,n in choices],'url_pnoa':PNOA if base_on else None,'escalas_servidor':result['scales'],'errores':result['errors'],'advertencia':WARNING}
+active_legends,local_inventory=compose_legends(keyed_stack,result['legends'],area,area.size(res))
+metadata={'version':'0.2','proyecto':project,'fecha_consulta_utc':result['timestamp'],'epsg':area.epsg,'centro_utm':[x,y],'bbox_utm':area.bbox,'dimensiones_m':[w,h],'demo':demo,'opacidad':opacity,'opacidad_pnoa':base_alpha,'pnoa_arriba':base_top,'cuadricula_m':grid,'cuadricula_visible':show_grid,'centro_visible':show_center,'servicios':[{'servicio':s,'url':u,'id':i,'nombre':n} for s,u,i,n in choices],'url_pnoa':PNOA if base_on else None,'escalas_servidor':result['scales'],'metodos_imagen':result.get('methods',{}),'control_leyenda':{k:v['qc'] for k,v in local_inventory.items()},'errores':result['errors'],'advertencia':WARNING}
 notes=('DATOS SINTÉTICOS · ' if demo else '')+('Consulta parcial; revisar avisos · ' if result['errors'] else '')+result['timestamp'][:10]+' UTC'
 fig=map_figure(area,stack,('DEMO · ' if demo else '')+project,grid,show_grid,show_center,notes,'Datos sintéticos' if demo else 'Fuentes: IGME-CSIC / PNOA IGN-CNIG')
 tab1,tab2,tab3=st.tabs(['Mapa UTM','Leyendas y atributos','Documentación de salida'])
@@ -137,26 +156,37 @@ with tab1:
     st.caption(WARNING)
     st.caption('Orden de superposición: base PNOA (intercambiable) y capas de cada servicio de abajo arriba. Norte de cuadrícula, no norte verdadero.')
 with tab2:
+    st.caption('La leyenda local es conservadora: identifica clases y unidades por atributos y comprueba su contribución raster aproximada, no atribuye cada píxel a una unidad. Consulta el inventario para todas las exclusiones y discrepancias.')
     for i,group in enumerate(active_legends):
         with st.expander(group['title'],expanded=i==0):
-            st.caption(group['status']); entries=group['entries']; st.write(f'{len(entries)} símbolos')
+            st.caption(group['status']); entries=group['entries']; st.write(f'{len(entries)} entradas de leyenda')
             if entries:
                 page=st.number_input('Página de símbolos',1,max(1,(len(entries)+29)//30),1,key=f'pg{i}')
                 for e,desc in entries[(page-1)*30:page*30]:
                     c1,c2=st.columns([1,8]); b=symbol_bytes(e)
                     if b: c1.image(b,width=42)
                     c2.write(str(e.get('label','')) or '(sin etiqueta)'); c2.caption(desc)
+    if local_inventory:
+        st.subheader('Inventario vectorial: todas las unidades del área')
+        st.caption('Incluye unidades presentes aunque no se visualicen. Área y porcentaje son del rectángulo UTM, no del mapa visible. Los solapes pueden elevar la suma por encima del 100%.')
+        for key,inv in local_inventory.items():
+            with st.expander(inv['title']+' · Inventario'):
+                st.json(inv['qc'],expanded=False)
+                table=[{k:v for k,v in r.items() if k not in ('simbolo','geometria_utm')} for r in inv['records']]
+                if table: st.dataframe(pd.DataFrame(table),hide_index=True)
+                else: st.info('No se han encontrado elementos con geometría dentro del rectángulo.')
     for key,rows in result['attrs'].items():
         if rows is not None and rows:
             st.write(f'Atributos consultados: {result["legends"][key]["title"]}'); st.dataframe(pd.DataFrame(rows),hide_index=True)
 with tab3:
-    st.write('El PNG y el PDF reproducen el mapa con las opacidades actuales. El ZIP añade leyendas completas consultadas, atributos, GeoJSON y capas PNG georreferenciadas (PGW + PRJ).')
+    st.write('El PNG y PDF reproducen el mapa con las opacidades actuales. El ZIP añade leyendas, inventario vectorial con estados, atributos, GeoJSON del rectángulo y capas PNG georreferenciadas (PGW + PRJ).')
     st.download_button('Descargar plano PNG',png(fig),'geoigme_mapa.png','image/png')
     st.download_button('Descargar metadatos JSON',json.dumps(metadata,ensure_ascii=False,indent=2),'geoigme_metadatos.json','application/json')
-    if any(len(g['entries'])>120 for g in active_legends): st.warning('Leyenda extensa: PDF limitado a 120 símbolos por capa, catálogo completo en JSON dentro del ZIP.')
+    if local_inventory: st.download_button('Descargar inventario local JSON',json.dumps(local_inventory,ensure_ascii=False,indent=2),'geoigme_inventario.json','application/json')
+    if any(g.get('catalog_only') and len(g['entries'])>120 for g in active_legends): st.warning('Catálogo completo: PDF limitado a 120 símbolos por capa, catálogo completo en JSON dentro del ZIP. La leyenda local no se trunca.')
     if st.button('Preparar PDF y paquete GIS'):
         with st.spinner('Generando documentación…'):
-            st.session_state['export']=(metadata,pdf(fig,active_legends),bundle(fig,active_legends,metadata,area,result['attrs'],raw_images))
+            st.session_state['export']=(metadata,pdf(fig,active_legends),bundle(fig,active_legends,metadata,area,result['attrs'],raw_images,local_inventory))
     export=st.session_state.get('export')
     if export and export[0]==metadata:
         st.download_button('Descargar PDF con leyendas',export[1],'geoigme_mapa_leyenda.pdf','application/pdf')

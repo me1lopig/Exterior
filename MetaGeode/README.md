@@ -1,43 +1,50 @@
-# GeoIGME v0.1 — Extractor de cartografía para geotecnia
+# MetaGeode / GeoIGME v0.2 — Extractor de cartografía para geotecnia
 
-Prototipo independiente. El mapa usa coordenadas UTM reales, no una captura de un visor Web Mercator. El centro y las dimensiones definen un rectángulo alineado con los ejes. Huso y datum explícitos: ETRS89 29/30/31 y REGCAN95 28. No se convierte ED50 automáticamente.
+Aplicación Streamlit para consulta geológica, ortofoto PNOA, mapas UTM y documentación. Versión de corrección del motor de leyendas. Estado: verificada computacionalmente con datos sintéticos y respuestas simuladas; pendiente de contraste en vivo y revisión profesional.
 
-## Instalación (Python 3.11 o 3.12)
+## Instalación
 
-Windows PowerShell, desde el directorio descomprimido:
+Python 3.11 o 3.12. Desde la carpeta `MetaGeode`:
 
-```powershell
-py -3.11 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe -m pytest -q
-.venv\Scripts\python.exe -m streamlit run app.py
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate; Linux/macOS: source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m streamlit run app.py
 ```
 
-Linux/macOS: `python3 -m venv .venv`, `source .venv/bin/activate`, `pip install -r requirements.txt`, `pytest -q`, `streamlit run app.py`.
+Streamlit Community Cloud: repositorio `me1lopig/Exterior`, rama `main`, archivo `MetaGeode/app.py`. No publicar coordenadas confidenciales; para proyectos reales, usar alojamiento privado autorizado. Las consultas transmiten únicamente geometría y parámetros cartográficos a los servidores públicos, previa autorización en la interfaz. No hay almacenamiento persistente de proyectos.
 
-Streamlit Community Cloud: subir este directorio a un repositorio, elegir `app.py` y Python 3.11/3.12. Para proyectos de empresa, preferir servidor privado autorizado; no publicar coordenadas confidenciales. No hay almacenamiento persistente ni envío de nombres de obras. Las consultas de cartografía transmiten coordenadas a servicios públicos y requieren autorización explícita en la interfaz.
+## Uso
 
-## Prueba sin conexión
+1. Introducir coordenadas del centro UTM, huso y datum (ETRS89 29/30/31 o REGCAN95 28), anchura y altura en m. No se convierte ED50 automáticamente.
+2. Elegir PNOA, servicios y capas. Activar «Leyenda local: unidades potencialmente visibles» (por defecto), autorizar la consulta y pulsar Consultar.
+3. Ajustar opacidad, posición de PNOA, centro y cuadrícula. Los ejes están en metros UTM; norte de cuadrícula y escala gráfica en la proyección.
+4. Consultar las pestañas de mapa, leyenda e inventario; exportar PNG, PDF, JSON y paquete GIS con PNG + PGW + PRJ y GeoJSON del rectángulo.
+5. Modo demostración sin internet: X=350000, Y=4200000, EPSG:25830, 2000 x 2000 m. Capa 8: dos polígonos ficticios con ocupaciones del 57,5% y 42,5%; poner la ortofoto opaca por encima debe dejar la leyenda local sin candidatos. Todos los datos demo son ficticios.
 
-Activar modo Demostración. Ejemplo: EPSG:25830, X=350000, Y=4200000, 2000 x 2000 m. Pulsar Consultar. Se muestran colores, líneas y ortofoto **ficticios**, no datos de campo ni del IGME. Ajustar opacidad y exportar. Los resultados demo quedan marcados. Solo las capas 8, 7 y 0 tienen representación sintética.
+## Motor de leyendas v0.2
 
-## Consulta real
-
-1. Introducir X, Y, datum/huso, anchura, altura. Verificar posición WGS84 mostrada. Elegir PNOA y servicios IGME; GEODE incluye 10 capas. Los catálogos de servicios temáticos se obtienen en vivo. Elegir capas, autorizar la consulta externa y pulsar Consultar.
-2. El motor pide PNOA vía WMS GetCapabilities/GetMap y cada capa IGME vía ArcGIS REST export, en el EPSG de entrada. Verifica tamaño, CRS y extensión reportada para las capas IGME; tolera diferencias de redondeo de hasta dos píxeles y representa la extensión real. Si no responde, se muestra aviso, sin inventar información.
-3. Ajustar opacidad individual, posición de PNOA, cuadrícula y centro sin volver a descargar. Los ejes están en metros UTM; la flecha señala norte de cuadrícula y la barra representa distancia en la proyección. No es escala de terreno corregida.
-4. Leyendas: se recuperan los símbolos oficiales de `/legend`. Se intenta filtrar por los elementos que intersectan el rectángulo (consulta por IDs, lotes y campo de renderer). Cuando el filtro no se puede aplicar de modo inequívoco, se conserva catálogo completo con aviso; no equivale a unidades presentes. Una capa puede tener símbolos en su leyenda aunque no se dibuje a la escala solicitada. No se inventan descripciones. La escala de visualización no aumenta la resolución de origen.
-5. Exportación: PNG del plano, PDF con páginas de leyenda (máximo 120 símbolos por capa, indicación si se supera), JSON completo de leyendas consultadas y atributos recuperados, GeoJSON de rectángulo con coordenadas longitud/latitud WGS84 (vértices transformados), imágenes de capas visibles con world file PGW y PRJ para GIS. Los PNG de capas individuales son sin opacidad aplicada; la composición del plano sí incorpora opacidad. Las imágenes no son un producto vectorial. El PDF contiene la fecha de consulta, no la fecha del vuelo PNOA; la fecha exacta de vuelo no se recupera en esta versión.
+- `src/legends.py`: consulta de IDs completos, lotes vectoriales GeoJSON WGS84 y transformación al UTM de entrada; geometría recortada con Shapely y precisión numérica de 1 micrómetro. Se descartan contactos exclusivamente de borde para polígonos y contactos puntuales para líneas. Una geometría inválida o respuesta incompleta impide presentar un inventario local como completo.
+- Correspondencia oficial preferente por `values` del servicio `/legend`, o por `value` → `label` inequívoco del renderer; se admite `uniqueValue` de varios campos y renderer simple. Otros renderers o códigos no resueltos figuran como no identificados, sin inventar colores ni introducir todo el catálogo. Se detectan símbolos transparentes por renderer/PNG y límites de escala de capa.
+- Agrupación por zona, unidad, código de símbolo, descripción y edades; no por color. Unión de recintos de cada unidad para evitar duplicidades internas. Área planimétrica UTM y porcentaje respecto al rectángulo completo, no a la superficie visible. Se informa de cobertura, huecos y exceso de suma de áreas respecto de la unión (no es el área de solape único si hay más de dos clases superpuestas).
+- Contraste opcional automático con `/queryLegends` usando extensión, tamaño y `returnVisibleOnly=true`. Si no está disponible, se señala. La respuesta confirma clases, no unidades individuales ni píxeles. Discrepancias se conservan en inventario y se excluyen de la leyenda candidata.
+- Imágenes individuales: consulta REST normal en servicio no fusionado; en caché fusionada, exportación `dynamicLayers` si el servicio la admite y, si no, WMS con nombre de capa inequívoco. Nunca se usa deliberadamente una tesela fusionada como capa individual. Validación de extensión y CRS en REST; escala WMS nominal a partir del tamaño de píxel de 0,28 mm. En caso de fallo no se inventa una capa.
+- Visibilidad candidata: se alinea el alfa de cada imagen al rectángulo y a la rejilla de descarga; para cada unidad se intersectan centros de píxel con su geometría, el alfa y la transmitancia de las capas superiores (umbral de contribución 1/255). Las líneas y puntos usan huella aproximada de medio píxel diagonal. La opacidad cero o la ocultación total dejan la unidad fuera de la leyenda; el inventario la conserva. Es una comprobación conservadora, no atribución exacta de píxeles de una capa rasterizada. Las tramas, bordes, símbolos desplazados, antialias, solapes dentro de una capa o diferencias en la renderización del servidor pueden producir candidatos incorrectos o no detectar elementos subpíxel. El estado muestra esas limitaciones, no se afirma correspondencia exacta. La rejilla es la de descarga, no la de pantalla o PDF final.
+- En modo local, la leyenda PDF no trunca entradas y pagina las descripciones. El catálogo completo se consulta solo si se desactiva el filtro; no representa presencia local y se limita a 120 símbolos en PDF, conservando el JSON. El paquete GIS añade `inventario_geologico.json`, con geometrías UTM, símbolos originales, áreas, estados de visibilidad y QC. Estas geometrías están en EPSG indicado en metadatos, no son GeoJSON RFC7946 de intercambio. El GeoJSON del rectángulo sí usa longitud/latitud WGS84.
+- Las funciones de filtrado v0.1 en `src/gis.py` se conservan exclusivamente por compatibilidad y pruebas históricas, no se llaman desde la interfaz v0.2.
 
 ## Fuentes
 
 - GEODE: https://info.igme.es/cartografiadigital/geologica/Geode.aspx
 - ArcGIS REST: https://mapas.igme.es/gis/rest/services/Cartografia_Geologica/IGME_Geode_50/MapServer
+- Recintos: https://mapas.igme.es/gis/rest/services/Cartografia_Geologica/IGME_Geode_50/MapServer/8
+- WMS: https://mapas.igme.es/gis/services/Cartografia_Geologica/IGME_Geode_50/MapServer/WMSServer
 - Leyenda: https://mapas.igme.es/gis/rest/services/Cartografia_Geologica/IGME_Geode_50/MapServer/legend
-- Servicios temáticos: https://mapas.igme.es/gis/rest/services/Cartografia_Tematica
-- PNOA: https://pnoa.ign.es/pnoa-imagen/visualizadores-y-servicios-web
-- WMS: https://www.ign.es/wms-inspire/pnoa-ma
+- ArcGIS queryLegends: https://developers.arcgis.com/rest/services-reference/enterprise/query-legends-map-service/
+- PNOA: https://www.ign.es/wms-inspire/pnoa-ma
 
-## Estado y limitaciones
+## Validación y límites
 
-Pruebas computacionales offline con respuestas simuladas; servicios identificados mediante documentación pública. No hay conexión DNS a servicios externos en el entorno de creación y Streamlit no está instalado; no se ha probado arranque real, GetMap, export, query ni descarga de símbolos en vivo. Las versiones de las dependencias del núcleo se probaron en el entorno de creación; la versión Streamlit fijada requiere prueba de instalación. El primer ensayo local con internet es indispensable. Si la exportación de un servicio cacheado no permite dibujar capas individuales o reproyectar, el módulo informa del error (sin fallback a teselas). La cobertura y escalas disponibles dependen del servicio. No se han verificado las condiciones de reutilización masiva; conservar atribución y comprobar licencia antes de distribución o ingestión sistemática. Sin integración con bases internas, sin descarga masiva, sin análisis de distancias ni cálculo geotécnico. Cartografía regional: no sustituye la campaña de reconocimiento ni el criterio profesional.
+Ver `VALIDACION.txt`. No se ha instalado Streamlit en el entorno de creación ni podido conectar en vivo por DNS; no se ha verificado el despliegue, GetMap, export dinámico, queryLegends ni respuestas vectoriales reales. El catálogo de otras capas temáticas se hereda de v0.1; algunos renderers pueden no estar soportados y deben verificarse servicio a servicio. La fecha es de consulta, no la del vuelo PNOA. No se han comprobado condiciones de reutilización masiva; conservar atribución y comprobar licencia. La escala de visualización no aumenta la precisión original. La cartografía regional y las áreas calculadas no sustituyen una campaña de reconocimiento ni el criterio profesional.
