@@ -128,3 +128,24 @@ def test_paquete_hojas_recorta_y_mantiene_escalas():
             for control in hoja['controles'].values():
                 assert control['escalas_efectivas']==pytest.approx({'horizontal':100.,'vertical':100.})
     assert pro.exportacion['hoja']=='1 de 1'
+
+
+def test_plano_comun_preserva_modelo_y_textos():
+    from perfil_geologico.tests.test_cotas_inicio_v083 import escenario
+    from perfil_geologico.modelos.dominio import Proyecto
+    from perfil_geologico.servicios.exportacion import contactos_a_dxf
+    from perfil_geologico.servicios.papel_dxf import dxf_con_plano_comun
+    from io import StringIO
+    import ezdxf
+    datos,s,p,t=escenario()
+    pro=Proyecto(nombre='Perfil sintetico')
+    raw=contactos_a_dxf([],proyecto=pro,sondeos=s,dpsh=p,lecturas_dpsh=datos['Lecturas_DPSH'],
+                        intervalos=datos['Intervalos'],unidades=datos['Unidades'],terreno_puntos=t)
+    qc={}
+    resultado=dxf_con_plano_comun(raw,pro,s,datos['Intervalos'],datos['Unidades'],[],p,datos['Lecturas_DPSH'],.12,
+                                  terreno_puntos=t,control=qc)
+    a=ezdxf.read(StringIO(raw.decode())); b=ezdxf.read(StringIO(resultado.decode()))
+    assert len(a.modelspace())==len(b.modelspace())
+    assert 'GeoPerfil_Comun' in b.layout_names()
+    assert any('S-01' in e.dxf.text for e in b.layout('GeoPerfil_Comun').query('TEXT'))
+    assert qc['entidades']>20 and not b.audit().errors

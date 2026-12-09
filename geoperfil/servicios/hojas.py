@@ -107,6 +107,11 @@ def paquete_hojas(proyecto,sondeos,intervalos,unidades,contactos,dpsh,lecturas,e
                     control=verificar_dxf(raw,pr,s,d,zs,spt=spt,muestras=muestras,laboratorio=laboratorio,terreno_puntos=t)
                     if not control['correcto']: raise ValueError(str(control['errores']))
                     ficha['controles']['dxf']=control
+                    from perfil_geologico.servicios.papel_dxf import dxf_con_plano_comun
+                    comun={}
+                    raw=dxf_con_plano_comun(raw,*args,zonas=zs,rango_pk=rango,
+                        escala_papel=escalas,control=comun,**extras)
+                    ficha['controles']['dxf']['plano_comun']=comun
                     z.writestr(pref+'.dxf',raw)
                 for fmt in ('png','svg'):
                     if fmt in formatos:

@@ -1265,6 +1265,15 @@ def vista_exportacion() -> None:
                              "text/html", use_container_width=True)
     col3, col4 = st.columns(2)
     if dxf is not None:
+        if st.checkbox("Incluir presentación común con PNG/PDF en el DXF",value=True,key="dxf-comun"):
+            try:
+                from perfil_geologico.servicios.papel_dxf import dxf_con_plano_comun
+                dxf=dxf_con_plano_comun(dxf,proyecto,sondeos,datos["Intervalos"],_catalogo_interpretacion(),
+                    st.session_state.contactos,dpsh,datos["Lecturas_DPSH"],escala,
+                    zonas=st.session_state.zonas,rango_pk=rango,huella_proyecto=huella,**extras)
+                st.caption("DXF: presentación GeoPerfil_Comun y presentación CAD original; modelo editable en metros.")
+            except Exception as exc:
+                st.warning(f"Presentación común no disponible: {exc}. Se conserva el DXF original.")
         col3.download_button("Perfil DXF trazable", dxf, "perfil_geologico.dxf",
                              "application/dxf", use_container_width=True)
     if png is not None:

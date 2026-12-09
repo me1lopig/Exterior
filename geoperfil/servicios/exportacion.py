@@ -841,6 +841,7 @@ def _figura_perfil_documento(
     control_grafico: dict | None = None,
     pdf_paginas=None,
     escala_papel: tuple[float,float] | None = None,
+    destino_cad=None,
 ) -> bytes:
     """Composicion unica Matplotlib para PDF, PNG y SVG."""
     import matplotlib.pyplot as plt
@@ -1263,6 +1264,11 @@ def _figura_perfil_documento(
             'Keywords':f'GeoPerfil 2D; {huella_proyecto}',
         }
     try:
+        if destino_cad is not None:
+            from perfil_geologico.servicios.papel_dxf import anexar_plano
+            informe=anexar_plano(destino_cad,fig,escala_h,escala_v)
+            if control_grafico is not None: control_grafico['plano_cad_comun']=informe
+            return b""
         if pdf_paginas is not None:
             pdf_paginas.savefig(fig)
             return b""
