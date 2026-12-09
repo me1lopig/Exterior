@@ -1,8 +1,8 @@
-# GeoPerfil 2D v0.9.3 — Perfiles geológicos y geotécnicos
+# GeoPerfil 2D v0.9.4 — Perfiles geológicos y geotécnicos
 
 Aplicación Python/Streamlit para construir perfiles geológicos 2D a partir de campañas de reconocimiento. Permite importar datos de campo y laboratorio, revisar su calidad documental, interpretar manualmente la geología mediante MiniCAD y exportar perfiles y proyectos trazables.
 
-**Versión 0.9.3:** composición de planos, legibilidad de rótulos y control gráfico.
+**Versión 0.9.4:** composición común de papel, penetración hacia la derecha y paquete de hojas a escalas H/V fijas.
 
 > La interpretación de contactos, lentejones y unidades corresponde al técnico. La aplicación no deduce automáticamente la continuidad geológica, no transforma resultados de ensayos en parámetros de cálculo y no sustituye la revisión profesional.
 
@@ -65,7 +65,7 @@ Solo se puede aplicar una campaña validada cuando se han resuelto los conflicto
 
 Conserva las profundidades y golpes originales, representados como golpes/20 cm cuando corresponda al listado. El subtipo de penetración debe confirmarse documentalmente; el programa no presupone una norma DPSH, no interpreta automáticamente un rechazo y no convierte estos resultados en SPT. El nombre interno `Ensayos_DPSH` se mantiene por compatibilidad.
 
-La curva parte de la primera lectura real, sin inventar un valor de golpes a profundidad cero. La boca del reconocimiento conserva su PK y cota. La escala gráfica en m/golpe puede reducirse o cambiar el sentido del trazado para evitar invadir otros reconocimientos o exceder los límites del perfil; los datos originales no cambian.
+La curva parte de la primera lectura real, sin inventar un valor de golpes a profundidad cero. La boca del reconocimiento conserva su PK y cota. Todas las curvas crecen hacia la derecha, con la escala común solicitada y margen gráfico adicional; el dominio geológico no se prolonga. Los datos originales no cambian. El primer punto conserva su profundidad real.
 
 ### SPT (ISPT y ListadoLab)
 
@@ -219,7 +219,7 @@ python -m compileall -q geoperfil
 python -c "import runpy, pytest; runpy.run_path('geoperfil/app.py', run_name='geoperfil_test_bootstrap'); raise SystemExit(pytest.main(['geoperfil/tests', '-q']))"
 ```
 
-**Última ejecución de código comprobada (1/12/2026):** 158 pruebas superadas, 0 fallidas, en el commit [b9087a7](https://github.com/me1lopig/Exterior/commit/b9087a7cd359210f21c5898873f23900ffa934be), incluyendo las cinco nuevas regresiones de ListadoLab. Consulte el [resultado de GitHub Actions](https://github.com/me1lopig/Exterior/actions/runs/46653524143) y las [ejecuciones posteriores](https://github.com/me1lopig/Exterior/actions).
+**Pruebas de regresión:** consulte la ejecución de GitHub Actions correspondiente al commit desplegado. La v0.9.3 de partida superó 179 pruebas en main; la v0.9.4 incorpora pruebas específicas de composición, escalas y hojas.
 
 Las pruebas automatizadas no constituyen una certificación ni sustituyen la comprobación integral de la interfaz desplegada y de las salidas en CAD con campañas reales.
 
@@ -249,3 +249,14 @@ Consulte los documentos de cambios existentes: [v0.8.0](CAMBIOS_v0.8.0.md), [v0.
 - M34/M36: medición en milímetros de papel y estilo compartido por los documentos Matplotlib; los motores CAD y Matplotlib conservan diferencias de tipografía, escala y composición. Se muestran las escalas efectivas; no se garantiza igualdad exacta entre formatos.
 - M37/M39: PDF opcional de una o varias páginas consecutivas, con longitud máxima de tramo indicada por el usuario y numeración de hoja. La paginación automática DXF/PNG no se incluye en esta versión. Los perfiles multipágina ajustan su escala al espacio disponible, no garantizan una escala física común entre hojas.
 - Se mantiene el DXF R2010, los datos geológicos originales y la compatibilidad con los JSON anteriores. El anagrama vectorial oficial y la revisión física en AutoCAD/BricsCAD siguen pendientes.
+
+## Composición v0.9.4
+
+- M40: todas las curvas de penetración crecen a derecha sin reducir automáticamente los golpeos. El margen gráfico no pertenece al dominio geológico; se conserva la profundidad real de la primera lectura. Referencia N20 en Plotly/HTML, PNG/PDF/SVG y DXF cuando existe espacio suficiente.
+- M15/M31/M32/M33: guitarra de filas variables también en Plotly, distribución de llamadas mediante cajas tipográficas y control de cruces, leyenda en columnas ajustables. Las situaciones sin encaje se indican en el informe y no se borran datos.
+- M30/M34/M36: composición vectorial adicional `GeoPerfil_Comun` en DXF basada en la misma figura que PNG/PDF/SVG. Mantiene el modelo en metros y la presentación tradicional `GeoPerfil`. Las curvas Bézier se discretizan y las tramas, fuentes y espesores pueden variar en CAD. No se afirma identidad visual píxel a píxel.
+- M37: exportación opcional ZIP de hojas DXF/PNG/SVG y PDF multipágina, con PK originales, numeración y escalas H/V fijas. El paquete rechaza el tramo que no cabe, sin modificar silenciosamente la escala. Máximo 30 hojas. Los cortes de geometría son copias de presentación; no extrapolan terreno. Consulte `hojas.json`.
+- M19/M35: cajetín común con soporte de anagrama vectorial aprobado. Deposite únicamente el logo aislado en `assets/cemosa_logo.dxf`; si no existe se usa el texto CEMOSA. No se incluye un logotipo vectorial no verificado.
+- M20/M38: controles computacionales de escalas, llamadas, cajas y referencias de calibración. La impresión física al 100 % y la revisión visual en AutoCAD/BricsCAD requieren comprobación externa. Consulte `assets/README.md`.
+
+Los módulos de importación, proyección, persistencia y cálculo de la interpretación geológica no se modifican. Se conserva DXF R2010.

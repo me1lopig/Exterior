@@ -768,6 +768,8 @@ def contactos_a_dxf(
                 return papel.add_text(str(valor).replace("\\n"," ")[:180],
                     dxfattribs={"height":h,"layer":"CAJETIN","insert":(x,y)})
             if opciones["cajetin"]:
+                from perfil_geologico.calculos.logo import logo_oficial, dibujar_logo_cad
+                logo=logo_oficial()
                 bloque_cajetin = doc.blocks.new("GP_CAJETIN")
                 estilo = {"layer":"CAJETIN"}
                 valores = {}
@@ -779,6 +781,9 @@ def contactos_a_dxf(
                     if x>0:
                         bloque_cajetin.add_line((x,0),(x,h),dxfattribs=estilo)
                     bloque_cajetin.add_text(c["titulo"],dxfattribs={**estilo,"height":c["titulo_h"],"insert":(x+1,h-c["titulo_h"]-1)})
+                    if logo and c['tag']=='CONSULTORA':
+                        dibujar_logo_cad(bloque_cajetin,logo,(x+1,2,c['ancho']-2,h-7),estilo)
+                        continue
                     for i,valor in enumerate(c["lineas"]):
                         tag = c["tag"]+"_"+str(i+1)
                         yy = c["valor_y"]-i*c["valor_h"]*c["paso_linea"]
@@ -1211,6 +1216,8 @@ def _figura_perfil_documento(
                  (rect_perfil[1]+rect_perfil[3]+1)/alto_mm,'Margen gráfico DPSH',
                  ha='right',va='bottom',fontsize=6,color='#536579')
     if opciones["cajetin"]:
+        from perfil_geologico.calculos.logo import logo_oficial, dibujar_logo_figura
+        logo=logo_oficial()
         h=altura_cajetin(ancho_mm,proyecto,opciones)
         for c in celdas_cajetin(proyecto,opciones,ancho_mm,escala_h,escala_v):
             x=(10+c["x"])/ancho_mm
@@ -1218,6 +1225,9 @@ def _figura_perfil_documento(
                           transform=fig.transFigure,fill=False,edgecolor="#243447",linewidth=.5))
             fig.text(x+1/ancho_mm,(10+h-c["titulo_h"]-1)/alto_mm,c["titulo"],
                      fontsize=c["titulo_h"]*72/25.4,va="baseline",color="#243447")
+            if logo and c['tag']=='CONSULTORA':
+                dibujar_logo_figura(fig,logo,(10+c['x']+1,12,c['ancho']-2,h-7),(ancho_mm,alto_mm))
+                continue
             for i,valor in enumerate(c["lineas"]):
                 fig.text(x+1/ancho_mm,(10+c["valor_y"]-i*c["valor_h"]*c["paso_linea"])/alto_mm,valor,
                          fontsize=c["valor_h"]*72/25.4,va="baseline",color="#243447")

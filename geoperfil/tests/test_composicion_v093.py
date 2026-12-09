@@ -149,3 +149,18 @@ def test_plano_comun_preserva_modelo_y_textos():
     assert 'GeoPerfil_Comun' in b.layout_names()
     assert any('S-01' in e.dxf.text for e in b.layout('GeoPerfil_Comun').query('TEXT'))
     assert qc['entidades']>20 and not b.audit().errors
+
+
+def test_logo_vectorial_aislado(tmp_path):
+    import ezdxf
+    from perfil_geologico.calculos.logo import cargar_logo,ajustar_logo
+    doc=ezdxf.new('R2010')
+    e=doc.modelspace().add_lwpolyline([(0,0),(20,0),(20,10),(0,10)],close=True)
+    e.rgb=(0,90,160)
+    ruta=tmp_path/'logo_prueba.dxf'; doc.saveas(ruta)
+    logo=cargar_logo(str(ruta))
+    f=list(ajustar_logo(logo,(10,10,30,30)))[0]
+    assert f['color']==(0,90,160)
+    assert min(x for x,y in f['anillos'][0])==pytest.approx(10.)
+    assert max(x for x,y in f['anillos'][0])==pytest.approx(40.)
+    assert min(y for x,y in f['anillos'][0])==pytest.approx(17.5)

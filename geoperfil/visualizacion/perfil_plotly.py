@@ -9,7 +9,8 @@ import plotly.graph_objects as go
 from perfil_geologico.calculos.contactos import interpolar_contacto
 from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas, limite_grafico_dpsh, referencia_golpes
 from perfil_geologico.modelos.dominio import Contacto, Proyecto
-from perfil_geologico.calculos.presentacion import preparar_guitarra, niveles_guitarra
+from perfil_geologico.calculos.presentacion import preparar_guitarra
+from perfil_geologico.calculos.composicion import guitarra_compuesta, paso_impreso
 from perfil_geologico.calculos.presentacion_exportacion import dimensiones_papel
 from perfil_geologico.calculos.rotulos import situar_rotulo
 
@@ -317,52 +318,52 @@ def crear_figura_perfil(
     else:
         inicio, fin = xmin, xmax
     fin_grafico=limite_grafico_dpsh(dpsh,lecturas_dpsh,escala_dpsh,(inicio,fin)) if mostrar_dpsh else fin
-    guitarra = preparar_guitarra(sondeos, dpsh, (inicio, fin),
-                                 float(paso_guitarra or getattr(proyecto, 'guitarra_paso_m', 50.0)),
-                                 terreno_puntos=terreno_puntos)
+    ancho_g=max(35.,dimensiones_papel(opciones)[0]*.72*(fin-inicio)/(fin_grafico-inicio))
+    paso=paso_impreso((inicio,fin),paso_guitarra or proyecto.guitarra_paso_m,ancho_g,proyecto.texto_guitarra_pt)
+    guitarra=preparar_guitarra(sondeos,dpsh,(inicio,fin),paso,terreno_puntos=terreno_puntos)
+    alto_g=0.; proporcion_g=0.; inicio_perfil=0.; alto_figura=650
     if capas.get("guitarra",True):
-        for y in (0.0, 1.0, 2.0, 3.0, 4.0):
-            figura.add_trace(go.Scatter(
-                x=[inicio, fin], y=[y, y], mode='lines', xaxis='x2', yaxis='y2',
-                line={'color':'#7B8793', 'width':0.8}, hoverinfo='skip', showlegend=False))
-        niveles_pk,niveles_cota,niveles_rec=niveles_guitarra(guitarra,dimensiones_papel(opciones)[0]*.72,proyecto.texto_guitarra_pt)
-        for i,marca in enumerate(guitarra['marcas']):
-            pk = marca['pk_m']
-            figura.add_trace(go.Scatter(
-                x=[pk, pk], y=[0,4], mode='lines', xaxis='x2', yaxis='y2',
-                line={'color':'#CFD6DE', 'width':0.8}, hoverinfo='skip', showlegend=False))
-            figura.add_trace(go.Scatter(
-                x=[pk], y=[3.5+.30*niveles_pk[i]], text=[f'{pk:.1f}' if abs(pk-round(pk))>1e-4 else f'{pk:.0f}'], mode='text', xaxis='x2', yaxis='y2',
-                textfont={'size':proyecto.texto_guitarra_pt,'color':'#283849'}, hoverinfo='skip',showlegend=False))
-            cota = marca['terreno_m']
-            figura.add_trace(go.Scatter(
-                x=[pk], y=[2.5+.30*niveles_cota[i]], text=[f'{cota:.2f}' if cota is not None else '—'],
-                mode='text', xaxis='x2', yaxis='y2',
-                textfont={'size':proyecto.texto_guitarra_pt,'color':'#283849'}, hoverinfo='skip',showlegend=False))
-        for i,rec in enumerate(guitarra['reconocimientos']):
-            altura = (1.5 if rec['tipo'] != 'DPSH' else 0.5)+.30*niveles_rec[i]
-            figura.add_trace(go.Scatter(
-                x=[rec['pk_m']], y=[altura], mode='text', text=[rec['nombre']],
-                xaxis='x2', yaxis='y2', textfont={'size':proyecto.texto_guitarra_pt,'color':'#0A5E80' if rec['tipo']=='Sondeo' else '#B6383B'},
-                hovertemplate=f"{rec['tipo']} {rec['nombre']} - PK {rec['pk_m']:.2f} m<extra></extra>",showlegend=False))
-        for altura, nombre in ((3.5,'PK (m)'),(2.5,'Cota (m)'),(1.5,'Sondeos / calicatas'),(0.5,'Penetrómetros')):
-            figura.add_annotation(xref='paper',yref='y2',x=0,y=altura,
-                                  xanchor='right',xshift=-7,showarrow=False,
-                                  text=nombre,font={'size':proyecto.texto_guitarra_pt,'color':'#344960'})
+        comp=guitarra_compuesta(guitarra,ancho_g,proyecto.texto_guitarra_pt)
+        alto_g=comp['alto']
+        pix_g=max(100.,alto_g*4.6)
+        alto_figura=int(650+pix_g)
+        proporcion_g=pix_g/(alto_figura-100.)
+        inicio_perfil=proporcion_g+.06
+        for fila in comp['filas']:
+            arriba=alto_g-fila['y']
+            abajo=arriba-fila['alto']
+            figura.add_trace(go.Scatter(x=[inicio,fin],y=[arriba,arriba],mode='lines',xaxis='x2',yaxis='y2',
+                line={'color':'#7B8793','width':.8},hoverinfo='skip',showlegend=False))
+            figura.add_annotation(xref='paper',yref='y2',x=0,y=(arriba+abajo)/2,xanchor='right',
+                xshift=-7,showarrow=False,text=fila['nombre'],font={'size':proyecto.texto_guitarra_pt,'color':'#344960'})
+            for r in fila['rotulos']:
+                xx=inicio+r['x']/ancho_g*(fin-inicio)
+                yy=alto_g-r['y']
+                if abs(xx-r['pk'])>1e-8:
+                    figura.add_trace(go.Scatter(x=[r['pk'],xx],y=[arriba,yy],mode='lines',xaxis='x2',yaxis='y2',
+                        line={'color':'#A3AFBA','width':.6},hoverinfo='skip',showlegend=False))
+                figura.add_trace(go.Scatter(x=[xx],y=[yy],mode='text',text=[r['texto']],xaxis='x2',yaxis='y2',
+                    textfont={'size':proyecto.texto_guitarra_pt,'color':'#B6383B' if fila['nombre']=='Penetrómetros' else '#283849'},
+                    customdata=[[r['pk']]],hovertemplate='PK real %{customdata[0]:.2f} m<extra></extra>',showlegend=False))
+        for x in (inicio,fin):
+            figura.add_trace(go.Scatter(x=[x,x],y=[0,alto_g],mode='lines',xaxis='x2',yaxis='y2',
+                line={'color':'#7B8793','width':.8},hoverinfo='skip',showlegend=False))
+        figura.add_trace(go.Scatter(x=[inicio,fin],y=[0,0],mode='lines',xaxis='x2',yaxis='y2',
+                line={'color':'#7B8793','width':.8},hoverinfo='skip',showlegend=False))
     if fin_grafico>fin:
-        figura.add_shape(type='line',x0=fin,x1=fin,yref='paper',y0=.29,y1=1,
+        figura.add_shape(type='line',x0=fin,x1=fin,yref='paper',y0=inicio_perfil,y1=1,
                          line={'color':'#8C9BA8','width':1,'dash':'dash'})
     if mostrar_dpsh and not dpsh.empty and opciones.get('escala_grafica',True):
         n,longitud=referencia_golpes(escala_dpsh,(fin_grafico-inicio)*.16)
         if n:
             x0=fin_grafico-longitud-(fin_grafico-inicio)*.025
-            figura.add_shape(type='line',x0=x0,x1=x0+longitud,y0=.32,y1=.32,yref='paper',
+            figura.add_shape(type='line',x0=x0,x1=x0+longitud,y0=inicio_perfil+.03,y1=inicio_perfil+.03,yref='paper',
                              line={'color':'#B6383B','width':2})
-            figura.add_annotation(x=x0+longitud/2,y=.33,yref='paper',text=f'N20 = {n} golpes',
+            figura.add_annotation(x=x0+longitud/2,y=inicio_perfil+.04,yref='paper',text=f'N20 = {n} golpes',
                                   showarrow=False,yanchor='bottom',font={'size':10,'color':'#B6383B'})
     figura.update_layout(
         template="plotly_white",
-        height=780,
+        height=alto_figura,
         showlegend=opciones.get("leyenda", True),
         margin={"l": 125, "r": 25, "t": 45, "b": 55},
         paper_bgcolor="white",
@@ -381,7 +382,7 @@ def crear_figura_perfil(
         },
         yaxis={
             "title": "Cota (m)",
-            "domain": [0.29, 1],
+            "domain": [inicio_perfil, 1],
             "scaleanchor": "x",
             "scaleratio": float(proyecto.exageracion_vertical),
             "gridcolor": "#E1E5EA",
@@ -390,7 +391,7 @@ def crear_figura_perfil(
         },
         xaxis2={"visible":capas.get("guitarra",True),"anchor":"y2", "domain":[0,1], "matches":"x", "range":[inicio,fin_grafico],
                 "title":"Distancia sobre el perfil / PK (m)","showgrid":False,"zeroline":False},
-        yaxis2={"visible":capas.get("guitarra",True),"anchor":"x2", "domain":[0,0.22], "range":[-0.05,4.05],
+        yaxis2={"visible":capas.get("guitarra",True),"anchor":"x2", "domain":[0,max(.001,proporcion_g)], "range":[-.05,max(.05,alto_g+.05)],
                 "showticklabels":False,"showgrid":False,"zeroline":False,"fixedrange":True},
         modebar={"bgcolor": "rgba(255,255,255,0.85)"},
     )
