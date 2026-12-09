@@ -149,6 +149,12 @@ def test_plano_comun_preserva_modelo_y_textos():
     assert 'GeoPerfil_Comun' in b.layout_names()
     assert any('S-01' in e.dxf.text for e in b.layout('GeoPerfil_Comun').query('TEXT'))
     assert qc['entidades']>20 and not b.audit().errors
+    from perfil_geologico.servicios.control_dxf import verificar_dxf
+    control=verificar_dxf(resultado,pro,s,p,[],terreno_puntos=t)
+    assert control['correcto'],control
+    refs=control['control_grafico']['plano_comun']['calibracion']
+    assert set(refs)=={'H','V'}
+    assert all(v['correcto'] and v['longitud_mm']==pytest.approx(20.) for v in refs.values())
 
 
 def test_logo_vectorial_aislado(tmp_path):

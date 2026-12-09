@@ -174,7 +174,22 @@ def verificar_dxf(raw, proyecto, sondeos, dpsh, zonas=(), tolerancia_m=1e-6, *,
             ok=math.isclose(longitud,float(m['longitud_mm']),abs_tol=1e-6) and denom is not None and math.isclose(longitud*denom/1000,esperado,rel_tol=1e-6)
             calibracion.append({'eje':eje,'longitud_mm':longitud,'equivalente_m':esperado,'correcto':ok})
             if not ok: errores.append('Referencia de calibracion incoherente.')
-    grafica={'colisiones':colisiones,'rotulos_revisados':len(cajas),'cruces_llamadas':cruces,
+    comun=None
+    if 'GeoPerfil_Comun' in doc.layout_names():
+        layout=doc.layout('GeoPerfil_Comun')
+        referencias={}
+        for e in layout.query('LINE'):
+            m=_metadatos(e)
+            if m.get('tipo')!='calibracion_comun': continue
+            longitud=float(e.dxf.start.distance(e.dxf.end))
+            denom=float(m['denominador'])
+            esperado=float(m['equivalente_m'])
+            ok=math.isclose(longitud,20.,abs_tol=1e-5) and math.isclose(longitud*denom/1000,esperado,rel_tol=1e-6)
+            referencias[m['eje']]={'denominador':denom,'longitud_mm':longitud,'equivalente_m':esperado,'correcto':ok}
+        if set(referencias)!={'H','V'} or not all(v['correcto'] for v in referencias.values()):
+            errores.append('Calibracion de la composicion comun incoherente.')
+        comun={'calibracion':referencias,'entidades':len(layout)}
+    grafica={'plano_comun':comun,'colisiones':colisiones,'rotulos_revisados':len(cajas),'cruces_llamadas':cruces,
              'calibracion_papel':calibracion,'alcance':'Cajas estimadas por ezdxf; verificar fuentes y aspecto en CAD.'}
     return {'control_grafico':grafica,'correcto':not errores,'errores':errores,'avisos':avisos,'entidades_modelo':len(entidades),
             'anclas_esperadas':len(esperados),'llamadas_ensayo':llamadas,'areas':areas,'escalas_efectivas':escalas,

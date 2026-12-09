@@ -162,8 +162,12 @@ def anexar_plano(doc,fig,escala_h,escala_v):
     if not doc.appids.has_entry('GEOPERFIL'): doc.appids.new('GEOPERFIL')
     # Dos lineas de control no imprimibles, en mm de papel. Las magnitudes
     # de modelo se calculan de la transformacion efectiva de la figura.
-    for eje,denom,puntos in (('H',escala_h,((0,0),(20,0))),('V',escala_v,((0,0),(0,20)))):
-        e=layout.add_line(*puntos,dxfattribs={'layer':'GP_PAPEL_QC'})
+    ax=fig.axes[0]
+    x,y=ax.get_xlim()[0],ax.get_ylim()[0]
+    origen=np.asarray(ax.transData.transform((x,y)))*r.mm
+    for eje,denom,delta in (('H',escala_h,(20*escala_h/1000,0.)),('V',escala_v,(0.,20*escala_v/1000))):
+        extremo=np.asarray(ax.transData.transform((x+delta[0],y+delta[1])))*r.mm
+        e=layout.add_line(tuple(origen),tuple(extremo),dxfattribs={'layer':'GP_PAPEL_QC'})
         e.set_xdata('GEOPERFIL',[(1000,'tipo=calibracion_comun'),(1000,f'eje={eje}'),
             (1000,f'denominador={denom:.12g}'),(1000,f'equivalente_m={20*denom/1000:.12g}')])
     return {'layout':nombre,'entidades':r.n,'escalas_efectivas':{'horizontal':escala_h,'vertical':escala_v},

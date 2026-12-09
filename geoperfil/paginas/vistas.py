@@ -501,13 +501,8 @@ def vista_datos() -> None:
                 st.session_state.proyecto.extension_modo = "eje_completo"
                 st.session_state.proyecto.pk_inicio_m = 0.0
                 st.session_state.proyecto.pk_fin_m = float(pendiente["Eje"]["x_m"].max())
-                posiciones=sorted(set(pendiente['Estaciones'].loc[
-                    pendiente['Estaciones']['tipo_punto'].eq('reconocimiento'),'pk_m'].astype(float)))
-                if len(posiciones)>1 and not pendiente['Lecturas_DPSH'].empty:
-                    separacion=min(y-x for x,y in zip(posiciones,posiciones[1:]) if y>x)
-                    max_golpes=max(float(pendiente['Lecturas_DPSH']['n20'].max()),1.0)
-                    st.session_state.proyecto.escala_penetracion_m_golpe=round(
-                        max(.005,min(.12,.72*separacion/max_golpes)),3)
+                # La escala de golpeos es una preferencia de presentacion:
+                # no se modifica al aplicar una nueva campana.
                 if st.session_state.proyecto.pk_fin_m<=25:
                     st.session_state.proyecto.guitarra_paso_m=5.0
                 st.session_state.avisos_importacion = list(st.session_state.get("campana_avisos_pendientes", []))

@@ -254,7 +254,24 @@
       g.appendChild(linea);
       tramo.forEach(p=>g.appendChild(el('circle',{cx:sx(p.s_m),cy:sy(p.z_m),r:2.2,fill:CORAL})));
     });
-  });svg.appendChild(g);} function contactDash(c){return c.evidencia==='observado'?'':c.evidencia==='proyectado'?'3 3':'7 4';}
+  });
+    if((model.dpsh||[]).length){
+      const escala=Number(model.escala_penetracion_efectiva), rango=viewport.xmax-viewport.xmin;
+      if(escala>0&&rango>0){
+        const maxN=rango*.18/escala;
+        const candidatos=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000];
+        const n=candidatos.filter(v=>v<=maxN).pop();
+        if(n){
+          const x2=W-M.r-10,x1=x2-(sx(viewport.xmin+n*escala)-sx(viewport.xmin)),y=H-M.b-12;
+          const ref=el('g',{'pointer-events':'none','data-referencia-n20':n});
+          ref.appendChild(el('rect',{x:x1-4,y:y-18,width:x2-x1+8,height:26,rx:2,fill:'white','fill-opacity':.9}));
+          ref.appendChild(el('line',{x1,y1:y,x2,y2:y,stroke:CORAL,'stroke-width':1.5}));
+          [x1,x2].forEach(x=>ref.appendChild(el('line',{x1:x,x2:x,y1:y-3,y2:y+3,stroke:CORAL})));
+          const t=el('text',{x:(x1+x2)/2,y:y-6,'text-anchor':'middle','font-size':9,fill:CORAL});t.textContent='N20 = '+n+' golpes';ref.appendChild(t);g.appendChild(ref);
+        }
+      }
+    }
+    svg.appendChild(g);} function contactDash(c){return c.evidencia==='observado'?'':c.evidencia==='proyectado'?'3 3':'7 4';}
   function drawReference(){const g=el('g');(model.contactos_referencia||[]).forEach(c=>g.appendChild(el('polyline',{points:points(c.vertices||[]),fill:'none',stroke:'#68798c','stroke-width':4,'stroke-opacity':.38,'stroke-dasharray':'2 5'})));svg.appendChild(g);}
   function drawContacts(){const g=el('g');contacts.forEach((c,ci)=>{if(c.visible===false)return;const selected=selection&&selection.ci===ci&&['contact','vertex'].includes(selection.type),hot=hover&&hover.ci===ci&&['contact','vertex'].includes(hover.type),color=selected?CORAL:hot?'#e88b8d':c.color||'#334155';if(c.incertidumbre_m>0){const px=Math.max(2,c.incertidumbre_m/(viewport.ymax-viewport.ymin)*(H-M.t-M.b)*2);g.appendChild(el('polyline',{points:points(c.vertices||[]),fill:'none',stroke:color,'stroke-width':px,'stroke-opacity':.1}));}g.appendChild(el('polyline',{points:points(c.vertices||[]),fill:'none',stroke:color,'stroke-width':selected?3.2:hot?2.8:2,'stroke-dasharray':contactDash(c)}));if(selected)c.vertices.forEach((p,vi)=>{const vsel=selection.type==='vertex'&&selection.vi===vi;g.appendChild(el('circle',{cx:sx(p.s_m),cy:sy(p.z_m),r:vsel?7:5.5,fill:vsel?CORAL:p.origen==='observado'?'#0a2239':'white',stroke:vsel?CORAL:color,'stroke-width':2}));});if(c.bloqueado&&c.vertices.length){const p=c.vertices[0],t=el('text',{x:sx(p.s_m)+7,y:sy(p.z_m)-7,'font-size':11,fill:'#65758b'});t.textContent='[B]';g.appendChild(t);}});svg.appendChild(g);}
   function drawBorderGuides(){

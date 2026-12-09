@@ -252,7 +252,7 @@ Consulte los documentos de cambios existentes: [v0.8.0](CAMBIOS_v0.8.0.md), [v0.
 
 ## Composición v0.9.4
 
-- M40: todas las curvas de penetración crecen a derecha sin reducir automáticamente los golpeos. El margen gráfico no pertenece al dominio geológico; se conserva la profundidad real de la primera lectura. Referencia N20 en Plotly/HTML, PNG/PDF/SVG y DXF cuando existe espacio suficiente.
+- M40: todas las curvas de penetración crecen a derecha sin reducir automáticamente los golpeos. El margen gráfico no pertenece al dominio geológico; se conserva la profundidad real de la primera lectura. Referencia N20 en MiniCAD, Plotly/HTML, PNG/PDF/SVG y DXF cuando existe espacio suficiente. La escala seleccionada se conserva al aplicar una nueva campaña.
 - M15/M31/M32/M33: guitarra de filas variables también en Plotly, distribución de llamadas mediante cajas tipográficas y control de cruces, leyenda en columnas ajustables. Las situaciones sin encaje se indican en el informe y no se borran datos.
 - M30/M34/M36: composición vectorial adicional `GeoPerfil_Comun` en DXF basada en la misma figura que PNG/PDF/SVG. Mantiene el modelo en metros y la presentación tradicional `GeoPerfil`. Las curvas Bézier se discretizan y las tramas, fuentes y espesores pueden variar en CAD. No se afirma identidad visual píxel a píxel.
 - M37: exportación opcional ZIP de hojas DXF/PNG/SVG y PDF multipágina, con PK originales, numeración y escalas H/V fijas. El paquete rechaza el tramo que no cabe, sin modificar silenciosamente la escala. Máximo 30 hojas. Los cortes de geometría son copias de presentación; no extrapolan terreno. Consulte `hojas.json`.
