@@ -13,6 +13,7 @@ from perfil_geologico.modelos.dominio import Contacto, Proyecto, opciones_export
 from perfil_geologico.calculos.presentacion_exportacion import dimensiones_papel, escala_barra, anexos_html
 from perfil_geologico.calculos.presentacion import preparar_guitarra, niveles_guitarra
 from perfil_geologico.calculos.rotulos import situar_rotulo
+from perfil_geologico.calculos.leyenda import texto_publico, unidad_publica, codigo_publico, texto_unidad
 from perfil_geologico.calculos.cajetin import altura_cajetin, celdas_cajetin
 from perfil_geologico.calculos.composicion import guitarra_compuesta, espacios_papel, paso_impreso, medir_texto, detectar_colisiones, colocar_rotulo_papel, intervalos_hojas, envolver_texto, encajar_altura, cruce_llamadas, cruce_caja, leyenda_en_papel, PT_MM
 from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas, limite_grafico_dpsh, escalas_individuales
@@ -227,7 +228,7 @@ def contactos_a_dxf(
     tam_guitarra = max(.10, m_por_mm * 2.5 * float(proyecto.texto_guitarra_pt)/8)
     def texto(valor, x, y, tam=None, capa='TEXTOS', alineacion='LEFT'):
         asegurar_capa(capa)
-        entidad = model.add_text(str(valor), dxfattribs={'layer':capa,'height':tam if tam is not None else tam_general})
+        entidad = model.add_text(texto_publico(valor), dxfattribs={'layer':capa,'height':tam if tam is not None else tam_general})
         entidad.set_placement((float(x), float(y)), align=TextEntityAlignment[alineacion])
         return entidad
 
@@ -426,7 +427,7 @@ def contactos_a_dxf(
                         'sha256_estado_canonico':huella_proyecto,
                     })
                     if unidad_id and any(proyecto.capas.get(k,True) for k in ('lito_vertical','lito_horizontal','lito_relleno')):
-                        etiqueta_ensayo(unidad_id, float(fila.s_m), (techo+muro)/2, max(.10,tam_general*.70), capa_lito, lado=-1, separacion=ancho_lito+tam_general*.3)
+                        etiqueta_ensayo(codigo_publico(unidad_id,nombres_unidad), float(fila.s_m), (techo+muro)/2, max(.10,tam_general*.70), capa_lito, lado=-1, separacion=ancho_lito+tam_general*.3)
         if dpsh is not None and not dpsh.empty and proyecto.capas.get('penetracion',True):
             escala_efectiva, sentidos = distribucion_curvas(dpsh,lecturas_dpsh,escala_dpsh,sondeos,rango_pk or
                     (float(terreno['s_m'].min()),float(terreno['s_m'].max())))
@@ -475,7 +476,7 @@ def contactos_a_dxf(
                         })
                 rgb(texto(ensayo.ensayo_id, ensayo.s_m, ensayo.cota_inicio_m+0.65, alineacion='BOTTOM_CENTER'),'B6383B')
         if proyecto.capas.get('penetracion',True) and proyecto.capas.get('escalas_penetracion',True):
-            for r in escalas_individuales(dpsh,lecturas_dpsh,escala_dpsh,rango_pk,sondeos):
+            for r in escalas_individuales(dpsh,lecturas_dpsh,escala_dpsh,rango_pk or (float(terreno['s_m'].min()),float(terreno['s_m'].max())),sondeos):
                 rgb(linea([(r['pk'],r['fondo']),(r['pk'],r['y'])],'ESCALAS_DPSH'),'E45658')
                 e=linea([(r['pk'],r['y']),(r['extremo'],r['y'])],'ESCALAS_DPSH')
                 rgb(e,'E45658')
@@ -620,6 +621,7 @@ def contactos_a_dxf(
         # Etiquetas interiores solo si hay espacio libre y la geometría las contiene.
         if proyecto.capas.get('rellenos',True):
             from shapely.geometry import Polygon, box
+            nombres_rotulos=dict(zip(unidades['unidad_id'].astype(str),unidades['nombre'].astype(str))) if unidades is not None and not unidades.empty else {}
             for zona in zonas or []:
                 uid = str(zona.get('unidad_id') or '')
                 if not uid or len(zona.get('coordenadas',[])) < 3:
@@ -629,10 +631,11 @@ def contactos_a_dxf(
                     continue
                 p = pol.representative_point()
                 t = tam_general*1.1
-                w = len(uid)*t*.55
+                rotulo=codigo_publico(uid,nombres_rotulos)
+                w = len(rotulo)*t*.55
                 rect = box(p.x-w,p.y-t,p.x+w,p.y+t)
                 if pol.covers(rect) and not any(rect.bounds[0]<b[1] and rect.bounds[2]>b[0] and abs(p.y-b[2])<t+b[3] for b in cajas_texto) and not any(abs(p.x-float(f.s_m))<w+ancho_lito for f in sondeos.itertuples(index=False)):
-                    rgb(texto(uid,p.x,p.y,t,'ROTULOS_UG','MIDDLE_CENTER'),'344054')
+                    rgb(texto(rotulo,p.x,p.y,t,'ROTULOS_UG','MIDDLE_CENTER'),'344054')
         punto_meta=model.add_point((float(terreno['s_m'].min()),float(terreno['cota_boca_m'].min())),
                                    dxfattribs={'layer':'METADATOS'})
         xdata(punto_meta,'proyecto',{
@@ -684,20 +687,23 @@ def contactos_a_dxf(
                         tramado.paths.add_polyline_path(rect, is_closed=True, flags=1)
                 except (ValueError, IndexError):
                     pass
-                texto(f"{unidad} - {nombres.get(unidad, unidad)}", x_leyenda+ancho_muestra+tam_general,
+                texto(unidad_publica(unidad,nombres), x_leyenda+ancho_muestra+tam_general,
                       y-alto_muestra*.75, tam_general, 'LEYENDA')
         if opciones['leyenda']:
             x = max([limite_grafico_dpsh(dpsh,lecturas_dpsh,escala_dpsh,rango_pk) if proyecto.capas.get('penetracion',True) else derecha,derecha,*[b[1] for b in cajas_texto],*[float(p[0]) for zona in (zonas or []) for p in zona.get('coordenadas',[])]])+max(extension*.04,1.)
             y = techo - (len(mostradas)*alto_muestra*2 if proyecto.capas.get('rellenos',True) and zonas else 0) - tam_general*3
             rgb(texto('SIMBOLOGÍA Y REFERENCIAS',x,y,tam_general,'SIMBOLOGIA'),'005EB8')
-            filas = [('Contacto observado','Continuous'),('Contacto interpretado','DASHED'),('Contacto proyectado','DOT')]
+            evidencias={c.evidencia for c in contactos if c.visible} if proyecto.capas.get('contactos',True) else set()
+            filas = [(rotulo,tipo) for evidencia,rotulo,tipo in (
+                ('observado','Contacto observado','Continuous'),('interpretado','Contacto interpretado','DASHED'),
+                ('proyectado','Contacto proyectado','DOT')) if evidencia in evidencias]
             for i,(rotulo,tipo) in enumerate(filas,1):
                 yy = y-i*tam_general*1.8
                 e = linea([(x,yy),(x+tam_general*3,yy)],'SIMBOLOGIA')
                 e.dxf.linetype = tipo
                 e.dxf.ltscale = max(.01,extension/100.)
                 texto(rotulo,x+tam_general*4,yy,tam_guitarra,'SIMBOLOGIA','MIDDLE_LEFT')
-            yy = y-4*tam_general*1.8
+            yy = y-(len(filas)+1)*tam_general*1.8
             if spt is not None and not spt.empty and proyecto.capas.get('spt',True):
                 texto('SPT R: rechazo registrado; no equivale a N=0.',x,yy,tam_guitarra,'SIMBOLOGIA')
                 yy-=tam_general*1.8
@@ -897,7 +903,7 @@ def _figura_perfil_documento(
             if len(coordenadas) < 3:
                 continue
             unidad = str(zona.get("unidad_id", ""))
-            etiqueta = nombres.get(unidad, unidad or "Sin asignar")
+            etiqueta = unidad_publica(unidad,nombres) if unidad else "Sin asignar"
             vertices_path = []
             codigos_path = []
             for indice_anillo, anillo in enumerate([coordenadas, *zona.get("huecos", [])]):
@@ -930,7 +936,7 @@ def _figura_perfil_documento(
     if proyecto.capas.get('terreno',True):
         ax.plot(terreno['s_m'].to_numpy(float),terreno['cota_boca_m'].to_numpy(float),
             color='#0A2239',linewidth=1.7,
-            zorder=5,label='Terreno (PERFIL1)')
+            zorder=5,label='Superficie del terreno')
     ancho_sondeo = max(float(terreno['s_m'].max()-terreno['s_m'].min()) * .007, .55)
     for sondeo in sondeos_proyectados.itertuples(index=False) if proyecto.capas.get('sondeos',True) else []:
         grupo = intervalos[intervalos["sondeo_id"] == sondeo.sondeo_id]
@@ -972,7 +978,7 @@ def _figura_perfil_documento(
                 )
         ax.plot([p.s_m for p in contacto.vertices], [p.z_m for p in contacto.vertices],
                 color=contacto.color, linewidth=1.6, linestyle=estilo,
-                marker="o", markersize=2.5, zorder=3, label=contacto.nombre)
+                marker="o", markersize=2.5, zorder=3, label={'observado':'Contacto observado','interpretado':'Contacto interpretado','proyectado':'Contacto proyectado'}.get(contacto.evidencia,texto_publico(contacto.nombre)))
     geometria_base=[*ax.lines,*ax.patches,*ax.collections]
     escala_efectiva, sentidos = distribucion_curvas(dpsh_proyectados,lecturas_dpsh,escala_dpsh,
         sondeos_proyectados,rango_pk or (float(terreno['s_m'].min()),float(terreno['s_m'].max())))
@@ -1014,7 +1020,7 @@ def _figura_perfil_documento(
     rango_rotulos = rango_pk or (float(terreno['s_m'].min()),float(terreno['s_m'].max()))
     def rotulo_ensayo(valor,x,y,color,lado=1):
         if rango_rotulos[0]-1e-8<=x<=rango_rotulos[1]+1e-8:
-            rotulos_pendientes.append((str(valor),float(x),float(y),color,lado))
+            rotulos_pendientes.append((texto_publico(valor),float(x),float(y),color,lado))
     if spt is not None and len(spt) and proyecto.capas.get('spt',True):
         for r in spt.itertuples(index=False):
             if r.sondeo_id not in ubicaciones: continue
@@ -1075,6 +1081,16 @@ def _figura_perfil_documento(
     if proyecto.capas.get('penetracion',True) and not dpsh_proyectados.empty:
         handles.append(Line2D([],[],color='#E45658',marker='D',linestyle='none',markerfacecolor='white',markersize=4))
         labels.append('Penetración dinámica')
+    pares=list(dict(zip(labels,handles)).items())
+    unidades_leyenda={unidad_publica(str(z.get('unidad_id') or ''),nombres) for z in zonas or []}
+    def grupo_leyenda(item):
+        t=item[0]
+        if t in ('Sondeo','Calicata','Penetración dinámica'): return 1
+        if t=='Superficie del terreno' or t.startswith('Contacto'): return 2
+        if t in unidades_leyenda: return 0
+        return 3
+    pares.sort(key=grupo_leyenda)
+    labels=[t for t,h in pares]; handles=[h for t,h in pares]
     # La leyenda se coloca en su reserva de papel, fuera del perfil.
     if rango_pk is None:
         x_min = float(terreno['s_m'].min())

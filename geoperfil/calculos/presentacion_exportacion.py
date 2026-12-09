@@ -130,6 +130,8 @@ def anexos_html(proyecto_json):
     p = estado.get("proyecto", {})
     o = opciones_exportacion(p.get("exportacion"))
     tablas = estado.get("datos", {})
+    from perfil_geologico.calculos.leyenda import texto_publico, texto_unidad
+    catalogo_visible={str(r.get('unidad_id','')):r.get('nombre','') for k in ('Unidades','Unidades_interpretadas') for r in tablas.get(k,[])}
     esc = lambda x: escape("" if x is None else str(x), quote=True)
     titulo = esc(p.get("nombre", "GeoPerfil 2D"))
     meta = estado.get("meta", {})
@@ -150,7 +152,13 @@ def anexos_html(proyecto_json):
             return '<details><summary>'+esc(titulo)+' (0 registros)</summary><p>Sin datos disponibles.</p></details>'
         cols = columnas or list(dict.fromkeys(k for fila in filas for k in fila))
         cab = ''.join('<th>'+esc(c)+'</th>' for c in cols)
-        cuerpo = ''.join('<tr>'+''.join('<td>'+esc(fila.get(c))+'</td>' for c in cols)+'</tr>' for fila in filas)
+        def visible(c,v):
+            if isinstance(v,str):
+                if c in ('unidad','unidad_id','unidad_geotecnica','unidad_superior','unidad_inferior'):
+                    return texto_unidad(v,catalogo_visible)
+                return texto_publico(v)
+            return v
+        cuerpo = ''.join('<tr>'+''.join('<td>'+esc(visible(c,fila.get(c)))+'</td>' for c in cols)+'</tr>' for fila in filas)
         return ('<details><summary>'+esc(titulo)+f' ({len(filas)} registros)</summary>'
                 '<input type="search" class="gp-filtro" placeholder="Filtrar por sondeo, unidad o valor" aria-label="Filtrar tabla">'
                 '<div class="gp-scroll"><table><thead><tr>'+cab+'</tr></thead><tbody>'+cuerpo+

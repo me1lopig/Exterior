@@ -7,6 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 
 from perfil_geologico.calculos.contactos import interpolar_contacto
+from perfil_geologico.calculos.leyenda import texto_publico, unidad_publica, texto_unidad
 from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas, limite_grafico_dpsh, escalas_individuales
 from perfil_geologico.modelos.dominio import Contacto, Proyecto
 from perfil_geologico.calculos.presentacion import preparar_guitarra
@@ -98,9 +99,9 @@ def crear_figura_perfil(
                 figura.add_trace(go.Scatter(
                     x=[zona.get("centro_s_m")], y=[zona.get("centro_z_m")],
                     mode="markers", marker={"opacity": 0, "size": 1},
-                    name=nombres.get(unidad, unidad or "Sin asignar"),
+                    name=unidad_publica(unidad,nombres) if unidad else "Sin asignar",
                     legendgroup=f"unidad-{unidad}", showlegend=unidad not in unidades_mostradas,
-                    hovertemplate=f"{zona.get('etiqueta','')}<br>unidad={unidad}<extra></extra>",
+                    hovertemplate=f"{texto_publico(zona.get('etiqueta',''))}<br>{unidad_publica(unidad,nombres)}<extra></extra>",
                 ))
                 unidades_mostradas.add(unidad)
                 continue
@@ -112,9 +113,9 @@ def crear_figura_perfil(
                     line={"color": "rgba(70,80,90,0.45)", "width": 0.7},
                     fillcolor=_rgba(str(zona.get("color", "#D9DDE2")), 0.58),
                     fillpattern={"shape": tramas.get(str(zona.get("trama", "sin_trama")), "")},
-                    name=nombres.get(unidad, unidad or "Sin asignar"),
+                    name=unidad_publica(unidad,nombres) if unidad else "Sin asignar",
                     legendgroup=f"unidad-{unidad}", showlegend=unidad not in unidades_mostradas,
-                    customdata=[[zona.get("etiqueta", ""), unidad]] * len(x),
+                    customdata=[[texto_publico(zona.get("etiqueta", "")), unidad_publica(unidad,nombres)]] * len(x),
                     hovertemplate="%{customdata[0]}<br>unidad=%{customdata[1]}<extra></extra>",
                 )
             )
@@ -185,7 +186,7 @@ def crear_figura_perfil(
                     "color": ["#0A2239" if p.origen == "observado" else "white" for p in contacto.vertices],
                     "line": {"color": contacto.color, "width": 1.5},
                 },
-                name=contacto.nombre,
+                name=texto_publico(contacto.nombre),
                 customdata=[[
                     p.origen, p.referencia, contacto.contacto_id,
                     contacto.unidad_superior, contacto.unidad_inferior,
@@ -204,6 +205,7 @@ def crear_figura_perfil(
     if mostrar_dpsh and not dpsh.empty:
         escala_efectiva, sentidos = distribucion_curvas(dpsh, lecturas_dpsh, escala_dpsh,
                                                        sondeos, rango_pk or (xmin,xmax))
+        leyenda_dpsh=False
         for ensayo in dpsh.sort_values("s_m").itertuples(index=False):
             a_pk,b_pk=rango_pk or (xmin,xmax)
             if not a_pk-1e-8<=ensayo.s_m<=b_pk+1e-8: continue
@@ -226,7 +228,7 @@ def crear_figura_perfil(
                         marker={"size": 4, "color": "#E45658"},
                         name=str(ensayo.ensayo_id),
                         legendgroup=str(ensayo.ensayo_id),
-                        showlegend=indice == 0,
+                        showlegend=False,
                         customdata=np.column_stack(
                             [tramo["profundidad_m"].to_numpy(float), tramo["n20"].to_numpy(float)]
                         ),
@@ -246,6 +248,11 @@ def crear_figura_perfil(
                 showlegend=False, name="Inicio penetrómetro",
                 hovertemplate="Inicio de penetrómetro · PK %{x:.2f} m · cota %{y:.2f} m<extra></extra>",
             ))
+            if not leyenda_dpsh:
+                figura.add_trace(go.Scatter(x=[None],y=[None],mode='markers',
+                    marker={'symbol':'diamond-open','size':8,'color':'#E45658'},
+                    name='Penetración dinámica',hoverinfo='skip',showlegend=True))
+            leyenda_dpsh=True
             figura.add_annotation(
                 x=float(ensayo.s_m), y=float(ensayo.cota_inicio_m) + 0.65,
                 text=str(ensayo.ensayo_id), showarrow=False, yanchor="bottom",
@@ -288,11 +295,11 @@ def crear_figura_perfil(
         grupos=grupos.dropna(subset=['pk','z'])
         figura.add_trace(go.Scatter(
             x=grupos['pk'],y=grupos['z'],mode='markers',
-            text=[str(t)+' · '+str(u) for t,u in zip(grupos['tipo'],grupos['unidad_geotecnica'])],
+            text=[str(t)+' · '+texto_unidad(u,nombres) for t,u in zip(grupos['tipo'],grupos['unidad_geotecnica'])],
             textposition='middle left',textfont={'size':proyecto.texto_ensayos_pt,'color':'#855F2E'},
             marker={'symbol':'square','size':7,'color':'#855F2E'}, name='Muestras'))
         for r in grupos.itertuples(index=False):
-            rotulo_ensayo(str(r.tipo)+' · '+str(r.unidad_geotecnica),r.pk,r.z,'#855F2E',lado=-1)
+            rotulo_ensayo(str(r.tipo)+' · '+texto_unidad(r.unidad_geotecnica,nombres),r.pk,r.z,'#855F2E',lado=-1)
     if laboratorio is not None and len(laboratorio) and capas.get('laboratorio',False):
         labs=laboratorio
         ubi={str(r.sondeo_id):(float(r.s_m),float(r.cota_boca_m)) for r in sondeos.itertuples(index=False)}
