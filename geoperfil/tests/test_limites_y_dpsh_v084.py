@@ -112,3 +112,9 @@ def test_plotly_y_dxf_no_desbordan_y_conservan_bocas():
     heads=[entity for entity in doc.modelspace() if entity.dxf.layer=='DPSH' and entity.dxftype()=='INSERT' and entity.dxf.name=='GP_PENETROMETRO']
     for row in d.itertuples(index=False):
         assert any(abs(x.dxf.insert.x-row.s_m)<1e-8 and abs(x.dxf.insert.y-row.cota_inicio_m)<1e-8 for x in heads)
+
+
+def test_referencia_golpes_respeta_escala():
+    from perfil_geologico.calculos.dpsh import referencia_golpes
+    assert referencia_golpes(.12,3.)==(20,2.4)
+    assert referencia_golpes(.12,.01)==(0,0.)

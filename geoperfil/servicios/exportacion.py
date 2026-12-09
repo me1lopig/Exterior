@@ -14,8 +14,8 @@ from perfil_geologico.calculos.presentacion_exportacion import dimensiones_papel
 from perfil_geologico.calculos.presentacion import preparar_guitarra, niveles_guitarra
 from perfil_geologico.calculos.rotulos import situar_rotulo
 from perfil_geologico.calculos.cajetin import altura_cajetin, celdas_cajetin
-from perfil_geologico.calculos.composicion import guitarra_compuesta, espacios_papel, paso_impreso, medir_texto, detectar_colisiones, colocar_rotulo_papel, intervalos_hojas, envolver_texto, encajar_altura, PT_MM
-from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas, limite_grafico_dpsh
+from perfil_geologico.calculos.composicion import guitarra_compuesta, espacios_papel, paso_impreso, medir_texto, detectar_colisiones, colocar_rotulo_papel, intervalos_hojas, envolver_texto, encajar_altura, cruce_llamadas, cruce_caja, leyenda_en_papel, PT_MM
+from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas, limite_grafico_dpsh, referencia_golpes
 
 
 def contactos_a_csv(contactos: list[Contacto], huella: str = "") -> bytes:
@@ -682,7 +682,15 @@ def contactos_a_dxf(
             yy = y-4*tam_general*1.8
             texto('EST: litología observada; UG: interpretación del técnico.',x,yy,tam_guitarra,'SIMBOLOGIA')
             if dpsh is not None and not dpsh.empty and proyecto.capas.get('penetracion',True):
-                texto(f'Penetración: {escala_efectiva:.4g} m/golpe (representación).',x,yy-tam_general*1.8,tam_guitarra,'SIMBOLOGIA')
+                texto(f'Penetración a derecha: {escala_efectiva:.4g} m/golpe.',x,yy-tam_general*1.8,tam_guitarra,'SIMBOLOGIA')
+                n,longitud=referencia_golpes(escala_efectiva,extension*.16)
+                if n and opciones['escala_grafica']:
+                    yb=yy-tam_general*3.6
+                    rgb(linea([(x,yb),(x+longitud,yb)],'SIMBOLOGIA'),'E45658')
+                    for xb in (x,x+longitud):
+                        rgb(linea([(xb,yb-tam_general*.25),(xb,yb+tam_general*.25)],'SIMBOLOGIA'),'E45658')
+                    texto(f'N20 = {n} golpes',x+longitud+tam_general,yb,tam_guitarra,'SIMBOLOGIA','MIDDLE_LEFT')
+                    yy-=tam_general*1.8
                 yy -= tam_general*1.8
             texto('SPT R: rechazo registrado; no equivale a N=0.',x,yy-tam_general*1.8,tam_guitarra,'SIMBOLOGIA')
             yy -= tam_general*3.6
@@ -944,6 +952,7 @@ def _figura_perfil_documento(
         ax.plot([p.s_m for p in contacto.vertices], [p.z_m for p in contacto.vertices],
                 color=contacto.color, linewidth=1.6, linestyle=estilo,
                 marker="o", markersize=2.5, zorder=3, label=contacto.nombre)
+    geometria_base=[*ax.lines,*ax.patches,*ax.collections]
     escala_efectiva, sentidos = distribucion_curvas(dpsh_proyectados,lecturas_dpsh,escala_dpsh,
         sondeos_proyectados,rango_pk or (float(terreno['s_m'].min()),float(terreno['s_m'].max())))
     for ensayo in dpsh_proyectados.itertuples(index=False) if proyecto.capas.get('penetracion',True) else []:
@@ -1020,6 +1029,16 @@ def _figura_perfil_documento(
         ax.grid(False)
     ax.set_facecolor("#FAFBFC")
     handles, labels = ax.get_legend_handles_labels()
+    from matplotlib.lines import Line2D
+    if proyecto.capas.get('sondeos',True):
+        tipos={getattr(r,'tipo_reconocimiento','Sondeo') for r in sondeos_proyectados.itertuples(index=False)}
+        for tipo,marca in (('Sondeo','o'),('Calicata','s')):
+            if tipo in tipos:
+                handles.append(Line2D([],[],marker=marca,color='#0A2239',linestyle='none',markerfacecolor='white'))
+                labels.append(tipo)
+    if proyecto.capas.get('penetracion',True) and not dpsh_proyectados.empty:
+        handles.append(Line2D([],[],color='#E45658',marker='D',linewidth=.8,markersize=3))
+        labels.append(f'Penetración a derecha · {escala_dpsh:g} m/golpe')
     # La leyenda se coloca en su reserva de papel, fuera del perfil.
     if rango_pk is None:
         x_min = float(terreno['s_m'].min())
@@ -1032,6 +1051,11 @@ def _figura_perfil_documento(
                 float(dpsh_proyectados["cota_inicio_m"].max()) if not dpsh_proyectados.empty else -np.inf) + 2.0
     x_grafico=limite_grafico_dpsh(dpsh_proyectados,lecturas_dpsh,escala_dpsh,(x_min,x_max)) if proyecto.capas.get('penetracion',True) else x_max
     ax.set_xlim(x_min, x_grafico)
+    if x_grafico>x_max:
+        from matplotlib.transforms import blended_transform_factory
+        corte=Rectangle((x_min,0),x_max-x_min,1,transform=blended_transform_factory(ax.transData,ax.transAxes))
+        for artista in geometria_base: artista.set_clip_path(corte)
+        ax.axvline(x_max,color='#8C9BA8',linewidth=.65,linestyle='--',zorder=2)
     ax.set_ylim(min([y_min]+[y-.5 for _,_,y,_,_ in rotulos_pendientes]), max([y_max]+[p[1]+.5 for e in elementos or [] for p in e['puntos']]))
     if opciones["escala_grafica"]:
         from mpl_toolkits.axes_grid1.anchored_artists import AnchoredSizeBar
@@ -1085,14 +1109,24 @@ def _figura_perfil_documento(
     else:
         ax_g.set_visible(False)
     ax.tick_params(axis='x',bottom=not mostrar_g,labelbottom=not mostrar_g)
+    leyendas=[]
     if hay_leyenda:
-        import textwrap
-        ax_l=fig.add_axes(normalizar(reserva['leyenda']))
-        ax_l.set_axis_off()
-        ancho_l=reserva['leyenda'][2]
-        etiquetas=['\n'.join(envolver_texto(t,ancho_l-12,7)) for t in labels]
-        ley=ax_l.legend(handles,etiquetas,loc='upper left',fontsize=7,frameon=False,
-                        title='LEYENDA',borderaxespad=.2,handlelength=1.6,labelspacing=.7)
+        lx,ly,lw,lh=reserva['leyenda']
+        plan_leyenda=leyenda_en_papel(labels,lw,lh)
+        for j,grupo in enumerate(plan_leyenda['grupos']):
+            w=lw/len(plan_leyenda['grupos'])
+            ax_l=fig.add_axes(normalizar((lx+j*w,ly,w,lh)))
+            ax_l.set_axis_off()
+            leyendas.append(ax_l.legend([handles[i] for i in grupo],
+                ['\n'.join(plan_leyenda['filas'][i]) for i in grupo],loc='upper left',
+                fontsize=plan_leyenda['fuente'],frameon=False,title='LEYENDA' if j==0 else None,
+                borderaxespad=.2,handlelength=1.6,labelspacing=.6))
+    if proyecto.capas.get('penetracion',True) and not dpsh_proyectados.empty and opciones['escala_grafica']:
+        n,longitud=referencia_golpes(escala_dpsh,(x_grafico-x_min)*.16)
+        if n:
+            from mpl_toolkits.axes_grid1.anchored_artists import AnchoredSizeBar
+            ax.add_artist(AnchoredSizeBar(ax.transData,longitud,f'N20 = {n} golpes','lower right',
+                          pad=.4,color='#B6383B',frameon=True,fontproperties={'size':7}))
     fig.canvas.draw()
     renderer=fig.canvas.get_renderer()
     mm_px=25.4/fig.dpi
@@ -1114,12 +1148,13 @@ def _figura_perfil_documento(
                 c,d=ax.transData.transform((r.s_m+ancho_sondeo,r.cota_boca_m))*mm_px
                 cajas.append(("columna "+str(r.sondeo_id),a,b,c,d))
     avisos_rotulos=[]
+    llamadas=[]
     for valor,x,y,color,lado in sorted(rotulos_pendientes,key=lambda r:(r[1],-r[2],r[0])):
         x_mm,y_mm=ax.transData.transform((x,y))*mm_px
         ancho,alto=medir_texto(valor,proyecto.texto_ensayos_pt)
         ancho+=1.; alto+=.8
         separacion=abs(ax.transData.transform((x+ancho_sondeo,y))[0]*mm_px-x_mm)+2.
-        pos=colocar_rotulo_papel(cajas,x_mm,y_mm,ancho,alto,separacion,limites,lado)
+        pos=colocar_rotulo_papel(cajas,x_mm,y_mm,ancho,alto,separacion,limites,lado,llamadas)
         if pos is None:
             # No eliminar el dato por falta de espacio: mantenerlo visible
             # y declarar explicitamente que el plano requiere revision.
@@ -1128,6 +1163,7 @@ def _figura_perfil_documento(
         else:
             xx,yy,lado,bb=pos
             cajas.append((valor,*bb))
+        llamadas.append(((x_mm,y_mm),(xx,yy)))
         punto=ax.transData.inverted().transform((xx/mm_px,yy/mm_px))
         ax.annotate(valor,(x,y),xytext=punto,textcoords='data',ha='left' if lado>0 else 'right',
                     va='center',arrowprops={'arrowstyle':'-','color':color,'linewidth':.5,'shrinkA':1,'shrinkB':0},
@@ -1167,15 +1203,19 @@ def _figura_perfil_documento(
         cajas_reales.append((f"{i}: {t.get_text()}",*(float(v)*25.4/fig.dpi for v in bb.extents)))
     colisiones=detectar_colisiones(cajas_reales)
     fuera=[n for n,a,b,c,d in cajas_reales if a<0 or b<0 or c>ancho_mm or d>alto_mm]
+    cruces=sum(cruce_llamadas(a,b) for i,a in enumerate(llamadas) for b in llamadas[:i])
+    if cruces: avisos_rotulos.append(f"{cruces} cruces de llamadas.")
     if hay_leyenda:
-        bb=ley.get_window_extent(renderer)
         lx,ly,lw,lh=reserva['leyenda']
-        a,b,c,d=[v*25.4/fig.dpi for v in bb.extents]
-        if a<lx-.5 or b<ly-.5 or c>lx+lw+.5 or d>ly+lh+.5:
-            avisos_rotulos.append("La leyenda excede su reserva de papel.")
+        for ley in leyendas:
+            a,b,c,d=[v*25.4/fig.dpi for v in ley.get_window_extent(renderer).extents]
+            if a<lx-.5 or b<ly-.5 or c>lx+lw+.5 or d>ly+lh+.5:
+                avisos_rotulos.append("La leyenda excede su reserva de papel.")
+        if not plan_leyenda['cabe']:
+            avisos_rotulos.append("Leyenda extensa: amplie papel para conservar legibilidad.")
     if control_grafico is not None:
         control_grafico.update(formato=formato,papel_mm=[ancho_mm,alto_mm],rotulos=len(cajas_reales),
-            colisiones=colisiones,fuera_papel=fuera,avisos=avisos_rotulos,
+            colisiones=colisiones,fuera_papel=fuera,avisos=avisos_rotulos,cruces_llamadas=cruces,
             escalas_efectivas={"horizontal":escala_h,"vertical":escala_v},
             correcto=not(colisiones or fuera or avisos_rotulos))
     if colisiones or fuera or avisos_rotulos:

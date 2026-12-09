@@ -88,3 +88,13 @@ def test_altura_conserva_ev_si_cabe():
     from perfil_geologico.calculos.composicion import encajar_altura
     assert encajar_altura((30,40,200,150),100,20,2)==(30,40,200,80)
     assert encajar_altura((30,40,200,150),10,20,2)==(30,40,200,150)
+
+
+def test_cruce_y_leyenda():
+    from perfil_geologico.calculos.composicion import cruce_llamadas, leyenda_en_papel
+    assert cruce_llamadas(((0,0),(2,2)),((0,2),(2,0)))
+    assert not cruce_llamadas(((0,0),(2,2)),((0,0),(2,0)))
+    textos=["Unidad geotecnica "+str(i) for i in range(15)]
+    plan=leyenda_en_papel(textos,82,120)
+    assert plan['cabe']
+    assert sorted(i for g in plan['grupos'] for i in g)==list(range(15))

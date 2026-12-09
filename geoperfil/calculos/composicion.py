@@ -99,7 +99,7 @@ def detectar_colisiones(cajas, tolerancia=.15):
     return hallazgos
 
 
-def colocar_rotulo_papel(cajas, x, y, ancho, alto, separacion, limites, lado=1):
+def colocar_rotulo_papel(cajas, x, y, ancho, alto, separacion, limites, lado=1, llamadas=()):
     """Busqueda determinista de posiciones libres en mm de papel.
 
     Las cajas de obstaculos y etiquetas tienen formato (id,x0,y0,x1,y1).
@@ -122,6 +122,13 @@ def colocar_rotulo_papel(cajas, x, y, ancho, alto, separacion, limites, lado=1):
                 if a<izq or b>der or c<abajo or d>arriba:
                     continue
                 if any(min(b,r)-max(a,l)>0 and min(d,t)-max(c,q)>0 for _,l,q,r,t in cajas):
+                    continue
+                enlace=((x,y),(xx,yy))
+                if any(cruce_llamadas(enlace,l) for l in llamadas):
+                    continue
+                if any(cruce_caja(enlace,bb[1:]) for bb in cajas if not (bb[1]<=x<=bb[3] and bb[2]<=y<=bb[4])):
+                    continue
+                if any(cruce_caja(l,(a,c,b,d)) for l in llamadas):
                     continue
                 return xx,yy,sentido,(a,c,b,d)
     return None
@@ -168,3 +175,37 @@ def encajar_altura(rect, rango_x, rango_y, exageracion):
     objetivo=w*rango_y*exageracion/rango_x
     altura=min(h,max(min(35.,h),objetivo))
     return x,y,w,altura
+
+
+def cruce_llamadas(a,b):
+    """Cruce interior de segmentos; un origen compartido no es colision."""
+    from shapely.geometry import LineString
+    if a[0]==a[1] or b[0]==b[1]: return False
+    return LineString(a).crosses(LineString(b))
+
+
+def cruce_caja(enlace,caja):
+    from shapely.geometry import LineString, box
+    if enlace[0]==enlace[1]: return False
+    x0,y0,x1,y1=caja
+    if x1<=x0 or y1<=y0: return False
+    return LineString(enlace).intersects(box(x0,y0,x1,y1).buffer(-.01))
+
+
+def leyenda_en_papel(etiquetas, ancho, alto, fuente=8., minimo=6.):
+    """Ajusta columnas y letra sin truncar contenido; avisa si no cabe."""
+    for tam in (float(fuente),7.,float(minimo)):
+        if tam<minimo: continue
+        for n in (1,2,3):
+            w=ancho/n-10
+            if w<12: continue
+            filas=[envolver_texto(t,w,tam) for t in etiquetas]
+            alturas=[max(3.,len(f)*tam*PT_MM*1.35)+1.2 for f in filas]
+            grupos=[[] for _ in range(n)]; usados=[0.]*n
+            for i,h in enumerate(alturas):
+                j=min(range(n),key=lambda j:usados[j])
+                grupos[j].append(i); usados[j]+=h
+            if max(usados,default=0)<=alto-8:
+                return dict(fuente=tam,grupos=grupos,filas=filas,cabe=True)
+    return dict(fuente=minimo,grupos=[list(range(len(etiquetas)))],
+                filas=[envolver_texto(t,max(12,ancho-10),minimo) for t in etiquetas],cabe=False)

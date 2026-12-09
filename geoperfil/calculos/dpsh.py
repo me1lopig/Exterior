@@ -95,3 +95,13 @@ def limite_grafico_dpsh(dpsh, lecturas, escala, rango_pk):
                 extremos.append(float(r.s_m)+max(0.,n)*escala)
     extremo=max(extremos)
     return extremo+max(.2,(extremo-a)*.025) if extremo>b else b
+
+
+def referencia_golpes(escala, ancho_disponible):
+    """Longitud de barra auxiliar en unidades de modelo, no una distancia PK."""
+    if not np.isfinite(escala) or escala<=0: raise ValueError("Escala no valida.")
+    capacidad=float(ancho_disponible)/float(escala)
+    if not np.isfinite(capacidad) or capacidad<1: return 0,0.
+    candidatos=[n*10**k for k in range(7) for n in (1,2,5)]
+    n=max(v for v in candidatos if v<=capacidad)
+    return n,n*escala

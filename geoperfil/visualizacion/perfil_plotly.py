@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 
 from perfil_geologico.calculos.contactos import interpolar_contacto
-from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas, limite_grafico_dpsh
+from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas, limite_grafico_dpsh, referencia_golpes
 from perfil_geologico.modelos.dominio import Contacto, Proyecto
 from perfil_geologico.calculos.presentacion import preparar_guitarra, niveles_guitarra
 from perfil_geologico.calculos.presentacion_exportacion import dimensiones_papel
@@ -349,6 +349,17 @@ def crear_figura_perfil(
             figura.add_annotation(xref='paper',yref='y2',x=0,y=altura,
                                   xanchor='right',xshift=-7,showarrow=False,
                                   text=nombre,font={'size':proyecto.texto_guitarra_pt,'color':'#344960'})
+    if fin_grafico>fin:
+        figura.add_shape(type='line',x0=fin,x1=fin,yref='paper',y0=.29,y1=1,
+                         line={'color':'#8C9BA8','width':1,'dash':'dash'})
+    if mostrar_dpsh and not dpsh.empty and opciones.get('escala_grafica',True):
+        n,longitud=referencia_golpes(escala_dpsh,(fin_grafico-inicio)*.16)
+        if n:
+            x0=fin_grafico-longitud-(fin_grafico-inicio)*.025
+            figura.add_shape(type='line',x0=x0,x1=x0+longitud,y0=.32,y1=.32,yref='paper',
+                             line={'color':'#B6383B','width':2})
+            figura.add_annotation(x=x0+longitud/2,y=.33,yref='paper',text=f'N20 = {n} golpes',
+                                  showarrow=False,yanchor='bottom',font={'size':10,'color':'#B6383B'})
     figura.update_layout(
         template="plotly_white",
         height=780,
