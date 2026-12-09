@@ -136,15 +136,18 @@ def verificar_dxf(raw, proyecto, sondeos, dpsh, zonas=(), tolerancia_m=1e-6, *,
     from ezdxf import bbox
     from perfil_geologico.calculos.composicion import detectar_colisiones
     cajas=[]
+    capas_rotulos={}
     for e in entidades:
         if e.dxftype()!='TEXT' or e.dxf.layer not in ('GUITARRA','SPT','MUESTRAS','LABORATORIO'):
             continue
         bb=bbox.extents([e],fast=True)
         if bb.has_data:
-            cajas.append((str(e.dxf.handle)+': '+e.dxf.text,bb.extmin.x,bb.extmin.y,bb.extmax.x,bb.extmax.y))
+            identificador=str(e.dxf.handle)+': '+e.dxf.text
+            capas_rotulos[identificador]=e.dxf.layer
+            cajas.append((identificador,bb.extmin.x,bb.extmin.y,bb.extmax.x,bb.extmax.y))
     colisiones=detectar_colisiones(cajas,tolerancia=tolerancia_m)
-    guitarra=[c for c in cajas if any(e.dxf.handle==c[0].split(':',1)[0] and e.dxf.layer=='GUITARRA' for e in entidades)]
-    ensayos=[c for c in cajas if c not in guitarra]
+    guitarra=[c for c in cajas if capas_rotulos[c[0]]=='GUITARRA']
+    ensayos=[c for c in cajas if capas_rotulos[c[0]]!='GUITARRA']
     if guitarra and ensayos and max(c[4] for c in guitarra)>min(c[2] for c in ensayos):
         avisos.append('Revisar separacion vertical de guitarra y ensayos.')
     if colisiones:

@@ -1,8 +1,8 @@
-# GeoPerfil 2D v0.9.2 — Perfiles geológicos y geotécnicos
+# GeoPerfil 2D v0.9.3 — Perfiles geológicos y geotécnicos
 
 Aplicación Python/Streamlit para construir perfiles geológicos 2D a partir de campañas de reconocimiento. Permite importar datos de campo y laboratorio, revisar su calidad documental, interpretar manualmente la geología mediante MiniCAD y exportar perfiles y proyectos trazables.
 
-**Documentación actualizada: 3 de diciembre de 2026.** Versión 0.9.2: presentación gráfica y documentación corporativa.
+**Versión 0.9.3:** composición de planos, legibilidad de rótulos y control gráfico.
 
 > La interpretación de contactos, lentejones y unidades corresponde al técnico. La aplicación no deduce automáticamente la continuidad geológica, no transforma resultados de ensayos en parámetros de cálculo y no sustituye la revisión profesional.
 
@@ -125,10 +125,11 @@ La pestaña **Exportar** ofrece actualmente las siguientes descargas:
 | Proyecto JSON | Estado del proyecto, tablas, interpretación, preferencias, elementos auxiliares y trazabilidad. |
 | HTML autónomo | Perfil interactivo y, según configuración, anexos, fichas individuales, estadísticas e incidencias. |
 | DXF | Dibujo CAD editable con coordenadas reales del perfil. |
-| PNG | Imagen del perfil con composición de documentación y resolución seleccionada. |
+| PNG | Imagen del perfil con composición de documentación, resolución seleccionada y control de cajas de texto. |
+| PDF | Plano vectorial opcional; posibilidad de dividir por longitud máxima de perfil por hoja, manteniendo el PK original. |
 | Manifest de integridad JSON | Tamaño y SHA-256 de las salidas generadas. |
 
-Los módulos internos conservan funciones de generación de PDF, SVG, CSV y otros formatos documentales. No deben confundirse con las descargas que ofrece actualmente la interfaz. El CSV de incidencias está disponible desde la validación, y las copias Excel desde su apartado documental.
+Los módulos internos conservan funciones de generación de SVG, CSV y otros formatos documentales. No deben confundirse con las descargas que ofrece actualmente la interfaz. El CSV de incidencias está disponible desde la validación, y las copias Excel desde su apartado documental.
 
 ### Configuración documental
 
@@ -239,3 +240,12 @@ Las pruebas automatizadas no constituyen una certificación ni sustituyen la com
 ## Historial de versiones
 
 Consulte los documentos de cambios existentes: [v0.8.0](CAMBIOS_v0.8.0.md), [v0.8.1](CAMBIOS_v0.8.1.md), [v0.8.2](CAMBIOS_v0.8.2.md), [v0.8.3](CAMBIOS_v0.8.3.md), [v0.8.4](CAMBIOS_v0.8.4.md), [v0.8.5](CAMBIOS_v0.8.5.md), [v0.8.6](CAMBIOS_v0.8.6.md), [v0.9.0](CAMBIOS_v0.9.0.md) y [v0.9.1](CAMBIOS_v0.9.1.md). Estos documentos describen las respectivas entregas históricas; la guía anterior describe el estado actual de la interfaz.
+
+## Composición v0.9.3
+
+- M30/M32: reservas de papel en PNG/PDF/SVG y guitarra de altura variable con medición tipográfica. En DXF la guitarra queda debajo de la totalidad de la geometría y los rótulos existentes. Las marcas extremas pueden desplazar su texto, con llamada al PK real.
+- M31/M38: colocación de ensayos en papel evitando cajas de otros textos y columnas en PNG/PDF/SVG. Control de colisiones y textos fuera del papel en la imagen, con informe JSON. En DXF se auditan cajas aproximadas de textos CAD. Los avisos requieren revisión: no acreditan ausencia de todos los cruces ni equivalencia visual exacta.
+- M33/M35: reserva independiente de leyenda en imagen; cajetín adaptable que conserva sus valores y amplía su altura. Si la composición no cabe, se indica la necesidad de ampliar papel o reducir letra.
+- M34/M36: medición en milímetros de papel y estilo compartido por los documentos Matplotlib; los motores CAD y Matplotlib conservan diferencias de tipografía, escala y composición. Se muestran las escalas efectivas; no se garantiza igualdad exacta entre formatos.
+- M37/M39: PDF opcional de una o varias páginas consecutivas, con longitud máxima de tramo indicada por el usuario y numeración de hoja. La paginación automática DXF/PNG no se incluye en esta versión. Los perfiles multipágina ajustan su escala al espacio disponible, no garantizan una escala física común entre hojas.
+- Se mantiene el DXF R2010, los datos geológicos originales y la compatibilidad con los JSON anteriores. El anagrama vectorial oficial y la revisión física en AutoCAD/BricsCAD siguen pendientes.

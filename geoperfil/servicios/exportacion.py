@@ -14,7 +14,7 @@ from perfil_geologico.calculos.presentacion_exportacion import dimensiones_papel
 from perfil_geologico.calculos.presentacion import preparar_guitarra, niveles_guitarra
 from perfil_geologico.calculos.rotulos import situar_rotulo
 from perfil_geologico.calculos.cajetin import altura_cajetin, celdas_cajetin
-from perfil_geologico.calculos.composicion import guitarra_compuesta, espacios_papel, paso_impreso, medir_texto, detectar_colisiones, colocar_rotulo_papel, intervalos_hojas, PT_MM
+from perfil_geologico.calculos.composicion import guitarra_compuesta, espacios_papel, paso_impreso, medir_texto, detectar_colisiones, colocar_rotulo_papel, intervalos_hojas, envolver_texto, encajar_altura, PT_MM
 from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas
 
 
@@ -588,7 +588,7 @@ def contactos_a_dxf(
         if opciones['cajetin']:
             titulo = texto('PERFIL GEOLÓGICO-GEOTÉCNICO',izquierda,z1+tam_general*5.0,tam_general*1.7,'CAJETIN')
             rgb(titulo,'005EB8')
-            texto(f'{proyecto.nombre} | PK {izquierda:g} - {derecha:g} m | Plano {opciones["plano"]} | Rev. {opciones["revision"]}',
+            texto(f'PK {izquierda:g} - {derecha:g} m | Plano {opciones["plano"]} | Rev. {opciones["revision"]}',
                   izquierda,z1+tam_general*3.0,tam_general,'CAJETIN')
         if opciones['escala_grafica']:
             metros = escala_barra(derecha-izquierda)
@@ -709,7 +709,7 @@ def contactos_a_dxf(
             ancho, alto = dimensiones_papel(opciones)
             modo_encaje=opciones["modo_encaje"] if opciones["escalas_independientes"] else "ajustar"
             def factor_encaje(a,b):
-                reserva=altura_cajetin(a)+8 if opciones["cajetin"] else 12
+                reserva=altura_cajetin(a,proyecto,opciones)+8 if opciones["cajetin"] else 12
                 sx,sy=1000/proyecto.escala_horizontal,1000/proyecto.escala_vertical
                 return min(1.,(a-24)*.90/max((xmax-xmin)*sx,1e-9),
                            (b-24-reserva)*.90/max((ymax-ymin)*sy,1e-9))
@@ -727,8 +727,10 @@ def contactos_a_dxf(
             papel = doc.layouts.new("GeoPerfil")
             papel.page_setup(size=(ancho, alto), margins=(10,10,10,10), units="mm", scale=(1,1))
             # Vista ajustada al papel: el modelo permanece en metros y sin deformación.
-            cajetin_h = altura_cajetin(ancho)+8 if opciones["cajetin"] else 12
+            cajetin_h = altura_cajetin(ancho,proyecto,opciones)+8 if opciones["cajetin"] else 12
             vw, vh = ancho-24, alto-24-cajetin_h
+            if vw<30 or vh<25:
+                raise ValueError("El cajetin no deja espacio suficiente para el perfil. Amplie el formato.")
             altura_vista = max(ymax-ymin, (xmax-xmin)*vh/vw, 1e-3)*1.12
             # Ventana isotrópica: denominador real del dibujo en papel = 1000*m/mm.
             if not opciones['escalas_independientes']:
@@ -762,7 +764,7 @@ def contactos_a_dxf(
                 estilo = {"layer":"CAJETIN"}
                 valores = {}
                 celdas = celdas_cajetin(proyecto,opciones,ancho,escala_h,escala_v)
-                h = altura_cajetin(ancho)
+                h = altura_cajetin(ancho,proyecto,opciones)
                 bloque_cajetin.add_lwpolyline([(0,0),(ancho-20,0),(ancho-20,h),(0,h)],close=True,dxfattribs=estilo)
                 for c in celdas:
                     x = c["x"]
@@ -771,14 +773,14 @@ def contactos_a_dxf(
                     bloque_cajetin.add_text(c["titulo"],dxfattribs={**estilo,"height":c["titulo_h"],"insert":(x+1,h-c["titulo_h"]-1)})
                     for i,valor in enumerate(c["lineas"]):
                         tag = c["tag"]+"_"+str(i+1)
-                        yy = h*.62-i*c["valor_h"]*1.25
+                        yy = c["valor_y"]-i*c["valor_h"]*c["paso_linea"]
                         bloque_cajetin.add_attdef(tag,insert=(x+1,yy),height=c["valor_h"],dxfattribs=estilo)
                         valores[tag]=valor
                 papel.add_blockref("GP_CAJETIN",(10,10),dxfattribs=estilo).add_auto_attribs(valores)
             if opciones["escala_grafica"]:
                 metros = escala_barra(vw*escala_h/1000)
                 longitud = metros*1000/escala_h
-                x, y = ancho-18-longitud, (10+altura_cajetin(ancho)+3 if opciones["cajetin"] else 14)
+                x, y = ancho-18-longitud, (10+altura_cajetin(ancho,proyecto,opciones)+3 if opciones["cajetin"] else 14)
                 papel.add_line((x,y),(x+longitud,y),dxfattribs={"layer":"ESCALA_GRAFICA"})
                 for xx in (x,x+longitud):
                     papel.add_line((xx,y-1),(xx,y+1),dxfattribs={"layer":"ESCALA_GRAFICA"})
@@ -993,22 +995,19 @@ def _figura_perfil_documento(
         ax.plot([p[0] for p in puntos],[p[1] for p in puntos],
                 color=e["color"],linestyle="--" if e["trazo"]=="dash" else "-",
                 marker="o",markersize=3,linewidth=1.5,zorder=8,label=e["nombre"])
-    import textwrap
-    titulo=' '.join(str(proyecto.nombre).split())
-    ancho_titulo=ancho_mm-20.
-    tam_titulo=12.
-    while medir_texto(titulo,tam_titulo)[0]>ancho_titulo and tam_titulo>8.:
-        tam_titulo-=.5
-    if medir_texto(titulo,tam_titulo)[0]>ancho_titulo:
-        limite=max(10,int(len(titulo)*ancho_titulo/medir_texto(titulo,tam_titulo)[0]))
-        titulo='\\n'.join(textwrap.wrap(titulo,width=limite)[:2])
-    fig.text(10/ancho_mm,1-10/alto_mm,titulo,ha="left",va="top",fontsize=tam_titulo,
+    titulo='PERFIL GEOLÓGICO-GEOTÉCNICO' if opciones["cajetin"] else ' '.join(str(proyecto.nombre).split())
+    lineas_titulo=envolver_texto(titulo,ancho_mm-20.,11.)
+    if len(lineas_titulo)>2:
+        plt.close(fig)
+        raise ValueError("El titulo no cabe en la cabecera; active el cajetin o amplie papel.")
+    fig.text(10/ancho_mm,1-10/alto_mm,'\n'.join(lineas_titulo),ha="left",va="top",fontsize=11,
              fontweight="bold",color="#0A2239")
-    referencia = " · ".join(
-        valor for valor in (proyecto.localizacion, proyecto.sistema_referencia, proyecto.autor) if valor
-    )
-    if referencia:
-        fig.text(10/ancho_mm,1-22/alto_mm,referencia,ha="left",va="top",fontsize=7,color="#536579")
+    referencia = " · ".join(valor for valor in (proyecto.localizacion,proyecto.sistema_referencia,proyecto.autor) if valor)
+    rango_titulo=rango_pk or (float(terreno['s_m'].min()),float(terreno['s_m'].max()))
+    referencia=f"PK {rango_titulo[0]:g} – {rango_titulo[1]:g} m" + (" · "+referencia if referencia else "")
+    if medir_texto(referencia,7)[0]>ancho_mm-20.:
+        referencia=f"PK {rango_titulo[0]:g} – {rango_titulo[1]:g} m"
+    fig.text(10/ancho_mm,1-22/alto_mm,referencia,ha="left",va="top",fontsize=7,color="#536579")
     if huella_proyecto:
         fig.text(.97,.005,f"SHA-256 {huella_proyecto[:16]}…",ha="right",va="bottom",fontsize=6,color="#687487")
     ax.set_xlabel("")
@@ -1039,7 +1038,7 @@ def _figura_perfil_documento(
     # Reserva de papel: la guitarra crece con sus carriles y comparte la
     # abscisa exacta del perfil. Sin guitarra no se reserva una fila vacia.
     fuente_g=proyecto.texto_guitarra_pt
-    alto_caj=altura_cajetin(ancho_mm) if opciones["cajetin"] else 0.
+    alto_caj=altura_cajetin(ancho_mm,proyecto,opciones) if opciones["cajetin"] else 0.
     encabezado=max(medir_texto(t,fuente_g)[0] for t in ('PK (m)','Cota (m)','Sondeos / calicatas','Penetrómetros'))+5
     mostrar_g=proyecto.capas.get('guitarra',True)
     hay_leyenda=bool(handles and opciones["leyenda"])
@@ -1052,7 +1051,8 @@ def _figura_perfil_documento(
     def normalizar(rect):
         x,y,w,h=rect
         return [x/ancho_mm,y/alto_mm,w/ancho_mm,h/alto_mm]
-    ax.set_position(normalizar(reserva['perfil']))
+    rect_perfil=encajar_altura(reserva['perfil'],x_max-x_min,ax.get_ylim()[1]-ax.get_ylim()[0],proyecto.exageracion_vertical)
+    ax.set_position(normalizar(rect_perfil))
     # La caja de perfil ocupa la reserva, con exageracion efectiva declarada.
     if mostrar_g:
         ax_g.set_position(normalizar(reserva['guitarra']))
@@ -1086,7 +1086,7 @@ def _figura_perfil_documento(
         ax_l=fig.add_axes(normalizar(reserva['leyenda']))
         ax_l.set_axis_off()
         ancho_l=reserva['leyenda'][2]
-        etiquetas=['\\n'.join(textwrap.wrap(str(t),width=max(10,int((ancho_l-9)/1.5)))) for t in labels]
+        etiquetas=['\n'.join(envolver_texto(t,ancho_l-12,7)) for t in labels]
         ley=ax_l.legend(handles,etiquetas,loc='upper left',fontsize=7,frameon=False,
                         title='LEYENDA',borderaxespad=.2,handlelength=1.6,labelspacing=.7)
     fig.canvas.draw()
@@ -1133,8 +1133,12 @@ def _figura_perfil_documento(
     rango_y=max(np.diff(ax.get_ylim())[0],1e-9)
     escala_h = 1000*rango_x/(superior.width*ancho_mm)
     escala_v = 1000*rango_y/(superior.height*alto_mm)
+    ev_real=escala_h/escala_v
+    fig.text((rect_perfil[0]+rect_perfil[2])/ancho_mm,
+             (rect_perfil[1]+rect_perfil[3]+1)/alto_mm,
+             f"EV efectiva {ev_real:.2f}x",ha="right",va="bottom",fontsize=6,color="#536579")
     if opciones["cajetin"]:
-        h=altura_cajetin(ancho_mm)
+        h=altura_cajetin(ancho_mm,proyecto,opciones)
         for c in celdas_cajetin(proyecto,opciones,ancho_mm,escala_h,escala_v):
             x=(10+c["x"])/ancho_mm
             fig.add_artist(Rectangle((x,10/alto_mm),c["ancho"]/ancho_mm,h/alto_mm,
@@ -1142,7 +1146,7 @@ def _figura_perfil_documento(
             fig.text(x+1/ancho_mm,(10+h-c["titulo_h"]-1)/alto_mm,c["titulo"],
                      fontsize=c["titulo_h"]*72/25.4,va="baseline",color="#243447")
             for i,valor in enumerate(c["lineas"]):
-                fig.text(x+1/ancho_mm,(10+h*.62-i*c["valor_h"]*1.25)/alto_mm,valor,
+                fig.text(x+1/ancho_mm,(10+c["valor_y"]-i*c["valor_h"]*c["paso_linea"])/alto_mm,valor,
                          fontsize=c["valor_h"]*72/25.4,va="baseline",color="#243447")
         fig.text(.97,(10+h+2)/alto_mm,f"Rev. {opciones['revision']} · {proyecto.autor} · Impresión a tamaño original",
                  ha="right",va="bottom",fontsize=6,color="#687487")

@@ -69,3 +69,22 @@ def test_exportaciones_composicion_real():
     assert pdf.startswith(b'%PDF')
     import re
     assert len(re.findall(rb'/Type /Page\\b',pdf))==2
+
+
+def test_cajetin_largo_preserva_valor_y_dimensiones():
+    from perfil_geologico.calculos.cajetin import celdas_cajetin, altura_cajetin, VALOR_MM
+    from perfil_geologico.modelos.dominio import Proyecto
+    titulo=' '.join(['Informe geotecnico para proyecto de urbanizacion']*8)
+    pro=Proyecto(nombre=titulo)
+    c=celdas_cajetin(pro,pro.exportacion,210.,100.,100.)
+    campo=next(x for x in c if x['tag']=='TITULO')
+    assert ''.join(campo['lineas']).replace(' ','')==titulo.replace(' ','')
+    assert campo['valor_h']>=VALOR_MM
+    assert campo['alto']==altura_cajetin(210.,pro,pro.exportacion)
+    assert campo['valor_y']-(len(campo['lineas'])-1)*campo['valor_h']*campo['paso_linea']>=0.
+
+
+def test_altura_conserva_ev_si_cabe():
+    from perfil_geologico.calculos.composicion import encajar_altura
+    assert encajar_altura((30,40,200,150),100,20,2)==(30,40,200,80)
+    assert encajar_altura((30,40,200,150),10,20,2)==(30,40,200,150)

@@ -138,3 +138,33 @@ def intervalos_hojas(limites, longitud_maxima, max_hojas=100):
         raise ValueError(f"Se requieren {n} hojas; limite {max_hojas}.")
     puntos=[a+i*(b-a)/n for i in range(n)]+[b]
     return list(zip(puntos,puntos[1:]))
+
+
+def envolver_texto(texto, ancho_mm, fuente_pt):
+    """Envuelve por ancho tipografico, sin descartar palabras ni caracteres."""
+    if ancho_mm<=0: raise ValueError("Ancho de texto no valido.")
+    filas=[]; actual=""
+    for palabra in str(texto).split():
+        propuesta=(actual+" "+palabra).strip()
+        if medir_texto(propuesta,fuente_pt)[0]<=ancho_mm:
+            actual=propuesta
+            continue
+        if actual: filas.append(actual); actual=""
+        for letra in palabra:
+            if actual and medir_texto(actual+letra,fuente_pt)[0]>ancho_mm:
+                filas.append(actual); actual=""
+            actual+=letra
+    if actual: filas.append(actual)
+    return filas or [""]
+
+
+def encajar_altura(rect, rango_x, rango_y, exageracion):
+    """Conserva el ancho y la alineacion PK con la guitarra.
+
+    Se respeta la EV solicitada cuando cabe; los limites fisicos y una
+    altura minima de lectura pueden obligar a ajustar SOLO la presentacion.
+    """
+    x,y,w,h=rect
+    objetivo=w*rango_y*exageracion/rango_x
+    altura=min(h,max(min(35.,h),objetivo))
+    return x,y,w,altura
