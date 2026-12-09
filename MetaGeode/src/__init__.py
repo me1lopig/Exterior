@@ -1,0 +1,1 @@
+"""GeoIGME core package."""
