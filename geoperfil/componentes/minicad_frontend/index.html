@@ -245,16 +245,14 @@
   function drawDpsh(){const g=el('g');(model.dpsh||[]).forEach(c=>{
     // Eje del ensayo desde su cota real de inicio. La primera lectura N20 puede estar a 0,20 m.
     if(Number.isFinite(c.s_m)&&Number.isFinite(c.cota_inicio_m)){
-      g.appendChild(el('line',{x1:sx(c.s_m),x2:sx(c.s_m),y1:sy(c.cota_inicio_m),y2:sy(c.cota_inicio_m-(c.profundidad_m||0)),stroke:CORAL,'stroke-opacity':.5,'stroke-dasharray':'4 4','stroke-width':1.1}));
+      g.appendChild(el('line',{x1:sx(c.s_m),x2:sx(c.s_m),y1:sy(c.cota_inicio_m),y2:sy(c.cota_inicio_m-(c.profundidad_m||0)),stroke:CORAL,'stroke-opacity':.85,'stroke-dasharray':'4 3','stroke-width':1.2}));
       {const x=sx(c.s_m),y=sy(c.cota_inicio_m);g.appendChild(el('polygon',{points:`${x},${y-4} ${x+4},${y} ${x},${y+4} ${x-4},${y}`,fill:'white',stroke:CORAL,'stroke-width':2}));}
       const t=el('text',{x:sx(c.s_m),y:sy(c.cota_inicio_m)-8,'text-anchor':'middle','font-size':testsFont,fill:CORAL});t.textContent=c.ensayo_id;g.appendChild(t);
     }
     (c.tramos||[c.puntos||[]]).forEach(tramo=>{
-      const linea=el('polyline',{points:points(tramo),fill:'none',stroke:CORAL,'stroke-width':1.7,
-          'clip-path':'url(#geological-clip)'});
+      const linea=el('polyline',{points:points(tramo),fill:'none',stroke:CORAL,'stroke-width':1.7});
       g.appendChild(linea);
-      tramo.forEach(p=>g.appendChild(el('circle',{cx:sx(p.s_m),cy:sy(p.z_m),r:2.2,fill:CORAL,
-          'clip-path':'url(#geological-clip)'})));
+      tramo.forEach(p=>g.appendChild(el('circle',{cx:sx(p.s_m),cy:sy(p.z_m),r:2.2,fill:CORAL})));
     });
   });svg.appendChild(g);} function contactDash(c){return c.evidencia==='observado'?'':c.evidencia==='proyectado'?'3 3':'7 4';}
   function drawReference(){const g=el('g');(model.contactos_referencia||[]).forEach(c=>g.appendChild(el('polyline',{points:points(c.vertices||[]),fill:'none',stroke:'#68798c','stroke-width':4,'stroke-opacity':.38,'stroke-dasharray':'2 5'})));svg.appendChild(g);}
