@@ -63,12 +63,12 @@ def test_exportaciones_composicion_real():
     args=(pro,s,datos['Intervalos'],datos['Unidades'],[],p,datos['Lecturas_DPSH'],.12)
     control={}
     png=figura_perfil_imagen(*args,terreno_puntos=t,spt=sp,control_grafico=control)
-    assert png.startswith(b'\\x89PNG') and control['rotulos']>5
+    assert png.startswith(b'\x89PNG') and control['rotulos']>5
     assert 'colisiones' in control and 'fuera_papel' in control
     pdf=figura_perfil_pdf(*args,terreno_puntos=t,spt=sp,longitud_hoja_m=4)
     assert pdf.startswith(b'%PDF')
     import re
-    assert len(re.findall(rb'/Type /Page\\b',pdf))==2
+    assert len(re.findall(rb'/Type /Page\b',pdf))==2
 
 
 def test_cajetin_largo_preserva_valor_y_dimensiones():
