@@ -111,6 +111,12 @@ def paquete_hojas(proyecto,sondeos,intervalos,unidades,contactos,dpsh,lecturas,e
                     comun={}
                     raw=dxf_con_plano_comun(raw,*args,zonas=zs,rango_pk=rango,
                         escala_papel=escalas,control=comun,**extras)
+                    control=verificar_dxf(raw,pr,s,d,zs,spt=spt,muestras=muestras,laboratorio=laboratorio,terreno_puntos=t)
+                    if not control['correcto']: raise ValueError(str(control['errores']))
+                    if not all(np.isclose(comun.get('escalas_efectivas',{}).get(k,np.nan),v,rtol=1e-7)
+                               for k,v in zip(('horizontal','vertical'),escalas)):
+                        raise ValueError("Escalas de la composicion comun incoherentes.")
+                    ficha['controles']['dxf']=control
                     ficha['controles']['dxf']['plano_comun']=comun
                     z.writestr(pref+'.dxf',raw)
                 for fmt in ('png','svg'):

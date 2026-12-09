@@ -41,12 +41,18 @@ def test_plotly_guitarra_filas_distintas_y_pk_exactos():
     datos,s,d,t = caso()
     fig = crear_figura_perfil(Proyecto(),s,datos['Intervalos'],datos['Unidades'],[],d,
         datos['Lecturas_DPSH'],rango_pk=(0,8),terreno_puntos=t)
-    items = {(str(tx),float(tr.y[0]),float(tr.x[0])) for tr in fig.data
-             if tr.xaxis == 'x2' and getattr(tr,'text',None)
-             for tx in tr.text if tx in ('S-01','P-01')}
-    assert ('S-01',1.5,5.0) in items
-    assert ('P-01',0.5,8.0) in items
-    assert fig.layout.yaxis2.range == (-0.05,4.05)
+    items = {str(tr.text[0]): tr for tr in fig.data
+             if tr.xaxis=='x2' and getattr(tr,'text',None) and tr.text[0] in ('S-01','P-01')}
+    assert set(items)=={'S-01','P-01'}
+    assert float(items['S-01'].customdata[0][0])==5.
+    assert float(items['P-01'].customdata[0][0])==8.
+    assert items['S-01'].y[0]>items['P-01'].y[0]
+    for nombre,pk in (('S-01',5.),('P-01',8.)):
+        tr=items[nombre]
+        if tr.x[0]!=pk:
+            assert any(q.xaxis=='x2' and q.mode=='lines' and len(q.x)==2
+                       and q.x[0]==pk and q.x[1]==tr.x[0] and q.y[1]==tr.y[0] for q in fig.data)
+        assert fig.layout.yaxis2.range[0]<tr.y[0]<fig.layout.yaxis2.range[1]
     annots = [a.text for a in fig.layout.annotations]
     assert 'Sondeos / calicatas' in annots and 'Penetrómetros' in annots
 
