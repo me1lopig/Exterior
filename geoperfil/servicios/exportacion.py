@@ -833,6 +833,7 @@ def _figura_perfil_documento(
     elementos: list[dict] | None = None,
     control_grafico: dict | None = None,
     pdf_paginas=None,
+    escala_papel: tuple[float,float] | None = None,
 ) -> bytes:
     """Composicion unica Matplotlib para PDF, PNG y SVG."""
     import matplotlib.pyplot as plt
@@ -1070,7 +1071,17 @@ def _figura_perfil_documento(
     mostrar_g=proyecto.capas.get('guitarra',True)
     hay_leyenda=bool(handles and opciones["leyenda"])
     reserva=espacios_papel(ancho_mm,alto_mm,alto_caj,0.,encabezado if mostrar_g else 18.,hay_leyenda)
-    ancho_dibujo=reserva['perfil'][2]*(x_max-x_min)/(x_grafico-x_min)
+    ancho_total=reserva['perfil'][2]
+    if escala_papel is not None:
+        eh,ev=map(float,escala_papel)
+        if not all(np.isfinite(v) and v>0 for v in (eh,ev)):
+            plt.close(fig)
+            raise ValueError("Escalas de papel no validas.")
+        ancho_total=(x_grafico-x_min)*1000/eh
+        if ancho_total>reserva['perfil'][2]+1e-8:
+            plt.close(fig)
+            raise ValueError("El tramo no cabe horizontalmente a escala fija. Reduzca longitud o aumente denominador.")
+    ancho_dibujo=ancho_total*(x_max-x_min)/(x_grafico-x_min)
     paso=paso_impreso((x_min,x_max),proyecto.guitarra_paso_m,ancho_dibujo,fuente_g)
     guitarra=preparar_guitarra(sondeos_proyectados,dpsh_proyectados,(x_min,x_max),paso,terreno_puntos=terreno_puntos)
     comp=guitarra_compuesta(guitarra,ancho_dibujo,fuente_g) if mostrar_g else dict(alto=0.,filas=[])
@@ -1079,22 +1090,30 @@ def _figura_perfil_documento(
         x,y,w,h=rect
         return [x/ancho_mm,y/alto_mm,w/ancho_mm,h/alto_mm]
     rect_perfil=encajar_altura(reserva['perfil'],x_grafico-x_min,ax.get_ylim()[1]-ax.get_ylim()[0],proyecto.exageracion_vertical)
+    if escala_papel is not None:
+        px,py,pw,ph=reserva['perfil']
+        altura=(ax.get_ylim()[1]-ax.get_ylim()[0])*1000/ev
+        if altura>ph+1e-8:
+            plt.close(fig)
+            raise ValueError("El tramo no cabe verticalmente a escala fija. Aumente denominador o formato.")
+        rect_perfil=(px,py,ancho_total,altura)
     ax.set_position(normalizar(rect_perfil))
     # La caja de perfil ocupa la reserva, con exageracion efectiva declarada.
     if mostrar_g:
-        ax_g.set_position(normalizar(reserva['guitarra']))
+        gx,gy,gw,gh=reserva['guitarra']
+        ax_g.set_position(normalizar((gx,gy,rect_perfil[2],gh)))
         ax_g.set_ylim(0,comp['alto'])
         ax_g.set_xlim(x_min,x_grafico)
         fin_tabla=(x_max-x_min)/(x_grafico-x_min)
         ax_g.set_axis_off()
         from matplotlib.transforms import blended_transform_factory
         izquierda=blended_transform_factory(ax_g.transAxes,ax_g.transData)
-        borde=-encabezado/reserva['perfil'][2]
+        borde=-encabezado/rect_perfil[2]
         for fila in comp['filas']:
             superior=comp['alto']-fila['y']
             inferior=superior-fila['alto']
             ax_g.plot([borde,fin_tabla],[superior,superior],transform=izquierda,color='#8C9BA8',linewidth=.5,clip_on=False)
-            ax_g.text(borde+2/reserva['perfil'][2],(superior+inferior)/2,fila['nombre'],transform=izquierda,
+            ax_g.text(borde+2/rect_perfil[2],(superior+inferior)/2,fila['nombre'],transform=izquierda,
                       ha='left',va='center',fontsize=fuente_g,clip_on=False)
             for r in fila['rotulos']:
                 xx=x_min+r['x']/ancho_dibujo*(x_max-x_min)
@@ -1288,6 +1307,7 @@ def figura_perfil_imagen(
     unidades_originales: pd.DataFrame | None = None,
     elementos: list[dict] | None = None,
     control_grafico: dict | None = None,
+    escala_papel: tuple[float,float] | None = None,
 ) -> bytes:
     if formato not in ('png','svg'):
         raise ValueError('La salida de imagen debe ser PNG o SVG.')
@@ -1295,5 +1315,5 @@ def figura_perfil_imagen(
                                    contactos,dpsh_proyectados,lecturas_dpsh,escala_dpsh,
                                    zonas=zonas,rango_pk=rango_pk,formato=formato,
                                    terreno_puntos=terreno_puntos,spt=spt,muestras=muestras,laboratorio=laboratorio,
-                                   huella_proyecto=huella_proyecto, unidades_originales=unidades_originales, elementos=elementos,control_grafico=control_grafico)
+                                   huella_proyecto=huella_proyecto, unidades_originales=unidades_originales, elementos=elementos,control_grafico=control_grafico,escala_papel=escala_papel)
 

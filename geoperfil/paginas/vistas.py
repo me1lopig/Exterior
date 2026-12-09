@@ -1242,6 +1242,21 @@ def vista_exportacion() -> None:
             st.warning(f"PDF no disponible: {type(exc).__name__}: {exc}")
     if pdf is not None:
         st.download_button("Plano PDF",pdf,"perfil_geologico.pdf","application/pdf",use_container_width=True)
+    with st.expander("Paquete de planos por hojas a escala fija",expanded=False):
+        st.caption(f"Escalas comunes: H 1:{proyecto.escala_horizontal:g} y V 1:{proyecto.escala_vertical:g}. El paquete no reduce la escala solicitada; si no cabe, cambie formato, longitud o escalas.")
+        longitud_paquete=st.number_input("Longitud máxima por hoja (m)",min_value=1.,value=max(1.,float(rango[1]-rango[0])/2),key="longitud-paquete")
+        formatos_paquete=st.multiselect("Formatos de hojas",["dxf","png","pdf","svg"],default=["dxf","png","pdf"])
+        if st.button("Generar paquete de hojas",key="generar-paquete-hojas"):
+            try:
+                from perfil_geologico.servicios.hojas import paquete_hojas
+                with st.spinner("Generando planos a escalas comunes..."):
+                    paquete=paquete_hojas(proyecto,sondeos,datos["Intervalos"],_catalogo_interpretacion(),
+                        st.session_state.contactos,dpsh,datos["Lecturas_DPSH"],escala,rango_pk=rango,
+                        longitud_hoja_m=longitud_paquete,zonas=st.session_state.zonas,
+                        formatos=formatos_paquete,huella_proyecto=huella,**extras)
+                st.download_button("Descargar planos por hojas (ZIP)",paquete,"perfil_hojas.zip","application/zip")
+            except Exception as exc:
+                st.error(f"No se generó el paquete: {exc}")
     col1, col2 = st.columns(2)
     col1.download_button("Proyecto JSON", proyecto_json, "perfil_geologico.json",
                          "application/json", use_container_width=True)

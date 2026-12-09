@@ -98,3 +98,29 @@ def test_cruce_y_leyenda():
     plan=leyenda_en_papel(textos,82,120)
     assert plan['cabe']
     assert sorted(i for g in plan['grupos'] for i in g)==list(range(15))
+
+
+def test_paquete_hojas_recorta_y_mantiene_escalas():
+    from perfil_geologico.tests.test_cotas_inicio_v083 import escenario
+    from perfil_geologico.modelos.dominio import Proyecto
+    from perfil_geologico.servicios.hojas import paquete_hojas,recortar_hoja
+    from io import BytesIO
+    from zipfile import ZipFile
+    import json
+    datos,s,p,t=escenario()
+    pro=Proyecto(nombre='Perfil sintetico',escala_horizontal=1000,escala_vertical=1000)
+    pro.exportacion.update(dpi=150)
+    ss,dd,tt,cc,zz,ee=recortar_hoja(s,p,t,[],[],[],(0.,4.))
+    assert ss.empty and dd.empty
+    assert list(tt['s_m'])==[0.,4.]
+    assert tt.iloc[-1]['cota_boca_m']==pytest.approx(120.4)
+    raw=paquete_hojas(pro,s,datos['Intervalos'],datos['Unidades'],[],p,datos['Lecturas_DPSH'],.12,
+                      rango_pk=(0.,8.),longitud_hoja_m=4.,terreno_puntos=t,formatos=('dxf','png','pdf'))
+    with ZipFile(BytesIO(raw)) as z:
+        assert {'hoja_01.dxf','hoja_02.png','perfil_hojas.pdf','hojas.json'}<=set(z.namelist())
+        m=json.loads(z.read('hojas.json'))
+        assert len(m['hojas'])==2
+        for hoja in m['hojas']:
+            for control in hoja['controles'].values():
+                assert control['escalas_efectivas']==pytest.approx({'horizontal':1000.,'vertical':1000.})
+    assert pro.exportacion['hoja']=='1 de 1'
