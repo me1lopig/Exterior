@@ -131,6 +131,26 @@ def verificar_dxf(raw, proyecto, sondeos, dpsh, zonas=(), tolerancia_m=1e-6, *,
             for eje,nominal in (('horizontal',proyecto.escala_horizontal),('vertical',proyecto.escala_vertical)):
                 if not math.isclose(escalas[eje],nominal,rel_tol=1e-6):
                     avisos.append(f'Escala {eje} ajustada: 1:{escalas[eje]:.2f}; solicitada 1:{nominal:g}.')
-    return {'correcto':not errores,'errores':errores,'avisos':avisos,'entidades_modelo':len(entidades),
+    # Auditoria grafica separada de la exactitud geologica. Las cajas de
+    # ezdxf son aproximadas segun la fuente CAD disponible.
+    from ezdxf import bbox
+    from perfil_geologico.calculos.composicion import detectar_colisiones
+    cajas=[]
+    for e in entidades:
+        if e.dxftype()!='TEXT' or e.dxf.layer not in ('GUITARRA','SPT','MUESTRAS','LABORATORIO'):
+            continue
+        bb=bbox.extents([e],fast=True)
+        if bb.has_data:
+            cajas.append((str(e.dxf.handle)+': '+e.dxf.text,bb.extmin.x,bb.extmin.y,bb.extmax.x,bb.extmax.y))
+    colisiones=detectar_colisiones(cajas,tolerancia=tolerancia_m)
+    guitarra=[c for c in cajas if any(e.dxf.handle==c[0].split(':',1)[0] and e.dxf.layer=='GUITARRA' for e in entidades)]
+    ensayos=[c for c in cajas if c not in guitarra]
+    if guitarra and ensayos and max(c[4] for c in guitarra)>min(c[2] for c in ensayos):
+        avisos.append('Revisar separacion vertical de guitarra y ensayos.')
+    if colisiones:
+        avisos.append(f'Revisar {len(colisiones)} posibles colisiones de textos CAD.')
+    grafica={'colisiones':colisiones,'rotulos_revisados':len(cajas),
+             'alcance':'Cajas estimadas por ezdxf; verificar fuentes y aspecto en CAD.'}
+    return {'control_grafico':grafica,'correcto':not errores,'errores':errores,'avisos':avisos,'entidades_modelo':len(entidades),
             'anclas_esperadas':len(esperados),'llamadas_ensayo':llamadas,'areas':areas,'escalas_efectivas':escalas,
             'alcance':'Estructura y geometria del modelo reabierto; impresion fisica no verificada.'}

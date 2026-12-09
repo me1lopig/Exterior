@@ -97,3 +97,44 @@ def detectar_colisiones(cajas, tolerancia=.15):
             if min(x1,c)-max(x0,a)>tolerancia and min(y1,d)-max(y0,b)>tolerancia:
                 hallazgos.append((m,n))
     return hallazgos
+
+
+def colocar_rotulo_papel(cajas, x, y, ancho, alto, separacion, limites, lado=1):
+    """Busqueda determinista de posiciones libres en mm de papel.
+
+    Las cajas de obstaculos y etiquetas tienen formato (id,x0,y0,x1,y1).
+    Devuelve posicion de texto y lado, o None cuando no hay encaje.
+    Nunca modifica el punto observado (x,y).
+    """
+    izq, abajo, der, arriba = limites
+    if ancho<=0 or alto<=0 or der<=izq or arriba<=abajo:
+        raise ValueError("Dimensiones de rotulo o reserva no validas.")
+    lado=1 if lado>=0 else -1
+    paso=alto+1.
+    n=int((arriba-abajo)/paso)+1
+    for i in range(n+1):
+        for dy in (0.,) if i==0 else (-i*paso,i*paso):
+            yy=y+dy
+            for sentido in (lado,-lado):
+                xx=x+sentido*separacion
+                a,b=(xx,xx+ancho) if sentido>0 else (xx-ancho,xx)
+                c,d=yy-alto/2,yy+alto/2
+                if a<izq or b>der or c<abajo or d>arriba:
+                    continue
+                if any(min(b,r)-max(a,l)>0 and min(d,t)-max(c,q)>0 for _,l,q,r,t in cajas):
+                    continue
+                return xx,yy,sentido,(a,c,b,d)
+    return None
+
+
+def intervalos_hojas(limites, longitud_maxima, max_hojas=100):
+    """Intervalos consecutivos, sin renumerar el PK ni perder el extremo final."""
+    a,b=map(float,limites)
+    longitud_maxima=float(longitud_maxima)
+    if not all(map(math.isfinite,(a,b,longitud_maxima))) or b<=a or longitud_maxima<=0:
+        raise ValueError("Intervalo o longitud de hoja no validos.")
+    n=max(1,math.ceil((b-a)/longitud_maxima-1e-12))
+    if n>max_hojas:
+        raise ValueError(f"Se requieren {n} hojas; limite {max_hojas}.")
+    puntos=[a+i*(b-a)/n for i in range(n)]+[b]
+    return list(zip(puntos,puntos[1:]))

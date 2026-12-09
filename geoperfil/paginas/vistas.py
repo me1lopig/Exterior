@@ -1223,22 +1223,27 @@ def vista_exportacion() -> None:
     except Exception as exc:
         st.error(f"DXF no disponible: {type(exc).__name__}: {exc}")
     png = None
+    control_grafico = {}
     try:
         png = figura_perfil_imagen(
             proyecto, sondeos, datos["Intervalos"], _catalogo_interpretacion(),
             st.session_state.contactos, dpsh, datos["Lecturas_DPSH"], escala,
             zonas=st.session_state.zonas, rango_pk=rango, formato="png",
-            huella_proyecto=huella, **extras,
+            huella_proyecto=huella, control_grafico=control_grafico, **extras,
         )
     except Exception as exc:
         st.warning(f"PNG no disponible: {type(exc).__name__}: {exc}")
 
     pdf = None
     if st.checkbox("Generar también PDF vectorial",value=False,key="generar-pdf-perfil"):
+        paginar=st.checkbox("Dividir PDF en hojas",value=False,key="paginar-pdf-perfil")
+        longitud=None
+        if paginar:
+            longitud=st.number_input("Longitud máxima de perfil por hoja (m)",min_value=1.,value=max(1.,float(rango[1]-rango[0])/2),step=1.)
         try:
             pdf=figura_perfil_pdf(proyecto,sondeos,datos["Intervalos"],_catalogo_interpretacion(),
                 st.session_state.contactos,dpsh,datos["Lecturas_DPSH"],escala,
-                zonas=st.session_state.zonas,rango_pk=rango,huella_proyecto=huella,**extras)
+                zonas=st.session_state.zonas,rango_pk=rango,huella_proyecto=huella,longitud_hoja_m=longitud,**extras)
         except Exception as exc:
             st.warning(f"PDF no disponible: {type(exc).__name__}: {exc}")
     if pdf is not None:
@@ -1261,6 +1266,14 @@ def vista_exportacion() -> None:
     if png is not None:
         with st.expander("Vista previa del plano en papel", expanded=False):
             st.image(png,use_container_width=True)
+        with st.expander("Control gráfico de la imagen",expanded=not control_grafico.get("correcto",True)):
+            if control_grafico.get("correcto"):
+                st.success("Comprobaciones de cajas de texto superadas.")
+            else:
+                st.warning("Revise los avisos de composición antes de emitir el plano.")
+            st.json(control_grafico)
+            st.download_button("Descargar control gráfico (JSON)",json.dumps(control_grafico,ensure_ascii=False,indent=2).encode("utf-8"),
+                               "control_grafico.json","application/json")
     if dxf is not None:
         with st.expander("Control geométrico del DXF", expanded=False):
             try:

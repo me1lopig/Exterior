@@ -30,3 +30,42 @@ def test_reservas_independientes():
 def test_medicion_y_colisiones():
     assert medir_texto("WWW",10)[0]>medir_texto("iii",10)[0]
     assert detectar_colisiones([("a",0,0,10,5),("b",5,2,12,8),("c",12,0,15,2)])==[("a","b")]
+
+
+def test_colocacion_papel_respeta_obstaculos():
+    from perfil_geologico.calculos.composicion import colocar_rotulo_papel
+    cajas=[('columna',45,0,55,100),('texto',57,46,80,54)]
+    p=colocar_rotulo_papel(cajas,50,50,20,5,7,(0,0,100,100))
+    assert p is not None
+    assert not detectar_colisiones(cajas+[('nuevo',*p[3])])
+    assert colocar_rotulo_papel([],5,5,100,5,2,(0,0,10,10)) is None
+
+
+def test_intervalos_hojas_continuos():
+    from perfil_geologico.calculos.composicion import intervalos_hojas
+    hojas=intervalos_hojas((25,126),40)
+    assert len(hojas)==3 and hojas[0][0]==25 and hojas[-1][1]==126
+    assert all(a[1]==b[0] for a,b in zip(hojas,hojas[1:]))
+    assert all(b-a<=40 for a,b in hojas)
+    with pytest.raises(ValueError):
+        intervalos_hojas((0,1000),1)
+
+
+def test_exportaciones_composicion_real():
+    from perfil_geologico.tests.test_cotas_inicio_v083 import escenario
+    from perfil_geologico.modelos.dominio import Proyecto
+    from perfil_geologico.servicios.exportacion import figura_perfil_imagen, figura_perfil_pdf
+    import pandas as pd
+    datos,s,p,t=escenario()
+    pro=Proyecto(nombre='Perfil sintetico')
+    pro.exportacion.update(dpi=150)
+    sp=pd.DataFrame([{'sondeo_id':'S-01','profundidad_m':2.5+i*.1,'secuencia':'4/6/8'} for i in range(5)])
+    args=(pro,s,datos['Intervalos'],datos['Unidades'],[],p,datos['Lecturas_DPSH'],.12)
+    control={}
+    png=figura_perfil_imagen(*args,terreno_puntos=t,spt=sp,control_grafico=control)
+    assert png.startswith(b'\\x89PNG') and control['rotulos']>5
+    assert 'colisiones' in control and 'fuera_papel' in control
+    pdf=figura_perfil_pdf(*args,terreno_puntos=t,spt=sp,longitud_hoja_m=4)
+    assert pdf.startswith(b'%PDF')
+    import re
+    assert len(re.findall(rb'/Type /Page\\b',pdf))==2

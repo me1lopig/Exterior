@@ -14,7 +14,7 @@ from perfil_geologico.calculos.presentacion_exportacion import dimensiones_papel
 from perfil_geologico.calculos.presentacion import preparar_guitarra, niveles_guitarra
 from perfil_geologico.calculos.rotulos import situar_rotulo
 from perfil_geologico.calculos.cajetin import altura_cajetin, celdas_cajetin
-from perfil_geologico.calculos.composicion import guitarra_compuesta, espacios_papel, paso_impreso, medir_texto, detectar_colisiones, PT_MM
+from perfil_geologico.calculos.composicion import guitarra_compuesta, espacios_papel, paso_impreso, medir_texto, detectar_colisiones, colocar_rotulo_papel, intervalos_hojas, PT_MM
 from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas
 
 
@@ -252,7 +252,9 @@ def contactos_a_dxf(
         ensayo = capa in ('SPT','MUESTRAS','LABORATORIO')
         if ensayo:
             separacion = max(separacion, extension*.007, .55) + tam*.8
-        xx,yy,lado = situar_rotulo(cajas_texto,x,y,valor,tam*.9,tam,separacion,lado,
+        ancho_real=medir_texto(str(valor),tam/PT_MM)[0]*1.35
+        ancho_caracter=max(tam*.25,ancho_real/max(len(str(valor)),1))
+        xx,yy,lado = situar_rotulo(cajas_texto,x,y,valor,ancho_caracter,tam*1.25,separacion,lado,
                                   rango_pk if ensayo else None)
         if ensayo:
             guia = linea([(x,y),(xx-lado*tam*.6,y),(xx,yy)],capa)
@@ -819,6 +821,8 @@ def _figura_perfil_documento(
     huella_proyecto: str = "",
     unidades_originales: pd.DataFrame | None = None,
     elementos: list[dict] | None = None,
+    control_grafico: dict | None = None,
+    pdf_paginas=None,
 ) -> bytes:
     """Composicion unica Matplotlib para PDF, PNG y SVG."""
     import matplotlib.pyplot as plt
@@ -957,17 +961,11 @@ def _figura_perfil_documento(
         ax.text(ensayo.s_m, ensayo.cota_inicio_m + 0.8, ensayo.ensayo_id,
                 ha="center", va="bottom", fontsize=proyecto.texto_ensayos_pt, color="#B6383B")
     ubicaciones={str(r.sondeo_id):(float(r.s_m),float(r.cota_boca_m)) for r in sondeos_proyectados.itertuples(index=False)}
-    cajas_ensayos = []
+    rotulos_pendientes=[]
     rango_rotulos = rango_pk or (float(terreno['s_m'].min()),float(terreno['s_m'].max()))
-    ancho_letra = max(.001,(rango_rotulos[1]-rango_rotulos[0])*proyecto.texto_ensayos_pt/1400)
-    alto_letra = max(.01,(float(terreno['cota_boca_m'].max())-fondo)*proyecto.texto_ensayos_pt/400)
     def rotulo_ensayo(valor,x,y,color,lado=1):
-        xx,yy,lado = situar_rotulo(cajas_ensayos,x,y,valor,ancho_letra,alto_letra,
-                                   ancho_sondeo+ancho_letra*2,lado,rango_rotulos)
-        ax.annotate(valor,(x,y),xytext=(xx,yy),textcoords='data',
-                    ha='left' if lado>0 else 'right',va='center',
-                    arrowprops={'arrowstyle':'-','color':color,'linewidth':.6,'shrinkA':1,'shrinkB':0},
-                    fontsize=proyecto.texto_ensayos_pt,color=color,zorder=9)
+        if rango_rotulos[0]-1e-8<=x<=rango_rotulos[1]+1e-8:
+            rotulos_pendientes.append((str(valor),float(x),float(y),color,lado))
     if spt is not None and len(spt) and proyecto.capas.get('spt',True):
         for r in spt.itertuples(index=False):
             if r.sondeo_id not in ubicaciones: continue
@@ -1016,7 +1014,7 @@ def _figura_perfil_documento(
     ax.set_xlabel("")
     ax.set_ylabel("Cota (m)")
     if opciones["cuadricula"]:
-        ax.grid(True, color="#DDE2E8", linewidth=0.5)
+        ax.grid(True, color="#E5E9ED", linewidth=0.25)
     else:
         ax.grid(False)
     ax.set_facecolor("#FAFBFC")
@@ -1032,7 +1030,7 @@ def _figura_perfil_documento(
                 float(terreno["cota_boca_m"].max()),
                 float(dpsh_proyectados["cota_inicio_m"].max()) if not dpsh_proyectados.empty else -np.inf) + 2.0
     ax.set_xlim(x_min, x_max)
-    ax.set_ylim(min([y_min]+[b[2]-b[3] for b in cajas_ensayos]), max([y_max]+[p[1]+.5 for e in elementos or [] for p in e['puntos']]))
+    ax.set_ylim(min([y_min]+[y-.5 for _,_,y,_,_ in rotulos_pendientes]), max([y_max]+[p[1]+.5 for e in elementos or [] for p in e['puntos']]))
     if opciones["escala_grafica"]:
         from mpl_toolkits.axes_grid1.anchored_artists import AnchoredSizeBar
         barra = escala_barra(x_max-x_min)
@@ -1092,6 +1090,44 @@ def _figura_perfil_documento(
         ley=ax_l.legend(handles,etiquetas,loc='upper left',fontsize=7,frameon=False,
                         title='LEYENDA',borderaxespad=.2,handlelength=1.6,labelspacing=.7)
     fig.canvas.draw()
+    renderer=fig.canvas.get_renderer()
+    mm_px=25.4/fig.dpi
+    # Colisiones medidas en papel, no en PK/cota. Se reservan columnas y
+    # cabeceras reales; la llamada conserva la coordenada observada.
+    px0,py0,pw,ph=ax.get_window_extent(renderer).bounds
+    limites=(px0*mm_px+1,py0*mm_px+1,(px0+pw)*mm_px-1,(py0+ph)*mm_px-1)
+    cajas=[]
+    for t in ax.texts:
+        if not (x_min-1e-8<=t.get_position()[0]<=x_max+1e-8):
+            t.set_visible(False)
+            continue
+        bb=t.get_window_extent(renderer)
+        cajas.append((str(t.get_text()),*(float(v)*mm_px for v in bb.extents)))
+    if proyecto.capas.get('sondeos',True):
+        for r in sondeos_proyectados.itertuples(index=False):
+            if x_min-1e-8<=r.s_m<=x_max+1e-8:
+                a,b=ax.transData.transform((r.s_m-ancho_sondeo,r.cota_boca_m-r.profundidad_m))*mm_px
+                c,d=ax.transData.transform((r.s_m+ancho_sondeo,r.cota_boca_m))*mm_px
+                cajas.append(("columna "+str(r.sondeo_id),a,b,c,d))
+    avisos_rotulos=[]
+    for valor,x,y,color,lado in sorted(rotulos_pendientes,key=lambda r:(r[1],-r[2],r[0])):
+        x_mm,y_mm=ax.transData.transform((x,y))*mm_px
+        ancho,alto=medir_texto(valor,proyecto.texto_ensayos_pt)
+        ancho+=1.; alto+=.8
+        separacion=abs(ax.transData.transform((x+ancho_sondeo,y))[0]*mm_px-x_mm)+2.
+        pos=colocar_rotulo_papel(cajas,x_mm,y_mm,ancho,alto,separacion,limites,lado)
+        if pos is None:
+            # No eliminar el dato por falta de espacio: mantenerlo visible
+            # y declarar explicitamente que el plano requiere revision.
+            avisos_rotulos.append(f"Sin encaje libre: {valor} · PK {x:g} · cota {y:g}")
+            xx=x_mm+lado*separacion; yy=y_mm
+        else:
+            xx,yy,lado,bb=pos
+            cajas.append((valor,*bb))
+        punto=ax.transData.inverted().transform((xx/mm_px,yy/mm_px))
+        ax.annotate(valor,(x,y),xytext=punto,textcoords='data',ha='left' if lado>0 else 'right',
+                    va='center',arrowprops={'arrowstyle':'-','color':color,'linewidth':.5,'shrinkA':1,'shrinkB':0},
+                    fontsize=proyecto.texto_ensayos_pt,color=color,zorder=9)
     superior=ax.get_position()
     rango_x=max(np.diff(ax.get_xlim())[0],1e-9)
     rango_y=max(np.diff(ax.get_ylim())[0],1e-9)
@@ -1112,6 +1148,30 @@ def _figura_perfil_documento(
                  ha="right",va="bottom",fontsize=6,color="#687487")
     else:
         fig.text(.97,.015,f"H 1:{escala_h:.1f} / V 1:{escala_v:.1f} (tamaño original)",ha="right",fontsize=7)
+    fig.canvas.draw()
+    from matplotlib.text import Text, Annotation
+    renderer=fig.canvas.get_renderer()
+    cajas_reales=[]
+    for i,t in enumerate([*fig.texts,*ax.texts,*ax_g.texts]):
+        if not t.get_visible() or not t.get_text(): continue
+        # Annotation.get_window_extent incluye la flecha; medir solo el texto.
+        bb=Text.get_window_extent(t,renderer) if isinstance(t,Annotation) else t.get_window_extent(renderer)
+        cajas_reales.append((f"{i}: {t.get_text()}",*(float(v)*25.4/fig.dpi for v in bb.extents)))
+    colisiones=detectar_colisiones(cajas_reales)
+    fuera=[n for n,a,b,c,d in cajas_reales if a<0 or b<0 or c>ancho_mm or d>alto_mm]
+    if hay_leyenda:
+        bb=ley.get_window_extent(renderer)
+        lx,ly,lw,lh=reserva['leyenda']
+        a,b,c,d=[v*25.4/fig.dpi for v in bb.extents]
+        if a<lx-.5 or b<ly-.5 or c>lx+lw+.5 or d>ly+lh+.5:
+            avisos_rotulos.append("La leyenda excede su reserva de papel.")
+    if control_grafico is not None:
+        control_grafico.update(formato=formato,papel_mm=[ancho_mm,alto_mm],rotulos=len(cajas_reales),
+            colisiones=colisiones,fuera_papel=fuera,avisos=avisos_rotulos,
+            escalas_efectivas={"horizontal":escala_h,"vertical":escala_v},
+            correcto=not(colisiones or fuera or avisos_rotulos))
+    if colisiones or fuera or avisos_rotulos:
+        fig.text(10/ancho_mm,3/alto_mm,"REVISAR COMPOSICIÓN: existen avisos gráficos",fontsize=6,color="#B6383B")
     salida = BytesIO()
     if formato not in ('pdf','png','svg'):
         raise ValueError('Formato de imagen no admitido.')
@@ -1122,9 +1182,14 @@ def _figura_perfil_documento(
             'Subject':f'Perfil geologico · {proyecto.sistema_referencia}',
             'Keywords':f'GeoPerfil 2D; {huella_proyecto}',
         }
-    fig.savefig(salida,**parametros)
-    plt.close(fig)
-    return salida.getvalue()
+    try:
+        if pdf_paginas is not None:
+            pdf_paginas.savefig(fig)
+            return b""
+        fig.savefig(salida,**parametros)
+        return salida.getvalue()
+    finally:
+        plt.close(fig)
 
 
 def figura_perfil_pdf(
@@ -1137,7 +1202,26 @@ def figura_perfil_pdf(
     huella_proyecto: str = "",
     unidades_originales: pd.DataFrame | None = None,
     elementos: list[dict] | None = None,
+    longitud_hoja_m: float | None = None,
 ) -> bytes:
+    if longitud_hoja_m is not None:
+        from copy import deepcopy
+        from matplotlib.backends.backend_pdf import PdfPages
+        fuente=terreno_puntos if terreno_puntos is not None and not terreno_puntos.empty else sondeos_proyectados
+        limites=rango_pk or (float(fuente['s_m'].min()),float(fuente['s_m'].max()))
+        hojas=intervalos_hojas(limites,longitud_hoja_m)
+        salida=BytesIO()
+        with PdfPages(salida,metadata={'Title':proyecto.nombre,'Author':proyecto.autor}) as archivo:
+            for i,rango in enumerate(hojas,1):
+                copia=deepcopy(proyecto)
+                copia.exportacion['hoja']=f"{i} de {len(hojas)}"
+                _figura_perfil_documento(copia,sondeos_proyectados,intervalos,unidades,contactos,
+                    dpsh_proyectados,lecturas_dpsh,escala_dpsh,zonas=zonas,rango_pk=rango,formato='pdf',
+                    terreno_puntos=terreno_puntos,spt=spt,muestras=muestras,laboratorio=laboratorio,
+                    huella_proyecto=huella_proyecto,unidades_originales=unidades_originales,
+                    elementos=elementos,pdf_paginas=archivo)
+        return salida.getvalue()
+
     return _figura_perfil_documento(proyecto,sondeos_proyectados,intervalos,unidades,
                                    contactos,dpsh_proyectados,lecturas_dpsh,escala_dpsh,
                                    zonas=zonas,rango_pk=rango_pk,formato='pdf',
@@ -1155,6 +1239,7 @@ def figura_perfil_imagen(
     huella_proyecto: str = "",
     unidades_originales: pd.DataFrame | None = None,
     elementos: list[dict] | None = None,
+    control_grafico: dict | None = None,
 ) -> bytes:
     if formato not in ('png','svg'):
         raise ValueError('La salida de imagen debe ser PNG o SVG.')
@@ -1162,5 +1247,5 @@ def figura_perfil_imagen(
                                    contactos,dpsh_proyectados,lecturas_dpsh,escala_dpsh,
                                    zonas=zonas,rango_pk=rango_pk,formato=formato,
                                    terreno_puntos=terreno_puntos,spt=spt,muestras=muestras,laboratorio=laboratorio,
-                                   huella_proyecto=huella_proyecto, unidades_originales=unidades_originales, elementos=elementos)
+                                   huella_proyecto=huella_proyecto, unidades_originales=unidades_originales, elementos=elementos,control_grafico=control_grafico)
 
