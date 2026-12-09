@@ -99,7 +99,7 @@ class Proyecto:
     guitarra_paso_m: float = 50.0
     capas: dict[str, bool] = field(default_factory=lambda: {
         'terreno': True, 'sondeos': True, 'contactos': True,
-        'rellenos': True, 'penetracion': True, 'guitarra': True,
+        'rellenos': True, 'penetracion': True, 'guitarra': True, 'escalas_penetracion': True,
         'spt': True, 'muestras': False, 'laboratorio': False,
         'lito_vertical': True, 'lito_horizontal': True, 'lito_relleno': True,
     })

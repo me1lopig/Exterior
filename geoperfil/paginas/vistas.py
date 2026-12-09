@@ -123,6 +123,7 @@ CAPAS_PERFIL = (
     ("lito_horizontal", "Límites horizontales de columnas"),
     ("lito_relleno", "Relleno de columnas litológicas"),
     ("penetracion", "Penetración dinámica"),
+    ("escalas_penetracion", "Escalas individuales N20"),
     ("spt", "SPT · secuencia de golpes"),
     ("muestras", "Muestras"),
     ("laboratorio", "Laboratorio (resumen)"),
@@ -156,7 +157,7 @@ def _estado_sidebar(pagina: str) -> None:
                  ("lito_vertical", "Contornos verticales de columnas"),
                  ("lito_horizontal", "Límites horizontales de columnas"),
                  ("lito_relleno", "Relleno de columnas litológicas")),
-                (("penetracion", "Penetración dinámica"), ("spt", "SPT · golpeos"),
+                (("penetracion", "Penetración dinámica"), ("escalas_penetracion", "Escalas individuales N20"), ("spt", "SPT · golpeos"),
                  ("muestras", "Muestras"), ("laboratorio", "Laboratorio")),
                 (("guitarra", "Guitarra"),),
             )
@@ -1057,7 +1058,13 @@ def vista_perfil() -> None:
     escala=proyecto.escala_penetracion_m_golpe
     st.caption("Los golpes DPRG se representan como registrados cada 20 cm; subtipo y rechazo requieren confirmacion documental.")
     if not dpsh.empty:
-        st.caption(f"Penetración hacia la derecha · escala común {escala:g} m/golpe. El margen gráfico puede superar el PK final; la primera lectura conserva su profundidad real.")
+        from perfil_geologico.calculos.dpsh import escala_recomendada
+        terreno=terreno_de_campana(st.session_state.datos,sondeos)
+        sugerida=escala_recomendada(dpsh,st.session_state.datos["Lecturas_DPSH"],sondeos,
+                                   (float(terreno.s_m.min()),float(terreno.s_m.max())),escala)
+        st.caption("El eje y el cero N20 coinciden con el PK real; la primera lectura conserva su profundidad.")
+        if sugerida<escala*.95:
+            st.warning(f"Escala gráfica amplia para la separación entre reconocimientos. Valor común orientativo: {sugerida:.3f} m/golpe. Puede ajustar el campo superior; no se modifica automáticamente.")
     rellenos=proyecto.capas['rellenos']
     mostrar_dpsh=proyecto.capas['penetracion']
     extras={

@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 
 from perfil_geologico.calculos.contactos import interpolar_contacto
-from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas, limite_grafico_dpsh, referencia_golpes
+from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas, limite_grafico_dpsh, escalas_individuales
 from perfil_geologico.modelos.dominio import Contacto, Proyecto
 from perfil_geologico.calculos.presentacion import preparar_guitarra
 from perfil_geologico.calculos.composicion import guitarra_compuesta, paso_impreso
@@ -208,7 +208,13 @@ def crear_figura_perfil(
             a_pk,b_pk=rango_pk or (xmin,xmax)
             if not a_pk-1e-8<=ensayo.s_m<=b_pk+1e-8: continue
             grupo = lecturas_dpsh[lecturas_dpsh["ensayo_id"] == ensayo.ensayo_id]
-            for indice, tramo in enumerate(separar_tramos_contiguos(grupo)):
+            tramos=separar_tramos_contiguos(grupo)
+            if tramos:
+                primera=tramos[0].iloc[0]
+                z0=float(ensayo.cota_inicio_m)-float(primera.profundidad_m)
+                figura.add_shape(type='line',x0=float(ensayo.s_m),x1=float(ensayo.s_m)+float(primera.n20)*escala_efectiva,
+                    y0=z0,y1=z0,line={'color':'#E45658','dash':'dot','width':.8})
+            for indice, tramo in enumerate(tramos):
                 x = float(ensayo.s_m) + sentidos.get(str(ensayo.ensayo_id),1) * tramo["n20"].to_numpy(float) * escala_efectiva
                 z = float(ensayo.cota_inicio_m) - tramo["profundidad_m"].to_numpy(float)
                 figura.add_trace(
@@ -353,14 +359,19 @@ def crear_figura_perfil(
     if fin_grafico>fin:
         figura.add_shape(type='line',x0=fin,x1=fin,yref='paper',y0=inicio_perfil,y1=1,
                          line={'color':'#8C9BA8','width':1,'dash':'dash'})
-    if mostrar_dpsh and not dpsh.empty and opciones.get('escala_grafica',True):
-        n,longitud=referencia_golpes(escala_dpsh,(fin_grafico-inicio)*.16)
-        if n:
-            x0=fin_grafico-longitud-(fin_grafico-inicio)*.025
-            figura.add_shape(type='line',x0=x0,x1=x0+longitud,y0=inicio_perfil+.03,y1=inicio_perfil+.03,yref='paper',
-                             line={'color':'#B6383B','width':2})
-            figura.add_annotation(x=x0+longitud/2,y=inicio_perfil+.04,yref='paper',text=f'N20 = {n} golpes',
-                                  showarrow=False,yanchor='bottom',font={'size':10,'color':'#B6383B'})
+    if mostrar_dpsh and capas.get('escalas_penetracion',True):
+        for r in escalas_individuales(dpsh,lecturas_dpsh,escala_dpsh,(inicio,fin),sondeos):
+            figura.add_shape(type='line',x0=r['pk'],x1=r['pk'],y0=r['fondo'],y1=r['y'],line={'color':'#E45658','dash':'dot','width':.8})
+            figura.add_trace(go.Scatter(x=[r['pk'],r['extremo']],y=[r['y']]*2,mode='lines',
+                line={'color':'#E45658','width':1},showlegend=False,hoverinfo='skip'))
+            for m in r['marcas']:
+                figura.add_shape(type='line',x0=m['x'],x1=m['x'],y0=r['y']-r['tick'],y1=r['y']+r['tick'],line={'color':'#E45658','width':1})
+            figura.add_trace(go.Scatter(x=[m['x'] for m in r['marcas']],y=[r['etiqueta_y']]*len(r['marcas']),
+                text=[str(m['n20']) for m in r['marcas']],mode='text',showlegend=False,hoverinfo='skip',
+                textfont={'size':9,'color':'#B6383B'}))
+            figura.add_trace(go.Scatter(x=[(r['pk']+r['extremo'])/2],y=[r['titulo_y']],
+                text=[r['ensayo_id']+' · N20 (golpes)'],mode='text',showlegend=False,hoverinfo='skip',
+                textfont={'size':9,'color':'#B6383B'}))
     figura.update_layout(
         template="plotly_white",
         height=alto_figura,

@@ -15,7 +15,7 @@ from perfil_geologico.calculos.presentacion import preparar_guitarra, niveles_gu
 from perfil_geologico.calculos.rotulos import situar_rotulo
 from perfil_geologico.calculos.cajetin import altura_cajetin, celdas_cajetin
 from perfil_geologico.calculos.composicion import guitarra_compuesta, espacios_papel, paso_impreso, medir_texto, detectar_colisiones, colocar_rotulo_papel, intervalos_hojas, envolver_texto, encajar_altura, cruce_llamadas, cruce_caja, leyenda_en_papel, PT_MM
-from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas, limite_grafico_dpsh, referencia_golpes
+from perfil_geologico.calculos.dpsh import separar_tramos_contiguos, distribucion_curvas, limite_grafico_dpsh, escalas_individuales
 
 
 def contactos_a_csv(contactos: list[Contacto], huella: str = "") -> bytes:
@@ -160,7 +160,7 @@ def contactos_a_dxf(
     capas = ('TERRENO','SONDEOS','CONTACTOS','LENTEJONES','UNIDADES',
              'TRAMAS','DPSH','GUITARRA','TEXTOS','SPT','MUESTRAS','LABORATORIO',
              'METADATOS','LEYENDA','CAJETIN','ESCALA_GRAFICA','EJES','CUADRICULA',
-             'ROTULOS_UG','SIMBOLOGIA','VENTANA_GRAFICA')
+             'ROTULOS_UG','SIMBOLOGIA','VENTANA_GRAFICA','ESCALAS_DPSH')
     for capa in capas:
         if not doc.layers.has_entry(capa):
             doc.layers.new(name=capa)
@@ -448,7 +448,14 @@ def contactos_a_dxf(
                 xdata(inicio_penetro,'inicio_penetracion',{'ensayo_id':ensayo.ensayo_id})
                 if lecturas_dpsh is not None and not lecturas_dpsh.empty:
                     lecturas = lecturas_dpsh[lecturas_dpsh['ensayo_id']==ensayo.ensayo_id]
-                    for tramo in separar_tramos_contiguos(lecturas):
+                    tramos=separar_tramos_contiguos(lecturas)
+                    if tramos:
+                        primera=tramos[0].iloc[0]
+                        z0=float(ensayo.cota_inicio_m)-float(primera.profundidad_m)
+                        guia=linea([(ensayo.s_m,z0),(ensayo.s_m+float(primera.n20)*escala_efectiva,z0)],'DPSH')
+                        rgb(guia,'E45658')
+                        guia.dxf.linetype='DOT'
+                    for tramo in tramos:
                         puntos_curva=[
                             (ensayo.s_m+sentidos.get(str(ensayo.ensayo_id),1)*float(v)*escala_efectiva,
                              ensayo.cota_inicio_m-float(depth))
@@ -467,6 +474,17 @@ def contactos_a_dxf(
                             'sentido':sentidos.get(str(ensayo.ensayo_id),1),
                         })
                 rgb(texto(ensayo.ensayo_id, ensayo.s_m, ensayo.cota_inicio_m+0.65, alineacion='BOTTOM_CENTER'),'B6383B')
+        if proyecto.capas.get('penetracion',True) and proyecto.capas.get('escalas_penetracion',True):
+            for r in escalas_individuales(dpsh,lecturas_dpsh,escala_dpsh,rango_pk,sondeos):
+                rgb(linea([(r['pk'],r['fondo']),(r['pk'],r['y'])],'ESCALAS_DPSH'),'E45658')
+                e=linea([(r['pk'],r['y']),(r['extremo'],r['y'])],'ESCALAS_DPSH')
+                rgb(e,'E45658')
+                xdata(e,'escala_individual_dpsh',{'ensayo_id':r['ensayo_id'],'pk_m':r['pk'],'escala_m_golpe':escala_dpsh})
+                h=min(tam_guitarra,max(.06,(r['y']-r['titulo_y'])*.35))
+                for m in r['marcas']:
+                    rgb(linea([(m['x'],r['y']-r['tick']),(m['x'],r['y']+r['tick'])],'ESCALAS_DPSH'),'E45658')
+                    rgb(texto(str(m['n20']),m['x'],r['etiqueta_y'],h,'ESCALAS_DPSH','MIDDLE_CENTER'),'B6383B')
+                rgb(texto(r['ensayo_id']+' · N20 (golpes)',(r['pk']+r['extremo'])/2,r['titulo_y'],h,'ESCALAS_DPSH','MIDDLE_CENTER'),'B6383B')
         for e in elementos or []:
             capa = asegurar_capa(e["capa"])
             puntos = e["puntos"]
@@ -680,27 +698,16 @@ def contactos_a_dxf(
                 e.dxf.ltscale = max(.01,extension/100.)
                 texto(rotulo,x+tam_general*4,yy,tam_guitarra,'SIMBOLOGIA','MIDDLE_LEFT')
             yy = y-4*tam_general*1.8
-            texto('EST: litología observada; UG: interpretación del técnico.',x,yy,tam_guitarra,'SIMBOLOGIA')
-            if dpsh is not None and not dpsh.empty and proyecto.capas.get('penetracion',True):
-                texto(f'Penetración a derecha: {escala_efectiva:.4g} m/golpe.',x,yy-tam_general*1.8,tam_guitarra,'SIMBOLOGIA')
-                n,longitud=referencia_golpes(escala_efectiva,extension*.16)
-                if n and opciones['escala_grafica']:
-                    yb=yy-tam_general*3.6
-                    rgb(linea([(x,yb),(x+longitud,yb)],'SIMBOLOGIA'),'E45658')
-                    for xb in (x,x+longitud):
-                        rgb(linea([(xb,yb-tam_general*.25),(xb,yb+tam_general*.25)],'SIMBOLOGIA'),'E45658')
-                    texto(f'N20 = {n} golpes',x+longitud+tam_general,yb,tam_guitarra,'SIMBOLOGIA','MIDDLE_LEFT')
-                    yy-=tam_general*1.8
-                yy -= tam_general*1.8
-            texto('SPT R: rechazo registrado; no equivale a N=0.',x,yy-tam_general*1.8,tam_guitarra,'SIMBOLOGIA')
-            yy -= tam_general*3.6
+            if spt is not None and not spt.empty and proyecto.capas.get('spt',True):
+                texto('SPT R: rechazo registrado; no equivale a N=0.',x,yy,tam_guitarra,'SIMBOLOGIA')
+                yy-=tam_general*1.8
             simbolos = []
             if proyecto.capas.get('sondeos',True) and not sondeos.empty:
                 tipos = {getattr(r,'tipo_reconocimiento','Sondeo') for r in sondeos.itertuples(index=False)}
                 if 'Sondeo' in tipos: simbolos.append(('SONDEO','Sondeo'))
                 if 'Calicata' in tipos: simbolos.append(('CALICATA','Calicata'))
             if proyecto.capas.get('penetracion',True) and dpsh is not None and not dpsh.empty:
-                simbolos.append(('PENETROMETRO','Penetrómetro'))
+                simbolos.append(('PENETROMETRO','Penetración dinámica'))
             for tipo,rotulo_simbolo in simbolos:
                 simbolo_reconocimiento(tipo,x+tam_general,yy,'SIMBOLOGIA')
                 texto(rotulo_simbolo,x+tam_general*4,yy,tam_guitarra,'SIMBOLOGIA','MIDDLE_LEFT')
@@ -969,12 +976,20 @@ def _figura_perfil_documento(
     geometria_base=[*ax.lines,*ax.patches,*ax.collections]
     escala_efectiva, sentidos = distribucion_curvas(dpsh_proyectados,lecturas_dpsh,escala_dpsh,
         sondeos_proyectados,rango_pk or (float(terreno['s_m'].min()),float(terreno['s_m'].max())))
+    escalas_dibujo=escalas_individuales(dpsh_proyectados,lecturas_dpsh,escala_dpsh,
+        rango_pk or (float(terreno['s_m'].min()),float(terreno['s_m'].max())),sondeos_proyectados) if proyecto.capas.get('penetracion',True) and proyecto.capas.get('escalas_penetracion',True) else []
     for ensayo in dpsh_proyectados.itertuples(index=False) if proyecto.capas.get('penetracion',True) else []:
         a_pk,b_pk=rango_pk or (float(terreno['s_m'].min()),float(terreno['s_m'].max()))
         if not a_pk-1e-8<=ensayo.s_m<=b_pk+1e-8: continue
         grupo = lecturas_dpsh[lecturas_dpsh["ensayo_id"] == ensayo.ensayo_id].sort_values("profundidad_m")
         profundidad = float(grupo["profundidad_m"].max()) if len(grupo) else float(ensayo.profundidad_m)
-        for tramo in separar_tramos_contiguos(grupo):
+        tramos=separar_tramos_contiguos(grupo)
+        if tramos:
+            primera=tramos[0].iloc[0]
+            z0=float(ensayo.cota_inicio_m)-float(primera.profundidad_m)
+            ax.plot([ensayo.s_m,ensayo.s_m+float(primera.n20)*escala_efectiva],[z0,z0],
+                    color='#E45658',linewidth=.6,linestyle=':',zorder=5)
+        for tramo in tramos:
             x = ensayo.s_m + sentidos.get(str(ensayo.ensayo_id),1)*tramo["n20"].to_numpy(float) * escala_efectiva
             z = ensayo.cota_inicio_m - tramo["profundidad_m"].to_numpy(float)
             ax.plot(x, z, color="#E45658", linewidth=1.2, marker="o", markersize=1.8, zorder=5)
@@ -987,6 +1002,13 @@ def _figura_perfil_documento(
                 markerfacecolor='white', markeredgecolor='#E45658', zorder=7)
         ax.text(ensayo.s_m, ensayo.cota_inicio_m + 0.8, ensayo.ensayo_id,
                 ha="center", va="bottom", fontsize=proyecto.texto_ensayos_pt, color="#B6383B")
+    for r in escalas_dibujo:
+        ax.plot([r['pk'],r['pk']],[r['fondo'],r['y']],color='#E45658',linestyle=':',linewidth=.6)
+        ax.plot([r['pk'],r['extremo']],[r['y']]*2,color='#E45658',linewidth=.75)
+        for m in r['marcas']:
+            ax.plot([m['x']]*2,[r['y']-r['tick'],r['y']+r['tick']],color='#E45658',linewidth=.6)
+            ax.text(m['x'],r['etiqueta_y'],str(m['n20']),fontsize=6,ha='center',va='center',color='#B6383B')
+        ax.text((r['pk']+r['extremo'])/2,r['titulo_y'],r['ensayo_id']+' · N20 (golpes)',fontsize=6,ha='center',va='center',color='#B6383B')
     ubicaciones={str(r.sondeo_id):(float(r.s_m),float(r.cota_boca_m)) for r in sondeos_proyectados.itertuples(index=False)}
     rotulos_pendientes=[]
     rango_rotulos = rango_pk or (float(terreno['s_m'].min()),float(terreno['s_m'].max()))
@@ -1051,15 +1073,15 @@ def _figura_perfil_documento(
                 handles.append(Line2D([],[],marker=marca,color='#0A2239',linestyle='none',markerfacecolor='white'))
                 labels.append(tipo)
     if proyecto.capas.get('penetracion',True) and not dpsh_proyectados.empty:
-        handles.append(Line2D([],[],color='#E45658',marker='D',linewidth=.8,markersize=3))
-        labels.append(f'Penetración a derecha · {escala_dpsh:g} m/golpe')
+        handles.append(Line2D([],[],color='#E45658',marker='D',linestyle='none',markerfacecolor='white',markersize=4))
+        labels.append('Penetración dinámica')
     # La leyenda se coloca en su reserva de papel, fuera del perfil.
     if rango_pk is None:
         x_min = float(terreno['s_m'].min())
         x_max = float(terreno['s_m'].max())
     else:
         x_min, x_max = map(float,rango_pk)
-    y_min = min(fondos + [fondo]) - 0.6
+    y_min = min(fondos + [fondo] + [r['titulo_y'] for r in escalas_dibujo]) - 0.6
     y_max = max(float(sondeos_proyectados["cota_boca_m"].max()) if not sondeos_proyectados.empty else -np.inf,
                 float(terreno["cota_boca_m"].max()),
                 float(dpsh_proyectados["cota_inicio_m"].max()) if not dpsh_proyectados.empty else -np.inf) + 2.0
@@ -1155,12 +1177,6 @@ def _figura_perfil_documento(
                 ['\n'.join(plan_leyenda['filas'][i]) for i in grupo],loc='upper left',
                 fontsize=plan_leyenda['fuente'],frameon=False,title='LEYENDA' if j==0 else None,
                 borderaxespad=.2,handlelength=1.6,labelspacing=.6))
-    if proyecto.capas.get('penetracion',True) and not dpsh_proyectados.empty and opciones['escala_grafica']:
-        n,longitud=referencia_golpes(escala_dpsh,(x_grafico-x_min)*.16)
-        if n:
-            from mpl_toolkits.axes_grid1.anchored_artists import AnchoredSizeBar
-            ax.add_artist(AnchoredSizeBar(ax.transData,longitud,f'N20 = {n} golpes','lower right',
-                          pad=.4,color='#B6383B',frameon=True,fontproperties={'size':7}))
     fig.canvas.draw()
     renderer=fig.canvas.get_renderer()
     mm_px=25.4/fig.dpi
@@ -1170,7 +1186,7 @@ def _figura_perfil_documento(
     limites=(px0*mm_px+1,py0*mm_px+1,(px0+pw)*mm_px-1,(py0+ph)*mm_px-1)
     cajas=[]
     for t in ax.texts:
-        if not (x_min-1e-8<=t.get_position()[0]<=x_max+1e-8):
+        if not (x_min-1e-8<=t.get_position()[0]<=x_grafico+1e-8):
             t.set_visible(False)
             continue
         bb=t.get_window_extent(renderer)

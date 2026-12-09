@@ -10,7 +10,7 @@ import pandas as pd
 import streamlit.components.v1 as components
 
 from perfil_geologico.calculos.zonas import linea_terreno, base_dominio
-from perfil_geologico.calculos.dpsh import curvas_dpsh, distribucion_curvas, limite_grafico_dpsh
+from perfil_geologico.calculos.dpsh import curvas_dpsh, distribucion_curvas, limite_grafico_dpsh, escalas_individuales
 from perfil_geologico.modelos.dominio import Contacto
 from perfil_geologico.calculos.laboratorio import texto_laboratorio, LABORATORIO_PREDETERMINADO
 
@@ -120,8 +120,11 @@ def modelo_minicad(
     escala_segura, sentidos = distribucion_curvas(dpsh, lecturas_dpsh, escala_dpsh,
                                                    sondeos, (xmin,xmax))
     xmax_grafico=limite_grafico_dpsh(dpsh,lecturas_dpsh,escala_segura,(xmin,xmax))
+    escalas=escalas_individuales(dpsh,lecturas_dpsh,escala_segura,(xmin,xmax),sondeos)
+    ymin=min([base-1.0]+[r['titulo_y']-.3 for r in escalas]) if (capas or {}).get('escalas_penetracion',True) and (capas or {}).get('penetracion',True) else base-1.0
     return {
-        "bounds": {"xmin": xmin - margen_x, "xmax": max(xmax + margen_x,xmax_grafico), "ymin": base - 1.0, "ymax": zmax},
+        "bounds": {"xmin": xmin - margen_x, "xmax": max(xmax + margen_x,xmax_grafico), "ymin": ymin, "ymax": zmax},
+        "escalas_dpsh": escalas,
         "dominio": {"xmin": xmin, "xmax": xmax, "base": base,
                      "terreno": [{"s_m": float(s), "z_m": float(z)} for s,z in zip(s_terreno,z_terreno)]},
         "exageracion_vertical": exageracion_vertical,

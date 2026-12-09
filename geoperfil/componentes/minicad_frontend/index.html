@@ -249,26 +249,27 @@
       {const x=sx(c.s_m),y=sy(c.cota_inicio_m);g.appendChild(el('polygon',{points:`${x},${y-4} ${x+4},${y} ${x},${y+4} ${x-4},${y}`,fill:'white',stroke:CORAL,'stroke-width':2}));}
       const t=el('text',{x:sx(c.s_m),y:sy(c.cota_inicio_m)-8,'text-anchor':'middle','font-size':testsFont,fill:CORAL});t.textContent=c.ensayo_id;g.appendChild(t);
     }
+    const primera=(c.tramos||[]).flat()[0];
+    if(primera)g.appendChild(el('line',{x1:sx(c.s_m),x2:sx(primera.s_m),y1:sy(primera.z_m),y2:sy(primera.z_m),stroke:CORAL,'stroke-dasharray':'2 3','stroke-width':.8}));
     (c.tramos||[c.puntos||[]]).forEach(tramo=>{
       const linea=el('polyline',{points:points(tramo),fill:'none',stroke:CORAL,'stroke-width':1.7});
       g.appendChild(linea);
       tramo.forEach(p=>g.appendChild(el('circle',{cx:sx(p.s_m),cy:sy(p.z_m),r:2.2,fill:CORAL})));
     });
   });
-    if((model.dpsh||[]).length){
-      const escala=Number(model.escala_penetracion_efectiva), rango=viewport.xmax-viewport.xmin;
-      if(escala>0&&rango>0){
-        const maxN=rango*.18/escala;
-        const candidatos=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000];
-        const n=candidatos.filter(v=>v<=maxN).pop();
-        if(n){
-          const x2=W-M.r-10,x1=x2-(sx(viewport.xmin+n*escala)-sx(viewport.xmin)),y=H-M.b-12;
-          const ref=el('g',{'pointer-events':'none','data-referencia-n20':n});
-          ref.appendChild(el('rect',{x:x1-4,y:y-18,width:x2-x1+8,height:26,rx:2,fill:'white','fill-opacity':.9}));
-          ref.appendChild(el('line',{x1,y1:y,x2,y2:y,stroke:CORAL,'stroke-width':1.5}));
-          [x1,x2].forEach(x=>ref.appendChild(el('line',{x1:x,x2:x,y1:y-3,y2:y+3,stroke:CORAL})));
-          const t=el('text',{x:(x1+x2)/2,y:y-6,'text-anchor':'middle','font-size':9,fill:CORAL});t.textContent='N20 = '+n+' golpes';ref.appendChild(t);g.appendChild(ref);
+    if((model.capas||{}).escalas_penetracion!==false){
+      for(const r of model.escalas_dpsh||[]){
+        const x=sx(r.pk),y=sy(r.y),xf=sx(r.extremo);
+        const ref=el('g',{'pointer-events':'none','data-escala-ensayo':r.ensayo_id});
+        ref.appendChild(el('line',{x1:x,x2:x,y1:sy(r.fondo),y2:y,stroke:CORAL,'stroke-dasharray':'3 3','stroke-width':.8}));
+        ref.appendChild(el('line',{x1:x,x2:xf,y1:y,y2:y,stroke:CORAL,'stroke-width':1}));
+        for(const m of r.marcas){
+          const xx=sx(m.x);
+          ref.appendChild(el('line',{x1:xx,x2:xx,y1:y-3,y2:y+3,stroke:CORAL}));
+          const t=el('text',{x:xx,y:y+11,'text-anchor':'middle','font-size':9,fill:CORAL});t.textContent=m.n20;ref.appendChild(t);
         }
+        const t=el('text',{x:(x+xf)/2,y:y+22,'text-anchor':'middle','font-size':9,fill:CORAL});t.textContent=r.ensayo_id+' · N20 (golpes)';ref.appendChild(t);
+        g.appendChild(ref);
       }
     }
     svg.appendChild(g);} function contactDash(c){return c.evidencia==='observado'?'':c.evidencia==='proyectado'?'3 3':'7 4';}
