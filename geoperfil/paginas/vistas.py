@@ -190,6 +190,15 @@ def _estado_sidebar(pagina: str) -> None:
                            "La guitarra aparece en Perfil y en las exportaciones.")
         else:
             st.caption("Las capas y tamaños de letra se configuran en Perfil o Interpretación.")
+        if pagina in ("Perfil", "Interpretación", "Exportar"):
+            st.divider()
+            st.markdown("**Penetración dinámica**")
+            proyecto.escala_penetracion_m_golpe = st.slider(
+                "Escala horizontal (m/golpe)", 0.005, 1.0,
+                float(proyecto.escala_penetracion_m_golpe), 0.005,
+                format="%.3f", help="Escala gráfica común para todas las curvas. No modifica los datos ni el PK del ensayo.",
+            )
+            st.caption("Escala común para perfil y exportaciones.")
         st.divider()
         st.markdown("**Campaña actual**")
         if st.session_state.datos["Eje"].empty:
@@ -1052,9 +1061,6 @@ def vista_perfil() -> None:
     proyecto=st.session_state.proyecto
     st.caption("Capas visibles y tamaños de letra: panel lateral izquierdo. "
                "Las preferencias se conservan en el proyecto y las exportaciones.")
-    proyecto.escala_penetracion_m_golpe=st.number_input(
-        'Escala penetracion (m/golpe)', 0.005, 1.0,
-        float(proyecto.escala_penetracion_m_golpe), 0.005)
     escala=proyecto.escala_penetracion_m_golpe
     st.caption("Los golpes DPRG se representan como registrados cada 20 cm; subtipo y rechazo requieren confirmacion documental.")
     if not dpsh.empty:
@@ -1064,7 +1070,7 @@ def vista_perfil() -> None:
                                    (float(terreno.s_m.min()),float(terreno.s_m.max())),escala)
         st.caption("El eje y el cero N20 coinciden con el PK real; la primera lectura conserva su profundidad.")
         if sugerida<escala*.95:
-            st.warning(f"Escala gráfica amplia para la separación entre reconocimientos. Valor común orientativo: {sugerida:.3f} m/golpe. Puede ajustar el campo superior; no se modifica automáticamente.")
+            st.warning(f"Escala gráfica amplia para la separación entre reconocimientos. Valor común orientativo: {sugerida:.3f} m/golpe. Puede ajustarla en el panel lateral; no se modifica automáticamente.")
     rellenos=proyecto.capas['rellenos']
     mostrar_dpsh=proyecto.capas['penetracion']
     extras={
@@ -1174,9 +1180,6 @@ def vista_exportacion() -> None:
                         file_name=("corregido_" if registro["tipo"]=="corregido" else "")+registro["archivo"], key=f"original-doc-{i}")
                 except (ValueError, KeyError, TypeError) as exc:
                     st.error(f"Archivo documental no válido: {exc}")
-    proyecto.escala_penetracion_m_golpe=st.number_input(
-        'Escala penetracion para exportacion (m/golpe)', 0.005, 1.0,
-        float(proyecto.escala_penetracion_m_golpe), 0.005)
     escala=proyecto.escala_penetracion_m_golpe
     try:
         rango = limites_perfil(proyecto, datos["Eje"], sondeos, dpsh)
@@ -1345,5 +1348,6 @@ def ejecutar_aplicacion() -> None:
         st.info("Importe una campaña mediante varios archivos Excel en la pestaña Datos.")
         return
     vistas[pagina]()
+
 
 
