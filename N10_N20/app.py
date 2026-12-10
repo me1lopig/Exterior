@@ -9,7 +9,7 @@ from perfiles import (VERSION, DEPTH, RAW, USED, SERIES, COLORS, LIMIT, blank, r
                       plot_rows, load_session, session_bytes, combined, safe_csv,
                       excel_bytes, png_bytes, pdf_bytes, dxf_bytes, text)
 
-st.markdown("")
+
 st.set_page_config(page_title='Geo | Correlaciones N10', page_icon='📐', layout='wide')
 st.markdown('''<style>.block-container{max-width:1450px;padding-top:2rem}
 [data-testid="stMetric"]{border:1px solid #dce5ed;border-radius:10px;padding:12px}
