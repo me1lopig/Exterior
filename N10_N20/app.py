@@ -58,9 +58,10 @@ with st.sidebar:
     st.info('N10 = 0 → seis ceros. N10 > 100 → se calcula con 100 y se conserva la entrada.')
     st.caption(LIMIT)
 
-st.caption(f'{brand} / GEOTECNIA / ENSAYOS DE PENETRACIÓN / V{VERSION}')
+
 st.title('Correlaciones N10')
 st.markdown('**SPT N30 · Borros · DPSH**'); st.caption('Ensayo activo: '+s.active)
+st.markdown("Según directiva ITQ404")
 calc_tab, graph_tab, export_tab, qa_tab=st.tabs(['01 · Cálculo','02 · Perfiles','03 · Exportar e informes','04 · Método y validación'])
 with calc_tab:
     st.subheader('Datos de entrada')
