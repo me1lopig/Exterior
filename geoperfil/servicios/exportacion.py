@@ -556,22 +556,25 @@ def contactos_a_dxf(
             mm_modelo=(fin-inicio)/ancho_util
             tam_guitarra=mm_modelo*proyecto.texto_guitarra_pt*PT_MM
             composicion=guitarra_compuesta(guitarra,ancho_util,proyecto.texto_guitarra_pt)
-            izquierda_tabla=inicio-composicion['encabezado']*mm_modelo
+            # La altura de las filas es independiente de la escala horizontal
+            # del perfil: en CAD necesita mas aire para que los textos se lean.
+            alto_filas=mm_modelo*1.6
+            tam_rotulo=tam_guitarra*.8
             for fila in composicion['filas']:
-                superior=base-fila['y']*mm_modelo
-                inferior=superior-fila['alto']*mm_modelo
-                linea([(izquierda_tabla,superior),(fin,superior)],'GUITARRA')
-                texto(fila['nombre'],izquierda_tabla+mm_modelo, (superior+inferior)/2,tam_guitarra,'GUITARRA','MIDDLE_LEFT')
+                superior=base-fila['y']*alto_filas
+                inferior=superior-fila['alto']*alto_filas
+                linea([(inicio,superior),(fin,superior)],'GUITARRA')
+                texto(fila['nombre'],inicio-mm_modelo, (superior+inferior)/2,tam_rotulo,'GUITARRA','MIDDLE_RIGHT')
                 for r in fila['rotulos']:
                     xx=inicio+r['x']*mm_modelo
-                    yy=base-r['y']*mm_modelo
-                    entidad=texto(r['texto'],xx,yy,tam_guitarra,'GUITARRA','MIDDLE_CENTER')
+                    yy=base-r['y']*alto_filas
+                    entidad=texto(r['texto'],xx,yy,tam_rotulo,'GUITARRA','MIDDLE_CENTER')
                     xdata(entidad,'rotulo_guitarra',{'pk_m':r['pk'],'fila':fila['nombre']})
                     if abs(xx-r['pk'])>1e-8:
-                        linea([(r['pk'],superior),(xx,yy+tam_guitarra*.6)],'GUITARRA')
-            abajo=base-composicion['alto']*mm_modelo
-            linea([(izquierda_tabla,abajo),(fin,abajo)],'GUITARRA')
-            for pk in (izquierda_tabla,inicio,fin):
+                        linea([(r['pk'],superior),(xx,yy+tam_rotulo*.6)],'GUITARRA')
+            abajo=base-composicion['alto']*alto_filas
+            linea([(inicio,abajo),(fin,abajo)],'GUITARRA')
+            for pk in (inicio,fin):
                 linea([(pk,base),(pk,abajo)],'GUITARRA')
         import math
         # Ejes y rótulos auxiliares: nunca transforman los puntos geológicos.
@@ -1379,4 +1382,5 @@ def figura_perfil_imagen(
                                    zonas=zonas,rango_pk=rango_pk,formato=formato,
                                    terreno_puntos=terreno_puntos,spt=spt,muestras=muestras,laboratorio=laboratorio,
                                    huella_proyecto=huella_proyecto, unidades_originales=unidades_originales, elementos=elementos,control_grafico=control_grafico,escala_papel=escala_papel)
+
 
