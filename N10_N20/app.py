@@ -54,7 +54,7 @@ with calc_tab:
     d.metric('Con avisos',int(out['Aviso'].ne('').sum()))
     if rows and out['Aviso'].ne('').any(): st.warning('Hay filas con incidencias. Revisa la columna Aviso; los datos originales se conservan.')
     numeric = ['N10 utilizado',*HEADERS]
-    st.dataframe(out,hide_index=True,use_container_width=True,column_config={h:st.column_config.NumberColumn(h,format=f'%.{decimals}f') for h in numeric})
+    st.dataframe(out.drop(columns=["Método"]),hide_index=True,use_container_width=True,column_config={h:st.column_config.NumberColumn(h,format=f'%.{decimals}f') for h in numeric})
     if rows:
         # Excel formula injection protection: all strings are stored as literal cells.
         buf = io.BytesIO()
