@@ -1,0 +1,1049 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 22 /Kids [6 0 R 8 0 R 10 0 R 12 0 R 14 0 R 16 0 R 18 0 R 20 0 R 22 0 R 24 0 R 26 0 R 28 0 R 30 0 R 32 0 R 34 0 R 36 0 R 38 0 R 40 0 R 42 0 R 44 0 R 46 0 R 48 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 3557 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.08 0.23 0.30 rg BT /F2 37 Tf 1 0 0 1 52 735.00 Tm (GeoPerfil 2D) Tj ET
+0.11 0.48 0.49 rg 52 710 72 5 re f
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 675.00 Tm (Manual de usuario y referencia t\351cnica) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 656.00 Tm (Versi\363n de la aplicaci\363n: 0.9.5 | Edici\363n del manual: 1.0 | 14/12/2026) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 636.00 Tm (Repositorio: me1lopig/Exterior, carpeta geoperfil, rama main.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 616.00 Tm (C\363digo de referencia: 527778a7d07be1119dd2282fe87a592bc04ee5f7.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 591.00 Tm (Prop\363sito) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 572.00 Tm (Preparar perfiles geol\363gicos y geot\351cnicos bidimensionales a partir de datos de reconocimiento,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 558.00 Tm (revisar su calidad, interpretar contactos y unidades, y obtener documentaci\363n editable y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 544.00 Tm (reproducible para proyectos de ingenier\355a.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 519.00 Tm (Destinatarios) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 500.00 Tm (Ge\363logos, ingenieros geot\351cnicos, delineantes CAD, responsables de revisi\363n y administradores de) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 486.00 Tm (la aplicaci\363n.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 461.00 Tm (C\363mo utilizar este manual) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 442.00 Tm (Las p\341ginas 3 a 13 describen el flujo operativo; las p\341ginas 14 a 18 explican los entregables y su) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 428.00 Tm (comprobaci\363n; las p\341ginas 19 a 22 documentan mantenimiento, diagn\363stico y validaci\363n. Las) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 414.00 Tm (referencias al c\363digo corresponden al commit indicado, no a versiones futuras.) Tj ET
+0.92 0.96 0.96 rg 49 352 497 51 re f
+0.12 0.48 0.49 rg 49 352 3 51 re f
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 392.00 Tm (Alcance de la revisi\363n: an\341lisis est\341tico del repositorio y consulta de CI de GitHub. No se ha) Tj ET
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 379.00 Tm (ejecutado localmente la aplicaci\363n ni contrastado su interfaz desplegada o su impresi\363n en) Tj ET
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 366.00 Tm (AutoCAD/BricsCAD. Los ejemplos num\351ricos de esta gu\355a son ilustrativos, no mediciones reales.) Tj ET
+0.92 0.96 0.96 rg 49 301 497 51 re f
+0.12 0.48 0.49 rg 49 301 3 51 re f
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 341.00 Tm (GeoPerfil no realiza una investigaci\363n geot\351cnica, no determina autom\341ticamente contactos, no) Tj ET
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 328.00 Tm (calcula par\341metros de dise\361o ni acredita cumplimiento normativo. El t\351cnico es responsable de la) Tj ET
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 315.00 Tm (interpretaci\363n, los datos de partida y la aprobaci\363n del plano.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (01 / 22) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 3491 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (02) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (\315ndice de consulta) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Parte I. Uso de la aplicaci\363n) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (03 Finalidad, arquitectura y flujo general) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 654.00 Tm (04 Instalaci\363n local y Streamlit Cloud) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 634.00 Tm (05 Proyecto, navegaci\363n y sesi\363n de trabajo) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 614.00 Tm (06 Formato PERFIL1 y referencias espaciales) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 594.00 Tm (07 BKFL: columnas litol\363gicas y cat\341logo) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 574.00 Tm (08 DPRG: penetraci\363n din\341mica) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 554.00 Tm (09 ISPT y ListadoLab: ensayos y muestras) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 534.00 Tm (10 Carga, validaci\363n y correcciones documentales) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 514.00 Tm (11 Trazado, terreno y geometr\355as auxiliares) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 494.00 Tm (12 Unidades e interpretaci\363n MiniCAD) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 474.00 Tm (13 Perfil integrado, hip\363tesis y presentaci\363n) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 449.00 Tm (Parte II. Entregables y control de calidad) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 430.00 Tm (14 Exportar: configuraci\363n de documentaci\363n) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 410.00 Tm (15 DXF editable y escalas de impresi\363n) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 390.00 Tm (16 PDF, PNG, HTML y paquete de hojas) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 370.00 Tm (17 Guardado JSON, revisiones y trazabilidad) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 350.00 Tm (18 Protocolo de revisi\363n y aprobaci\363n) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 325.00 Tm (Parte III. Referencia t\351cnica) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 306.00 Tm (19 Motor geom\351trico y m\351todos de c\341lculo) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 286.00 Tm (20 Arquitectura, datos y mantenimiento) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 266.00 Tm (21 Casos de prueba y soluci\363n de incidencias) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 246.00 Tm (22 Evidencias, limitaciones y fuentes del c\363digo) Tj ET
+0.92 0.96 0.96 rg 49 184 497 51 re f
+0.12 0.48 0.49 rg 49 184 3 51 re f
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 224.00 Tm (Ruta recomendada para un primer uso: 04 > 05 > 06 > 10 > 11 > 12 > 13 > 14 > 18. Consulte la) Tj ET
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 211.00 Tm (p\341gina del formato de ensayo que corresponda a su campa\361a. No es obligatorio disponer de todos) Tj ET
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 198.00 Tm (los libros.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (02 / 22) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 11 0 R >>
+endobj
+11 0 obj
+<< /Length 4585 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (03) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (Finalidad y flujo general) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Qu\351 hace y qu\351 no hace) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (GeoPerfil construye secciones en el plano PK-cota. Su entrada principal es una campa\361a Excel con) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (posiciones, topograf\355a, intervalos y ensayos. Su salida es una interpretaci\363n gr\341fica, no un modelo) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (geol\363gico 3D ni un c\341lculo de estabilidad, capacidad portante o asientos. No consulta un MDT ni) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 632.00 Tm (obtiene coordenadas UTM de los PK.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 607.00 Tm (Flujo de datos) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 588.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 588.00 Tm (1. Originales: PERFIL1 obligatorio; BKFL, DPRG, ISPT y ListadoLab opcionales. Se almacenan) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 574.00 Tm (los bytes de los archivos durante la sesi\363n.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 554.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 554.00 Tm (2. Importaci\363n: identifica cabeceras, normaliza valores y relaciones; conserva referencias de) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 540.00 Tm (origen y genera incidencias.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 520.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 520.00 Tm (3. Validaci\363n y aplicaci\363n: el t\351cnico acepta expresamente la campa\361a; las tablas alimentan el) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 506.00 Tm (proyecto y el motor de geometr\355a.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 486.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 486.00 Tm (4. Trazado: calcula terreno, posiciones y l\355mites. No extrapola cotas. Los reconocimientos sin) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 472.00 Tm (posici\363n no se dibujan.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 452.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 452.00 Tm (5. Interpretaci\363n: MiniCAD recibe la geometr\355a observada; el t\351cnico dibuja contactos, cierra) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 438.00 Tm (zonas y asigna unidades y tramas.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 418.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 418.00 Tm (6. Presentaci\363n: capas, tama\361os, escalas, leyenda, guitarra, cajet\355n y elementos de agua/obra.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 398.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 398.00 Tm (7. Salida: JSON para continuar; HTML para consulta; DXF para CAD; PNG, PDF y paquete de) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 384.00 Tm (hojas para documentaci\363n.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 359.00 Tm (Separaci\363n de responsabilidades) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 340.00 Tm (Dato registrado: cota, profundidad, golpes, intervalo y resultado de laboratorio. Dato derivado: cota) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 326.00 Tm (de ensayo, interpolaci\363n del terreno, posici\363n gr\341fica y \341rea de secci\363n. Interpretaci\363n: contacto,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 312.00 Tm (continuidad lateral, asignaci\363n de unidad y nivel fre\341tico interpretado. La decisi\363n geot\351cnica no se) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 298.00 Tm (transfiere al algoritmo.) Tj ET
+0.92 0.96 0.96 rg 49 249 497 38 re f
+0.12 0.48 0.49 rg 49 249 3 38 re f
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 276.00 Tm (Una campa\361a exclusivamente topogr\341fica es admisible. Sin BKFL no se crean columnas litol\363gicas) Tj ET
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 263.00 Tm (ficticias. Para dibujar y exportar perfiles se requieren al menos dos PK distintos con cota.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (03 / 22) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 13 0 R >>
+endobj
+13 0 obj
+<< /Length 3933 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (04) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (Instalaci\363n local y en la nube) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Requisitos y puesta en marcha) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (Python 3.12 es la versi\363n de referencia de CI. Use un entorno virtual y conserve la estructura) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (completa del paquete. Descargue la carpeta geoperfil del repositorio, no solo app.py. Los archivos) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (.pyc no son necesarios para una instalaci\363n limpia.) Tj ET
+0.94 0.96 0.97 rg 49 623 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 626.00 Tm (cd geoperfil) Tj ET
+0.94 0.96 0.97 rg 49 609 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 612.00 Tm (python -m venv .venv) Tj ET
+0.94 0.96 0.97 rg 49 595 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 598.00 Tm (.\\.venv\\Scripts\\Activate.ps1) Tj ET
+0.94 0.96 0.97 rg 49 581 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 584.00 Tm (python -m pip install -r requirements.txt) Tj ET
+0.94 0.96 0.97 rg 49 567 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 570.00 Tm (python -m streamlit run app.py) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 556.00 Tm (En Linux/macOS, sustituya la activaci\363n por source .venv/bin/activate. En Windows, si PowerShell) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 542.00 Tm (no permite activar, invoque .venv\\Scripts\\python.exe directamente con -m pip y -m streamlit. Los) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 528.00 Tm (scripts iniciar_windows.bat e iniciar_linux.sh ofrecen otra v\355a de arranque; revise su contenido antes) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 514.00 Tm (de ejecutarlos.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 489.00 Tm (Dependencias del commit) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 470.00 Tm (Streamlit >=1.48,<2; Plotly >=6,<7; pandas >=2.2,<3; NumPy >=2,<3; openpyxl >=3.1,<4; Matplotlib) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 456.00 Tm (>=3.9,<4; Shapely >=2,<3; ezdxf >=1.3,<2. Son rangos, no un bloqueo reproducible de versiones) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 442.00 Tm (exactas. Registre el entorno utilizado en proyectos que requieran reproducibilidad.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 417.00 Tm (Streamlit Community Cloud) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 398.00 Tm (Seleccione el repositorio me1lopig/Exterior, rama main y archivo principal geoperfil/app.py. El) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 384.00 Tm (requirements.txt correspondiente est\341 en geoperfil. Revise los registros de instalaci\363n y arranque.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 370.00 Tm (No seleccione el app.py de otro programa del repositorio.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 345.00 Tm (Verificaci\363n inicial) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 326.00 Tm (Abra la URL que muestra Streamlit, compruebe la navegaci\363n y cargue los ejemplos sint\351ticos. Si) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 312.00 Tm (faltan dependencias, confirme que pip y Streamlit usan el mismo int\351rprete. No publique libros de) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 298.00 Tm (campa\361as reales en un repositorio p\372blico.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (04 / 22) Tj ET
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 15 0 R >>
+endobj
+15 0 obj
+<< /Length 4161 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (05) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (Proyecto, navegaci\363n y sesi\363n) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Nuevo, Abrir y Guardar) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (Cree un proyecto vac\355o o abra un proyecto JSON existente. Si hay trabajo activo, confirme) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (expresamente su sustituci\363n. Guarde antes de cambiar de campa\361a, cerrar la sesi\363n o cargar otra) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (hip\363tesis. Descargar el JSON del proyecto y guardar la geometr\355a de MiniCAD son dos acciones) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 632.00 Tm (distintas.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 607.00 Tm (Metadatos de proyecto) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 588.00 Tm (Introduzca nombre, localizaci\363n, autor y sistema de referencia documental. Las escalas iniciales son) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 574.00 Tm (H 1:100 y V 1:100. El texto general parte de 10 pt, ensayos de 9 pt y guitarra de 8 pt. El corredor) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 560.00 Tm (inicial es 50 m y la escala gr\341fica de penetraci\363n es 0,12 m/golpe. Estos valores son configurables.) Tj ET
+0.92 0.96 0.96 rg 49 511 497 38 re f
+0.12 0.48 0.49 rg 49 511 3 38 re f
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 538.00 Tm (El campo de sistema de referencia no convierte el perfil en un plano georreferenciado. En) Tj ET
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 525.00 Tm (importaci\363n PERFIL1 se usa un eje local X=PK, Y=0, con coordenadas de secci\363n X=PK, Z=cota.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 497.00 Tm (Seis p\341ginas principales) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 478.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 478.00 Tm (Datos: metadatos, incorporaci\363n de Excel, correcciones, incidencias y aplicaci\363n de campa\361a.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 458.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 458.00 Tm (Trazado: eje, corredor, terreno, l\355mites y elementos auxiliares.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 438.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 438.00 Tm (Perfil: visualizaci\363n integrada de geometr\355a, ensayos y capas.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 418.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 418.00 Tm (Unidades: cat\341logo, colores, denominaciones, orden y reasignaci\363n.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 398.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 398.00 Tm (Interpretaci\363n: MiniCAD, contactos, lentejones, rellenos e hip\363tesis.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 378.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 378.00 Tm (Exportar: configuraci\363n, formatos de salida, revisiones y controles.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 353.00 Tm (Estado temporal) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 334.00 Tm (Streamlit conserva datos y preferencias en session_state mientras la sesi\363n sigue activa. No) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 320.00 Tm (presuponga guardado permanente ni sincronizaci\363n multiusuario. Descargue un JSON de trabajo y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 306.00 Tm (conserve los Excel por separado. Tras modificar datos, valide de nuevo; tras modificar geometr\355a,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 292.00 Tm (gu\341rdela antes de exportar.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (05 / 22) Tj ET
+endstream
+endobj
+16 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 17 0 R >>
+endobj
+17 0 obj
+<< /Length 4272 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (06) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (PERFIL1: eje y topograf\355a) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Encabezados y unidades) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (Estaci\363n \(o Estaciones\): identificador textual de reconocimiento o STA. Distancia: PK acumulado, en) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (metros, no distancia incremental entre filas. Cota: elevaci\363n en metros respecto al datum adoptado.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (Use un solo libro de perfil. El lector identifica el formato por cabeceras, no por el nombre exacto de) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 632.00 Tm (archivo.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 607.00 Tm (Ejemplo sint\351tico de primera hoja) Tj ET
+0.94 0.96 0.97 rg 49 585 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 588.00 Tm (Estaci\363n     Distancia      Cota) Tj ET
+0.94 0.96 0.97 rg 49 571 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 574.00 Tm (STA               0         120) Tj ET
+0.94 0.96 0.97 rg 49 557 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 560.00 Tm (S-1              10         121) Tj ET
+0.94 0.96 0.97 rg 49 543 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 546.00 Tm (P-1              25         119) Tj ET
+0.94 0.96 0.97 rg 49 529 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 532.00 Tm (STA              40         118) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 518.00 Tm (STA solo aporta topograf\355a y puede repetirse. Los otros identificadores deben corresponder) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 504.00 Tm (exactamente a los usados por los ensayos. No se deben duplicar identificadores de) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 490.00 Tm (reconocimientos. Pueden coincidir PK si las cotas son compatibles; revise el aviso correspondiente.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 465.00 Tm (Validaci\363n) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 446.00 Tm (Cota 0 es v\341lida; un vac\355o no equivale a cero. No se admiten PK negativos ni valores no finitos. El) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 432.00 Tm (intervalo debe tener longitud positiva. Los puntos se ordenan por PK; las cotas incompatibles en un) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 418.00 Tm (mismo PK se rechazan. Conserve el origen real de los PK y el datum. Revise el inicio del eje y la) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 404.00 Tm (extensi\363n representada, especialmente si el primer dato no se sit\372a en PK 0.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 379.00 Tm (Geometr\355a derivada) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 360.00 Tm (Entre dos puntos se interpola linealmente. En el ejemplo, la cota en PK 17,5 es 120 m. No se) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 346.00 Tm (extrapola fuera de los PK con cota conocida. No se dibuja un sondeo simplemente porque figure S-1) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 332.00 Tm (en PERFIL1: se requiere su informaci\363n BKFL. P-1 se representar\341 como penetraci\363n si tiene) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 318.00 Tm (registros DPRG. STA no puede utilizarse como reconocimiento de un ensayo.) Tj ET
+0.92 0.96 0.96 rg 49 269 497 38 re f
+0.12 0.48 0.49 rg 49 269 3 38 re f
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 296.00 Tm (Si faltan ubicaciones, los datos se conservan en Reconocimientos_sin_ubicacion y no se colocan) Tj ET
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 283.00 Tm (en el perfil. Corrija la relaci\363n en el Excel de origen, vuelva a validar y aplique con confirmaci\363n.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (06 / 22) Tj ET
+endstream
+endobj
+18 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 19 0 R >>
+endobj
+19 0 obj
+<< /Length 4090 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (07) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (BKFL: intervalos litol\363gicos) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Cabeceras de importaci\363n) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (Descripci\363n Muestra: identificador coincidente con PERFIL1. Profundidad inicial y Profundidad final:) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (metros positivos hacia abajo desde la boca. Estrato: c\363digo de unidad litol\363gica de origen.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (Descripci\363n: denominaci\363n del material.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 621.00 Tm (Ejemplo sint\351tico) Tj ET
+0.94 0.96 0.97 rg 49 599 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 602.00 Tm (Descripci\363n Muestra | Inicial | Final | Estrato | Descripci\363n) Tj ET
+0.94 0.96 0.97 rg 49 585 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 588.00 Tm (S-1                 | 0       | 2     | 1       | Relleno) Tj ET
+0.94 0.96 0.97 rg 49 571 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 574.00 Tm (S-1                 | 2       | 8     | 2       | Arena) Tj ET
+0.94 0.96 0.97 rg 49 557 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 560.00 Tm (S-1                 | 8       | 12    | 3       | Arcilla) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 546.00 Tm (En el ejemplo de PERFIL1, la boca de S-1 est\341 a cota 121 m. El contacto observado a profundidad) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 532.00 Tm (2 m corresponde a cota 119 m; el de 8 m, a 113 m. La profundidad final representada es 12 m. No) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 518.00 Tm (cambie el signo de las profundidades para dibujar hacia abajo.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 493.00 Tm (Controles y relaci\363n con unidades) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 474.00 Tm (La profundidad final debe superar a la inicial. Los huecos y solapes entre intervalos son errores del) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 460.00 Tm (validador; el inicio distinto de cero puede generar aviso. No complete intervalos ausentes con) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 446.00 Tm (materiales supuestos. El importador conserva c\363digos EST_* y avisa si un c\363digo presenta) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 432.00 Tm (descripciones diferentes.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 412.00 Tm (El cat\341logo de columnas Sondeos contiene tambi\351n calicatas. Compruebe el tipo de reconocimiento) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 398.00 Tm (y sus s\355mbolos. Los c\363digos de estrato no se equiparan autom\341ticamente a UG de laboratorio. La) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 384.00 Tm (asignaci\363n de unidades interpretadas corresponde al t\351cnico.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 359.00 Tm (Representaci\363n) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 340.00 Tm (En Perfil o Interpretaci\363n seleccione Litolog\355a original, Sin relleno o Unidades interpretadas. Puede) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 326.00 Tm (activar por separado contorno vertical, l\355mites horizontales y relleno. Si el material observado difiere) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 312.00 Tm (de una zona interpretada, mantenga la discrepancia trazable y revise el contacto; no modifique el) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 298.00 Tm (Excel para forzar coincidencia gr\341fica.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (07 / 22) Tj ET
+endstream
+endobj
+20 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 21 0 R >>
+endobj
+21 0 obj
+<< /Length 3945 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (08) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (DPRG: penetraci\363n din\341mica) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Datos de entrada) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (Descripci\363n Muestra, Profundidad \(m\), N\372mero de Golpes y Fecha Entrada. Identificador igual a) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (PERFIL1. Profundidad y golpes no negativos; la profundidad final del ensayo debe ser positiva.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (Evite duplicar lecturas a la misma profundidad. Conserve el registro de equipo, intervalo, subtipo y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 632.00 Tm (rechazo fuera del gr\341fico cuando no conste en el listado.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 607.00 Tm (Ejemplo y escala) Tj ET
+0.94 0.96 0.97 rg 49 585 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 588.00 Tm (Descripci\363n Muestra | Profundidad | N\372mero de Golpes) Tj ET
+0.94 0.96 0.97 rg 49 571 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 574.00 Tm (P-1                 | 0,20        | 12) Tj ET
+0.94 0.96 0.97 rg 49 557 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 560.00 Tm (P-1                 | 0,40        | 18) Tj ET
+0.94 0.96 0.97 rg 49 543 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 546.00 Tm (P-1                 | 0,60        | 30) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 532.00 Tm (Con PK 25, cota 119 m y escala gr\341fica 0,12 m/golpe, la primera lectura se dibuja en X=26,44 y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 518.00 Tm (Z=118,80 m. Su posici\363n horizontal es auxiliar: el reconocimiento sigue en PK 25. No se inventa una) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 504.00 Tm (lectura en profundidad cero.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 479.00 Tm (Comportamiento v0.9.5) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 460.00 Tm (Todas las curvas crecen hacia la derecha y usan la misma escala elegida \(0,005 a 1 m/golpe\). Se) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 446.00 Tm (separan tramos si un salto supera 1,5 veces el paso mediano positivo. Las graduaciones N20) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 432.00 Tm (individuales parten del PK real y se escalonan bajo las curvas si coinciden. El encuadre se ampl\355a) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 418.00 Tm (sin ampliar el dominio geol\363gico. La sugerencia de escala no cambia el valor sin intervenci\363n del) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 404.00 Tm (usuario.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 379.00 Tm (Interpretaci\363n y l\355mites) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 360.00 Tm (Ensayos_DPSH es un nombre interno hist\363rico: el dato DPRG no acredita que el ensayo sea DPSH.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 346.00 Tm (Confirme si los golpes corresponden a 20 cm. No se convierten golpes a N-SPT ni se aplican) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 332.00 Tm (correlaciones de resistencia. No se deduce rechazo autom\341ticamente. Active o desactive Escalas) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 318.00 Tm (individuales N20 en el panel lateral; para reducir colisiones, disminuya la escala com\372n o acote el) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 304.00 Tm (tramo.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (08 / 22) Tj ET
+endstream
+endobj
+22 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 23 0 R >>
+endobj
+23 0 obj
+<< /Length 3932 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (09) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (ISPT y ListadoLab) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (ISPT: datos y conservaci\363n) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (Use Descripci\363n Muestra, Profundidad inicial, ISPT_INC1 a ISPT_INC4, ISPT_PEN1 a ISPT_PEN4) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (y SPT \(valores centrales\). Los incrementos son golpes; las penetraciones se conservan en mm.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (Tambi\351n se preservan campos de asiento, espesor y secuencia si existen. No reemplace R o) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 632.00 Tm (RECHAZO por 0. Se conserva el N central declarado y se avisa si no coincide con los incrementos) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 618.00 Tm (2+3 o si existe rechazo con N num\351rico.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 598.00 Tm (Ejemplo: SPT 24/13/4/4 a profundidad 3 m se etiqueta a la cota de esa profundidad. Si el N central) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 584.00 Tm (informado no es 17, revise el parte; el software no lo sustituye. Los duplicados por reconocimiento y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 570.00 Tm (profundidad priorizan ISPT sobre ListadoLab. No se calcula N60 ni se corrigen golpes por energ\355a o) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 556.00 Tm (confinamiento.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 531.00 Tm (ListadoLab: campos y unidades) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 512.00 Tm (Cuatro campos de identificaci\363n: Unidad geot\351cnica, Descripci\363n Muestra, Ensayo geotecnia y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 498.00 Tm (Profundidad inicial. Puede tener portada Listado de Suelos: el importador busca la cabecera dentro) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 484.00 Tm (de las primeras 30 filas de la primera hoja. Los valores opcionales incluyen clasificaci\363n USCS,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 470.00 Tm (Tamiz Finos, LL, LP, IP, Humedad \(porcentajes\); sulfatos \(mg/kg\), RCS \(kPa\), densidades) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 456.00 Tm (seca/h\372meda \(kN/m3\), \341ngulo drenado \(grados\) y cohesi\363n drenada \(kPa\). Use los encabezados) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 442.00 Tm (exactos del ejemplo suministrado; se reconocen nombres concretos, no cualquier variante.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 417.00 Tm (Presentaci\363n y estad\355sticas) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 398.00 Tm (Active Muestras y Laboratorio y seleccione los campos. Se ubican a la profundidad registrada. Los) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 384.00 Tm (anexos HTML pueden incluir fichas y estad\355sticas n, m\355nimo, mediana, media y m\341ximo, separadas) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 370.00 Tm (por unidad de origen o unidad interpretada. Solo se atribuye a una zona interpretada si la posici\363n) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 356.00 Tm (queda inequ\355vocamente dentro de una \372nica zona v\341lida y clasificada. Las muestras no asignables) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 342.00 Tm (se cuentan aparte. No son valores caracter\355sticos ni recomendaciones de c\341lculo.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (09 / 22) Tj ET
+endstream
+endobj
+24 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 25 0 R >>
+endobj
+25 0 obj
+<< /Length 4142 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (10) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (Carga, validaci\363n y correcciones) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Secuencia operativa) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 674.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 674.00 Tm (En Datos a\361ada los libros .xlsx de la campa\361a, uno por formato reconocido. Puede incorporarlos) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 660.00 Tm (sucesivamente; el almac\351n persiste al cambiar de pesta\361a.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 640.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 640.00 Tm (Si un nombre coincide con otro archivo de bytes distintos, resuelva el conflicto expresamente.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 626.00 Tm (Retire los libros que no correspondan; no cargue dos candidatos de un mismo tipo.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 606.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 606.00 Tm (En Visualizar y corregir archivos, seleccione un archivo y edite las celdas que necesiten) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 592.00 Tm (correcci\363n. Descargue la copia corregida y conserve el original.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 572.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 572.00 Tm (Pulse Validar archivos. Revise errores bloqueantes, advertencias e indicaciones; filtre por) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 558.00 Tm (archivo, gravedad, reconocimiento o mensaje. Descargue el CSV de incidencias.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 538.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 538.00 Tm (Si cambia un libro, vuelva a validar. Confirme la sustituci\363n de datos y el descarte de la) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 524.00 Tm (interpretaci\363n actual; pulse Aplicar campana validada solo cuando est\351 autorizado.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 499.00 Tm (Restricciones y trazabilidad) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 480.00 Tm (L\355mite 15 MiB por libro y 150.000 filas de datos. Se usa la primera hoja; no se ejecutan macros o) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 466.00 Tm (f\363rmulas. Exporte valores. El c\363digo de correcci\363n actual lee todas las filas por coordenadas de hoja) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 452.00 Tm (\(A, B, C...\) y no permite insertar o eliminar filas/columnas. Registra celda, fila, valores anterior/nuevo) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 438.00 Tm (y SHA-256 original. La copia se guarda con openpyxl; los cambios se escriben como texto, por lo) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 424.00 Tm (que conviene revisar tipos y formatos. No se garantiza preservaci\363n de todas las caracter\355sticas) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 410.00 Tm (avanzadas de Excel.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 385.00 Tm (Decisi\363n de calidad) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 366.00 Tm (No elimine advertencias sin justificar. Los errores de relaci\363n, cotas incompatibles, intervalos) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 352.00 Tm (incorrectos y datos no finitos requieren corregir la causa. Si faltan datos esenciales, no rellene por) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 338.00 Tm (defecto. Conserve el Excel original, el corregido, el CSV y el JSON aplicado. La validaci\363n no) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 324.00 Tm (certifica el ensayo ni su origen.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (10 / 22) Tj ET
+endstream
+endobj
+26 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 27 0 R >>
+endobj
+27 0 obj
+<< /Length 3853 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (11) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (Trazado y elementos auxiliares) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Eje, corredor y extensi\363n) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (El eje de PERFIL1 es de solo lectura y usa PK acumulado. Corr\355jalo en el Excel y reimporte. El) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (corredor \(0 a 5.000 m\) se\361ala reconocimientos alejados de un eje XY en el motor general; no los) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (excluye ni modifica sus coordenadas. En campa\361a local por PK la distancia transversal es) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 632.00 Tm (normalmente cero. Consulte la tabla de proyecci\363n y la vista de eje; no es una ortofoto ni un mapa.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 612.00 Tm (Seleccione Eje completo, Reconocimientos extremos con margen o Intervalo manual. El terreno se) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 598.00 Tm (limita a las cotas observadas. Configure el paso de guitarra: 2, 5, 10, 25, 50, 100 o 200 m. La) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 584.00 Tm (guitarra muestra PK, cotas y reconocimientos, sin etiquetar STA. El motor de composici\363n puede) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 570.00 Tm (ajustar su paso impreso para evitar solapes.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 545.00 Tm (Nivel fre\341tico y geometr\355a de proyecto) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 526.00 Tm (Cada elemento tiene tipo, nombre, PK/cota inicial, extremo final opcional, evidencia, fuente, fecha y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 512.00 Tm (visibilidad. El agua observada es un punto con fuente y fecha; el agua interpretada puede ser punto) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 498.00 Tm (o segmento documentado. Rasante, Excavaci\363n y Cimentaci\363n son segmentos de proyecto. Los PK) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 484.00 Tm (deben quedar dentro del eje y las coordenadas ser finitas. Indique ambos valores del extremo final) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 470.00 Tm (si existe.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 445.00 Tm (Ejemplo ilustrativo) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 426.00 Tm (Punto de agua observado: PK 10, cota 116 m, fuente parte de sondeo, fecha real de medida.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 412.00 Tm (Rasante: extremos PK 0/cota 120 y PK 40/cota 118. No conecte autom\341ticamente niveles) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 398.00 Tm (observados de fechas o condiciones diferentes. El agua interpretada debe justificarse) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 384.00 Tm (expl\355citamente.) Tj ET
+0.92 0.96 0.96 rg 49 322 497 51 re f
+0.12 0.48 0.49 rg 49 322 3 51 re f
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 362.00 Tm (Estos elementos se guardan en Elementos_perfil y se muestran en MiniCAD, Plotly/HTML, PNG y) Tj ET
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 349.00 Tm (DXF seg\372n visibilidad. No representan superficies piezom\351tricas extrapoladas, vol\372menes de) Tj ET
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 336.00 Tm (excavaci\363n o un modelo de c\341lculo.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (11 / 22) Tj ET
+endstream
+endobj
+28 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 29 0 R >>
+endobj
+29 0 obj
+<< /Length 4036 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (12) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (Unidades e interpretaci\363n MiniCAD) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Cat\341logo de unidades) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (En Unidades revise c\363digo, nombre, orden y color \(#RRGGBB\). A\361ada unidades interpretadas con) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (identificadores inequ\355vocos. Para retirar una unidad, seleccione destino de reasignaci\363n y confirme.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (Revise las referencias de zonas y contactos. Los datos originales no se reescriben. En v0.9.5 se) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 632.00 Tm (ocultan c\363digos EST_n en r\363tulos p\372blicos sin alterar las claves de trazabilidad. Un nombre UG solo) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 618.00 Tm (aparece si est\341 documentado o se ha asignado.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 593.00 Tm (Operaciones del editor) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 574.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 574.00 Tm (Seleccionar: inspeccione v\351rtices, contactos y zonas. Contacto: haga clic en v\351rtices de una) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 560.00 Tm (polil\355nea abierta y pulse Finalizar o Enter.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 540.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 540.00 Tm (Lentej\363n: dibuje un pol\355gono cerrado en el interior del dominio y finalice. Evite) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 526.00 Tm (autointersecciones. Capture los contactos a bordes o interfaces observadas.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 506.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 506.00 Tm (Ajuste: captura magn\351tica; Alt la omite temporalmente. Mover, May\372s+arrastrar o bot\363n central) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 492.00 Tm (desplazan; rueda ampl\355a/reduce; Encuadrar recupera la vista.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 472.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 472.00 Tm (Rellenar: seleccione unidad y trama, despu\351s pulse dentro de la cara cerrada. Quitar relleno no) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 458.00 Tm (elimina la geometr\355a. Borrar contacto/lentej\363n y Limpiar todo son operaciones diferentes.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 438.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 438.00 Tm (Ctrl+Z deshace, Ctrl+Y rehace, Escape cancela el borrador y Delete elimina la selecci\363n. Pulse) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 424.00 Tm (Guardar interpretaci\363n para comunicar la geometr\355a al proyecto.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 399.00 Tm (Control de topolog\355a) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 380.00 Tm (El extremo libre de un contacto no divide el dominio. Revise cruces, zonas peque\361as,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 366.00 Tm (autointersecciones y \341reas sin clasificar. Las caras nuevas no heredan autom\341ticamente una unidad) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 352.00 Tm (por dividir otra. Compruebe el relleno despu\351s de cada modificaci\363n. En Propiedades de contactos) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 338.00 Tm (revise evidencia, bloqueo e incertidumbre; use coordenadas exactas cuando proceda.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (12 / 22) Tj ET
+endstream
+endobj
+30 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 31 0 R >>
+endobj
+31 0 obj
+<< /Length 3824 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (13) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (Perfil integrado e hip\363tesis) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Preparar una interpretaci\363n) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (Revise los v\355nculos a interfaces observadas. Si se avisa de v\351rtices desactualizados, compruebe la) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (nueva posici\363n y use Actualizar v\355nculos cuando corresponda; los contactos bloqueados no se) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (actualizan autom\341ticamente. Una referencia desaparecida requiere revisi\363n manual. Guarde la) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 632.00 Tm (interpretaci\363n y compruebe en Perfil que el resultado coincide con lo dibujado.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 607.00 Tm (Hip\363tesis y comparaci\363n) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 588.00 Tm (Guarde primero los cambios MiniCAD. En Hip\363tesis y comparaci\363n introduzca un nombre y guarde) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 574.00 Tm (la geometr\355a y zonas. Cargar sustituye la interpretaci\363n actual por la seleccionada; Borrar elimina la) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 560.00 Tm (hip\363tesis. Un mismo nombre se reemplaza. Utilice nombres inequ\355vocos, por ejemplo H-A) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 546.00 Tm (continuidad o H-B lente. Mantenga un JSON independiente si necesita conservar el estado completo) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 532.00 Tm (de campa\361a y presentaci\363n.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 507.00 Tm (Capas de visualizaci\363n) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 488.00 Tm (Terreno; sondeos/calicatas; contactos y lentejones; rellenos; contornos verticales; l\355mites) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 474.00 Tm (horizontales; relleno litol\363gico; penetraci\363n; escalas N20; SPT; muestras; laboratorio; guitarra. Los) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 460.00 Tm (presets Vista litol\363gica y Ensayos limpios modifican grupos de capas. Los ensayos son anotaciones) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 446.00 Tm (de solo lectura en MiniCAD; la guitarra se muestra en Perfil y salidas.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 421.00 Tm (Escalas, r\363tulos y leyenda) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 402.00 Tm (La exageraci\363n vertical es H/V: 1:200 horizontal y 1:100 vertical equivale a 2. No cambia ninguna) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 388.00 Tm (cota. Ajuste texto general, ensayos y guitarra entre 6 y 18 pt. Use zoom y revise etiquetas y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 374.00 Tm (llamadas, cuyos anclajes deben mantenerse en el dato real. La leyenda v0.9.5 simplifica) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 360.00 Tm (penetraci\363n a una entrada y omite la barra N20 general. Los ejes individuales N20 se pueden) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 346.00 Tm (ocultar sin alterar datos. No espere posiciones tipogr\341ficas id\351nticas entre Plotly, MiniCAD, PDF y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 332.00 Tm (CAD.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (13 / 22) Tj ET
+endstream
+endobj
+32 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 33 0 R >>
+endobj
+33 0 obj
+<< /Length 3747 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (14) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (Configuraci\363n de documentaci\363n) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Antes de exportar) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (Guarde la interpretaci\363n, compruebe la geometr\355a y seleccione las capas definitivas. Sin dos puntos) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (de terreno v\341lidos o si existen errores geom\351tricos, la exportaci\363n gr\341fica se bloquea; el guardado) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (JSON sigue siendo independiente. Entre en Exportar y abra Configuraci\363n de documentaci\363n.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 621.00 Tm (Par\341metros disponibles) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 602.00 Tm (Papel A4, A3, A2, A1, A0 o personalizado de 100 a 1.200 mm; orientaci\363n horizontal o vertical;) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 588.00 Tm (resoluci\363n PNG 150, 300 o 600 DPI; c\363digo de plano, revisi\363n, peticionario, expediente, t\355tulo, fecha,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 574.00 Tm (hoja y observaciones. Active seg\372n necesidad cajet\355n, leyenda, cuadr\355cula, escala gr\341fica y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 560.00 Tm (transparencia PNG. Pulse Aplicar configuraci\363n para actualizar el estado.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 540.00 Tm (Los tama\361os nominales horizontales son A4 297x210, A3 420x297, A2 594x420, A1 841x594 y A0) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 526.00 Tm (1189x841 mm. La orientaci\363n invierte dimensiones. Reserve espacio para la leyenda, la guitarra y el) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 512.00 Tm (cajet\355n; no todo el papel est\341 disponible para el perfil.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 487.00 Tm (Identificaci\363n corporativa) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 468.00 Tm (La v0.9.5 incluye assets/cemosa_logo.dxf, una vectorizaci\363n monocrom\341tica de la imagen) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 454.00 Tm (suministrada \(34 HATCH s\363lidos, ancho nominal 100 mm\). No es el fichero maestro corporativo. Si) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 440.00 Tm (falta el activo se usa el texto CEMOSA. Para sustituirlo, obtenga el anagrama aprobado; DXF R2010) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 426.00 Tm (aislado, sin referencias externas ni im\341genes, hasta 2 MiB. No incorpore un plano completo.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 401.00 Tm (Opciones documentales y confidencialidad) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 382.00 Tm (HTML puede incorporar tablas, resumen de unidades e incidencias. La inclusi\363n de Excel originales) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 368.00 Tm (y corregidos en JSON y HTML es opcional: puede revelar toda la campa\361a. Compruebe los) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 354.00 Tm (destinatarios. Registre la revisi\363n y descargue el manifest de integridad junto a los documentos) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 340.00 Tm (definitivos.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (14 / 22) Tj ET
+endstream
+endobj
+34 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 35 0 R >>
+endobj
+35 0 obj
+<< /Length 3951 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (15) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (DXF editable y escalas CAD) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Especificaci\363n) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (AutoCAD 2010 \(R2010 / AC1024\), generado con ezdxf. Modelo en metros, $INSUNITS=6. X es PK) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (y Y es cota \(no UTM\). Utiliza polil\355neas, textos, HATCH, capas, bloques y XDATA. Los SPT) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (mantienen textos editables y metadatos; las unidades clasificadas tienen capas UG_*, y las) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 632.00 Tm (columnas capas LITO_VERTICAL, LITO_HORIZONTAL y LITO_RELLENO. ESCALAS_DPSH) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 618.00 Tm (contiene ejes individuales si est\341n activados.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 593.00 Tm (Presentaciones) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 574.00 Tm (GeoPerfil es la presentaci\363n tradicional. GeoPerfil_Comun es opcional y reproduce la composici\363n) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 560.00 Tm (vectorial Matplotlib utilizada por las salidas gr\341ficas. Conserva el modelo original; las fuentes,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 546.00 Tm (espesores, tramas y discretizaci\363n de curvas pueden diferir. El bloque GP_CAJETIN incorpora) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 532.00 Tm (atributos y anagrama cuando est\341 disponible.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 507.00 Tm (Modos de encaje) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 488.00 Tm (Por defecto, ventana de papel con ajuste isotr\363pico. Al activar escalas H/V independientes se crea) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 474.00 Tm (una copia gr\341fica escalada en papel, sin modificar las coordenadas del modelo. Modos: formato fijo) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 460.00 Tm (ajustando escala; escala fija con aviso si no cabe; escala fija con papel autom\341tico. Distinga) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 446.00 Tm (denominadores solicitados de efectivos. Un ajuste de formato puede modificar los efectivos.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 421.00 Tm (Comprobaci\363n f\355sica) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 402.00 Tm (Abra ambas presentaciones en AutoCAD o BricsCAD. Imprima al 100 %, sin ajustar al papel. Mida) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 388.00 Tm (la referencia de 20 mm y, en GP_PAPEL_QC, las referencias ortogonales no imprimibles. Para un) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 374.00 Tm (tramo de 10 m a H 1:200 deben medirse 50 mm; para 5 m de desnivel a V 1:100, otros 50 mm.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 360.00 Tm (Compare escalas efectivas y JSON de control.) Tj ET
+0.92 0.96 0.96 rg 49 298 497 51 re f
+0.12 0.48 0.49 rg 49 298 3 51 re f
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 338.00 Tm (El control DXF reabre el archivo, audita estructura, anclas, llamadas y geometr\355a. No prueba la) Tj ET
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 325.00 Tm (impresi\363n f\355sica, la compatibilidad tipogr\341fica o la legibilidad en el CAD de destino. No existe) Tj ET
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 312.00 Tm (selector de DWG ni de otras versiones DXF.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (15 / 22) Tj ET
+endstream
+endobj
+36 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 37 0 R >>
+endobj
+37 0 obj
+<< /Length 4012 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (16) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (PDF, PNG, HTML y hojas) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Elegir el formato) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (HTML aut\363nomo: consulta interactiva sin editar el modelo CAD, con anexos opcionales. Revise si) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (contiene datos o libros incrustados antes de enviarlo. PNG: imagen rasterizada a DPI elegido; \372til) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (para informes, no para garantizar escala f\355sica. PDF vectorial: opci\363n Generar tambi\351n PDF) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 632.00 Tm (vectorial; permite dividir por longitud m\341xima de perfil por hoja, manteniendo el PK original.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 607.00 Tm (Paquete de hojas a escala fija) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 588.00 Tm (La exportaci\363n ZIP de hojas es distinta del PDF multip\341gina simple. Configure escalas H/V y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 574.00 Tm (longitud m\341xima por hoja, genere el paquete y desc\341rguelo. Admite hasta 30 hojas; contiene las) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 560.00 Tm (salidas de presentaci\363n DXF/PNG/SVG y PDF multip\341gina seg\372n configuraci\363n y un descriptor) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 546.00 Tm (hojas.json. El motor recorta copias de contactos, zonas, terreno y elementos a cada intervalo, sin) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 532.00 Tm (modificar el proyecto original ni extrapolar cotas.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 512.00 Tm (Si un tramo no cabe a las escalas solicitadas, el paquete lo rechaza: reduzca la longitud, aumente el) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 498.00 Tm (papel o cambie conscientemente los denominadores. No se altera la escala silenciosamente.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 484.00 Tm (Compruebe continuidad y numeraci\363n entre hojas y que los PK no se reinician. El PDF multip\341gina) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 470.00 Tm (simple, en cambio, puede ajustar el encaje en cada hoja; no presuponga una escala f\355sica com\372n.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 445.00 Tm (Composici\363n gr\341fica) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 426.00 Tm (El motor mide r\363tulos en mil\355metros de papel, reserva espacio independiente para leyenda y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 412.00 Tm (guitarra, distribuye llamadas y cajet\355n e informa de colisiones o textos fuera del papel. Revise el) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 398.00 Tm (control gr\341fico JSON. Si el contenido no encaja, cambie formato, tama\361o de texto o densidad de) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 384.00 Tm (capas; no borre observaciones para resolver un problema de presentaci\363n.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 359.00 Tm (Uso profesional) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 340.00 Tm (SVG/CSV existen tambi\351n como funciones internas; no todos se ofrecen como botones) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 326.00 Tm (independientes. El DXF, PDF y JSON son complementarios: plano editable, documento de consulta) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 312.00 Tm (y proyecto recuperable respectivamente.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (16 / 22) Tj ET
+endstream
+endobj
+38 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 39 0 R >>
+endobj
+39 0 obj
+<< /Length 4115 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (17) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (Persistencia y trazabilidad) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Proyecto JSON) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (El formato actual es 2.0. Conserva metadatos, escalas, capas, contactos y v\351rtices, zonas con) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (coordenadas y huecos, hip\363tesis, tablas normalizadas y opciones documentales. El lector valida las) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (tablas necesarias, tipos, geometr\355a e identificadores; no edite manualmente un JSON sin copia. No) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 632.00 Tm (confunda versi\363n de formato con versi\363n de aplicaci\363n 0.9.5.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 607.00 Tm (Fuentes y correcciones) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 588.00 Tm (Fuentes registra archivo, tipo, hoja, filas y SHA-256. Las observaciones conservan la fila cuando) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 574.00 Tm (est\341 disponible. Correcciones registra celda, valor anterior, valor corregido y huella del original.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 560.00 Tm (Laboratorio_original preserva campos del listado. Reconocimientos_sin_ubicacion mantiene) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 546.00 Tm (observaciones no representadas. El origen documental y el contenido interpretado deben poder) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 532.00 Tm (relacionarse sin sobrescribir mediciones.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 507.00 Tm (Revisiones) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 488.00 Tm (En Exportar, Historial de revisiones > Registrar revisi\363n actual a\361ade fecha, revisi\363n, autor,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 474.00 Tm (observaciones y huella SHA-256 del estado previo. No guarda una copia completa recuperable de) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 460.00 Tm (cada versi\363n ni sustituye un gestor documental. Descargue un JSON por revisi\363n y arch\355velo con los) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 446.00 Tm (originales, el manifest y los planos aprobados.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 421.00 Tm (Integridad) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 402.00 Tm (El manifest contiene versi\363n, metadatos, convenciones, recuentos, huella del estado can\363nico y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 388.00 Tm (tama\361o/SHA-256 de archivos. Una coincidencia de huella acredita identidad de bytes, no exactitud) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 374.00 Tm (f\355sica. El motor conserva tambi\351n funciones de paquete maestro y verificaci\363n de ZIP; no se) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 360.00 Tm (presupone que todas est\351n expuestas en la interfaz.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 335.00 Tm (Recuperar libros) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 316.00 Tm (Si se activ\363 Incluir Excel originales y corregidos, pueden recuperarse desde el proyecto. Por defecto) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 302.00 Tm (no se incorporan a JSON/HTML. Si no est\341n disponibles en la sesi\363n, no se inventan ni se) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 288.00 Tm (reconstruyen a partir de tablas parciales. Mantenga siempre los archivos originales en un almac\351n) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 274.00 Tm (independiente y protegido.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (17 / 22) Tj ET
+endstream
+endobj
+40 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 41 0 R >>
+endobj
+41 0 obj
+<< /Length 4498 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (18) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (Protocolo de revisi\363n y aprobaci\363n) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Lista de comprobaci\363n previa) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 674.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 674.00 Tm (Confirmar campa\361a, expediente, autor, versi\363n y datum. Verificar los cinco formatos aplicables,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 660.00 Tm (nombres, hojas, cabeceras, unidades y originales archivados.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 640.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 640.00 Tm (Resolver errores y revisar advertencias, duplicados, intervalos, cotas de boca, PK y registros sin) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 626.00 Tm (ubicaci\363n. Comparar al menos un registro de cada tipo con su parte original.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 606.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 606.00 Tm (Contrastar profundidad frente a cota y el perfil topogr\341fico con las fuentes. Confirmar que no se) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 592.00 Tm (ha extrapolado terreno ni desplazado una boca por conveniencia gr\341fica.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 572.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 572.00 Tm (Revisar contactos, evidencia, anclajes, cruces, lentes, zonas sin asignar y correspondencia) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 558.00 Tm (EST/UG. La continuidad debe tener justificaci\363n geol\363gica.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 538.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 538.00 Tm (Confirmar subtipo de penetraci\363n y unidad de golpes, estado de rechazo SPT y profundidades) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 524.00 Tm (de muestras. No usar estad\355stica descriptiva como par\341metro caracter\355stico.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 499.00 Tm (Lista de comprobaci\363n de entregables) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 480.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 480.00 Tm (Guardar interpretaci\363n y JSON; revisar colores, tramas, capas, leyenda y anotaciones.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 466.00 Tm (Confirmar agua observada frente a interpretada y datos de proyecto.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 446.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 446.00 Tm (Abrir DXF en CAD y revisar modelo, presentaciones y escala efectiva; imprimir referencias a) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 432.00 Tm (escala 100 %. Revisar PDF/PNG/HTML y continuidad entre hojas.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 412.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 412.00 Tm (Verificar controles gr\341fico y DXF, y documentar excepciones. Validar manifest de integridad y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 398.00 Tm (coincidencia de revisiones. Eliminar de la distribuci\363n los originales no autorizados.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 373.00 Tm (Criterio de aceptaci\363n recomendado) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 354.00 Tm (Para una entrega de proyecto: sin errores bloqueantes pendientes, advertencias revisadas,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 340.00 Tm (geometr\355a y fuentes trazables, escala efectiva contrastada con una distancia conocida, texto legible) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 326.00 Tm (y aprobaci\363n del especialista responsable. Registre el software CAD, versi\363n, impresora/PDF,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 312.00 Tm (tolerancia adoptada y resultado. Este protocolo es una propuesta de control interno, no una) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 298.00 Tm (certificaci\363n ni un requisito normativo autom\341tico.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (18 / 22) Tj ET
+endstream
+endobj
+42 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 43 0 R >>
+endobj
+43 0 obj
+<< /Length 3698 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (19) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (Motor geom\351trico y algoritmos) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Proyecci\363n y cotas \(calculos/proyeccion.py, terreno.py\)) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (Para un segmento de origen A y vector v, se calcula t=\(P-A\)/v/\(v/v\), limitado a [0,1]. Q=A+t v; se) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (selecciona el segmento de distancia m\355nima. El PK es longitud acumulada anterior + t por longitud) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (del segmento. El signo lateral se obtiene del producto vectorial 2D \(positivo a izquierda\). Se ignoran) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 632.00 Tm (segmentos nulos. En campa\361a PERFIL1 las coordenadas se construyen en un eje local, no) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 618.00 Tm (geogr\341fico.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 598.00 Tm (La cota de un ensayo es z=z_boca-d, con profundidad d positiva hacia abajo. El terreno es) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 584.00 Tm (interpolaci\363n lineal de cotas; se agrupan PK iguales compatibles. terreno.py detecta diferencia de) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 570.00 Tm (cota >0,001 m entre inicio y terreno. Las discordancias no se corrigen desplazando el dibujo.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 545.00 Tm (Zonas \(calculos/zonas.py\)) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 526.00 Tm (Se forma un pol\355gono terreno-base, con base igual a la menor cota de fondo/terreno menos 2 m por) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 512.00 Tm (defecto. Es un l\355mite gr\341fico, no una profundidad geol\363gica investigada. Los contactos se) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 498.00 Tm (comprueban contra el dominio. Shapely realiza uni\363n de l\355neas \(noding\) y polygonize; se) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 484.00 Tm (seleccionan caras interiores, conservando huecos. Se detectan extremos libres, cruces y zonas) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 470.00 Tm (peque\361as. Se preserva la unidad anterior solo si la geometr\355a permanece pr\341cticamente igual por) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 456.00 Tm (diferencia sim\351trica. Las nuevas caras requieren clasificaci\363n.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 431.00 Tm (Penetraci\363n y composici\363n \(dpsh.py, composicion.py\)) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 412.00 Tm (X_g=PK+N20 por escala gr\341fica, Z_g=z_inicio-d. El desfase no es un desplazamiento espacial real.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 398.00 Tm (Las marcas individuales se eligen con pasos del tipo 1, 2, 5 por potencia de diez, escalonando ejes) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 384.00 Tm (solapados. La composici\363n usa medici\363n tipogr\341fica y cajas en mm; 1 pt=25,4/72 mm. \301rea de zona) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 370.00 Tm (en m2 corresponde a secci\363n 2D, no volumen ni espesor real en 3D.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (19 / 22) Tj ET
+endstream
+endobj
+44 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 45 0 R >>
+endobj
+45 0 obj
+<< /Length 3963 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (20) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (Arquitectura y mantenimiento) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (M\363dulos y responsabilidades) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (app.py registra el paquete perfil_geologico aunque se renombre la carpeta, configura Streamlit,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (carga estilos.css y llama a paginas/vistas.py. La interfaz mantiene estado, navega y coordina) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (servicios; modelos/dominio.py contiene Proyecto, Contacto y VerticeContacto.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 626.00 Tm (servicios/importar_campana.py: formatos y tablas; carga_campana.py: bytes y conflictos;) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 612.00 Tm (correccion_campana.py: edici\363n; incidencias.py: presentaci\363n de avisos; importar_excel.py y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 598.00 Tm (datos_demo.py: compatibilidad y utilidades internas. utiles/validacion.py: relaciones y valores.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 578.00 Tm (calculos/: proyecci\363n, terreno, contactos, zonas, dpsh, leyenda, laboratorio, elementos_perfil,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 564.00 Tm (estilos_unidades, r\363tulos, presentaci\363n, composici\363n, cajet\355n y logo. componentes/minicad.py) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 550.00 Tm (prepara el modelo para minicad_frontend/index.html \(SVG/JavaScript\); visualizacion/perfil_plotly.py) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 536.00 Tm (dibuja el perfil interactivo.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 516.00 Tm (servicios/persistencia.py: JSON y huella; exportacion.py: DXF/HTML y figuras; papel_dxf.py:) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 502.00 Tm (composici\363n CAD com\372n; control_dxf.py: auditor\355a; hojas.py: recorte y paquete; paquete_salida.py:) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 488.00 Tm (manifest y verificaci\363n de archivos.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 463.00 Tm (Esquema de datos esencial) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 444.00 Tm (Sondeos \(sondeo_id, posici\363n, cota de boca, profundidad\); Intervalos \(sondeo_id, desde_m,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 430.00 Tm (hasta_m, unidad_id\); Unidades \(identidad, orden, color\); Ensayos_DPSH y Lecturas_DPSH) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 416.00 Tm (\(ensayo_id, profundidad y n20\); Eje \(orden, x_m, y_m\); Estaciones \(reconocimiento, pk_m, cota_m\);) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 402.00 Tm (SPT, Muestras, Laboratorio, Laboratorio_original, Fuentes, Correcciones y Elementos_perfil) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 388.00 Tm (complementan el n\372cleo.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 363.00 Tm (Cambios seguros) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 344.00 Tm (No mezcle transformaciones geot\351cnicas con preferencias gr\341ficas. Mantenga compatibilidad JSON) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 330.00 Tm (y pruebas de regresi\363n. Documente cada cambio en los parsers y salidas. No introduzca) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 316.00 Tm (credenciales en el c\363digo ni datos confidenciales en el repositorio p\372blico.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (20 / 22) Tj ET
+endstream
+endobj
+46 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 47 0 R >>
+endobj
+47 0 obj
+<< /Length 4152 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (21) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (Pruebas y diagn\363stico de incidencias) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Reproducir la campa\361a de ejemplo) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (Use ejemplos/campana_multifichero_sintetica/ \(PERFIL1, BKFL, DPRG, ISPT y ListadoLab\). Valide) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (y aplique. Compruebe terreno, columnas, ensayos, muestras y laboratorio. Dibuje un contacto hasta) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (los bordes, rellene caras y a\361ada un lentej\363n. Guarde JSON, vuelva a abrir, exporte) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 632.00 Tm (DXF/PDF/HTML y compare geometr\355a, textos y controles. Pruebe tambi\351n solo PERFIL1 y) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 618.00 Tm (PERFIL1+DPRG. Los libros hist\363ricos y el caso complejo pueden servir para regresiones, pero) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 604.00 Tm (verifique su formato antes de importar.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 579.00 Tm (Ejecutar pruebas de desarrollo desde la ra\355z) Tj ET
+0.94 0.96 0.97 rg 49 557 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 560.00 Tm (python -m pip install -r geoperfil/requirements-dev.txt) Tj ET
+0.94 0.96 0.97 rg 49 543 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 546.00 Tm (python -m playwright install chromium) Tj ET
+0.94 0.96 0.97 rg 49 529 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 532.00 Tm (python -m compileall -q geoperfil) Tj ET
+0.94 0.96 0.97 rg 49 515 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 518.00 Tm (python -c "import runpy, pytest; runpy.run_path\('geoperfil/app.py',) Tj ET
+0.94 0.96 0.97 rg 49 501 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 504.00 Tm (run_name='geoperfil_test_bootstrap'\); raise SystemExit\() Tj ET
+0.94 0.96 0.97 rg 49 487 497 13 re f
+0.13 0.18 0.24 rg BT /F3 9 Tf 1 0 0 1 54 490.00 Tm (pytest.main\(['geoperfil/tests', '-q']\)\)") Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 476.00 Tm (La \372ltima instrucci\363n es una sola l\355nea de terminal; no copie los saltos de presentaci\363n. El arranque) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 462.00 Tm (registra el alias interno del paquete. La suite contiene pruebas unitarias, integraci\363n y navegador) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 448.00 Tm (Playwright.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 423.00 Tm (Diagn\363stico r\341pido) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 404.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 404.00 Tm (No reconoce Excel: revise cabecera, primera hoja, f\363rmula, tama\361o y duplicaci\363n de tipo.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 384.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 384.00 Tm (No aparece un ensayo: compruebe PERFIL1, identificador, capas y PK de visualizaci\363n.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 364.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 364.00 Tm (No se rellena una cara: cierre extremos, revise cruces y guarde interpretaci\363n.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 344.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 344.00 Tm (DXF/PDF no cabe o hay colisiones: revise papel, escala, longitud por hoja y letra.) Tj ET
+0.11 0.48 0.49 rg BT /F2 11 Tf 1 0 0 1 52 324.00 Tm (-) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 66 324.00 Tm (P\351rdida de trabajo: recupere JSON guardado; la sesi\363n no es un almac\351n permanente.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (21 / 22) Tj ET
+endstream
+endobj
+48 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 49 0 R >>
+endobj
+49 0 obj
+<< /Length 4168 >>
+stream
+0.08 0.23 0.30 rg 0 820 595 22 re f
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 52 796.00 Tm (GEOPERFIL 2D   /   DOCUMENTACI\323N T\311CNICA) Tj ET
+0.12 0.36 0.40 rg BT /F2 9 Tf 1 0 0 1 493 796.00 Tm (v0.9.5) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 784 m 543 784 l S
+0.11 0.48 0.49 rg BT /F2 13 Tf 1 0 0 1 52 752.00 Tm (22) Tj ET
+0.08 0.23 0.30 rg BT /F2 25 Tf 1 0 0 1 52 723.00 Tm (Evidencias, l\355mites y referencias) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 693.00 Tm (Evidencia consultada) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 674.00 Tm (Repositorio) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 660.00 Tm (https://github.com/me1lopig/Exterior/tree/527778a7d07be1119dd2282fe87a592bc04ee5f7/geoperfil.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 646.00 Tm (README v0.9.5 y cambios v0.8-v0.9.1; c\363digo de app, vistas, dominio, importaci\363n, validaci\363n,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 632.00 Tm (c\341lculos, MiniCAD, persistencia, exportaciones y tests de detalle v0.9.5. Referencias concretas se) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 618.00 Tm (citan por ruta en cada cap\355tulo.) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 598.00 Tm (CI del commit: Compilaci\363n de todo el repositorio, ejecuci\363n 48600104297, conclusi\363n success;) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 584.00 Tm (GeoPerfil regresiones, ejecuci\363n 48600103835, conclusi\363n success. Consulte) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 570.00 Tm (https://github.com/me1lopig/Exterior/actions/runs/48600103835. No se ha confirmado el recuento) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 556.00 Tm (actual de pruebas ni se han repetido localmente. test_detalles_v095.py contrasta escalas N20,) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 542.00 Tm (claves p\372blicas, leyenda y HATCH del anagrama; no equivale a validaci\363n de impresi\363n.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 517.00 Tm (L\355mites y discrepancias identificadas) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 498.00 Tm (README contiene notas hist\363ricas: actualmente s\355 existe el anagrama vectorizado \(no maestro) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 484.00 Tm (oficial\), la edici\363n de correcciones usa coordenadas de hoja y existe PDF/ZIP de hojas. No confundir) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 470.00 Tm (capacidades de m\363dulos internos con botones de interfaz. La documentaci\363n anterior de 179) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 456.00 Tm (pruebas se refiere a v0.9.3, no al commit actual. Los rangos de dependencias permiten cambios) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 442.00 Tm (futuros.) Tj ET
+0.10 0.39 0.42 rg BT /F2 13 Tf 1 0 0 1 52 417.00 Tm (Pendientes recomendados) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 398.00 Tm (Contrastar campa\361as reales anonimizadas y casos de origen PK no nulo; verificar impresi\363n en) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 384.00 Tm (ambos CAD, rendimiento con libros grandes y sesiones Cloud; registrar versiones exactas de) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 370.00 Tm (dependencias, revisar legibilidad de perfiles densos y mantener manual y pruebas al actualizar el) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 356.00 Tm (software. Confirmar el anagrama maestro aprobado. No se ha inspeccionado exhaustivamente cada) Tj ET
+0.13 0.18 0.24 rg BT /F1 11 Tf 1 0 0 1 52 342.00 Tm (funci\363n, los binarios Excel ni cada caso de test.) Tj ET
+0.92 0.96 0.96 rg 49 293 497 38 re f
+0.12 0.48 0.49 rg 49 293 3 38 re f
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 320.00 Tm (Estado: manual basado en revisi\363n est\341tica y CI consultada. No se han modificado los c\341lculos del) Tj ET
+0.13 0.18 0.24 rg BT /F1 10.5 Tf 1 0 0 1 61 307.00 Tm (programa. La aprobaci\363n profesional de cada proyecto y sus planos sigue siendo necesaria.) Tj ET
+0.83 0.88 0.90 RG 0.65 w 52 55 m 543 55 l S
+0.30 0.38 0.42 rg BT /F1 8 Tf 1 0 0 1 52 38.00 Tm (Manual de usuario y referencia t\351cnica  /  Ed. 1.0  /  14.12.2026) Tj ET
+0.30 0.38 0.42 rg BT /F2 8 Tf 1 0 0 1 500 38.00 Tm (22 / 22) Tj ET
+endstream
+endobj
+xref
+0 50
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000262 00000 n 
+0000000359 00000 n 
+0000000461 00000 n 
+0000000556 00000 n 
+0000000702 00000 n 
+0000004310 00000 n 
+0000004456 00000 n 
+0000007998 00000 n 
+0000008146 00000 n 
+0000012783 00000 n 
+0000012931 00000 n 
+0000016916 00000 n 
+0000017064 00000 n 
+0000021277 00000 n 
+0000021425 00000 n 
+0000025749 00000 n 
+0000025897 00000 n 
+0000030039 00000 n 
+0000030187 00000 n 
+0000034184 00000 n 
+0000034332 00000 n 
+0000038316 00000 n 
+0000038464 00000 n 
+0000042658 00000 n 
+0000042806 00000 n 
+0000046711 00000 n 
+0000046859 00000 n 
+0000050947 00000 n 
+0000051095 00000 n 
+0000054971 00000 n 
+0000055119 00000 n 
+0000058918 00000 n 
+0000059066 00000 n 
+0000063069 00000 n 
+0000063217 00000 n 
+0000067281 00000 n 
+0000067429 00000 n 
+0000071596 00000 n 
+0000071744 00000 n 
+0000076294 00000 n 
+0000076442 00000 n 
+0000080192 00000 n 
+0000080340 00000 n 
+0000084355 00000 n 
+0000084503 00000 n 
+0000088707 00000 n 
+0000088855 00000 n 
+trailer
+<< /Size 50 /Root 1 0 R >>
+startxref
+93075
+%%EOF
