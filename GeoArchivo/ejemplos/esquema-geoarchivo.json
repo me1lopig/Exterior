@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GeoArchivo · Intercambio geotécnico v1.0",
+  "description": "El visor comprueba también referencias, duplicados, orden y solapes de intervalos y profundidad límite de cada reconocimiento.",
+  "type": "object",
+  "required": ["schemaVersion", "recognitions"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "documents": {"type": "array", "items": {"$ref": "#/$defs/document"}},
+    "recognitions": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/recognition"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "minLength": 1, "maxLength": 100},
+    "date": {"type": ["string", "null"], "format": "date"},
+    "depth": {"type": "number", "minimum": 0, "maximum": 10000},
+    "optionalDepth": {"oneOf": [{"$ref": "#/$defs/depth"}, {"type": "null"}]},
+    "optionalSource": {"oneOf": [{"$ref": "#/$defs/source"}, {"type": "null"}]},
+    "location": {
+      "type": "object",
+      "required": ["crs", "lat", "lon"],
+      "properties": {
+        "crs": {"const": "EPSG:4326"},
+        "lat": {"type": "number", "minimum": -90, "maximum": 90},
+        "lon": {"type": "number", "minimum": -180, "maximum": 180},
+        "elevation": {"type": ["number", "null"], "minimum": -11000, "maximum": 10000, "description": "Cota de boca en metros, según el datum del informe fuente."}
+      }
+    },
+    "recognition": {
+      "type": "object",
+      "required": ["id", "type", "location", "totalDepth"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "type": {"enum": ["sondeo", "calicata", "cptu", "dpsh", "otro"]},
+        "campaign": {"type": ["string", "null"], "maxLength": 200},
+        "date": {"$ref": "#/$defs/date"},
+        "location": {"$ref": "#/$defs/location"},
+        "totalDepth": {"type": "number", "minimum": 0.001, "maximum": 10000, "description": "Longitud total en metros."},
+        "waterDepth": {"$ref": "#/$defs/optionalDepth", "description": "Profundidad del agua en metros desde la boca."},
+        "origin": {"enum": ["synthetic", "imported", "documentary"], "default": "imported"},
+        "source": {"$ref": "#/$defs/optionalSource"},
+        "notes": {"type": ["string", "null"], "maxLength": 1000},
+        "layers": {"type": "array", "items": {"$ref": "#/$defs/layer"}},
+        "tests": {"type": "array", "items": {"$ref": "#/$defs/test"}}
+      },
+      "if": {"required": ["origin"], "properties": {"origin": {"const": "documentary"}}},
+      "then": {"required": ["source"], "properties": {"source": {"$ref": "#/$defs/source"}}}
+    },
+    "document": {
+      "type": "object",
+      "required": ["id", "title", "format"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "format": {"enum": ["PDF", "DOC", "DOCX", "CSV", "JSON", "SYNTHETIC"]},
+        "filename": {"type": ["string", "null"], "maxLength": 200},
+        "date": {"$ref": "#/$defs/date"},
+        "checksum": {"type": ["string", "null"], "pattern": "^[a-fA-F0-9]{64}$"}
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["documentId"],
+      "properties": {
+        "documentId": {"$ref": "#/$defs/id"},
+        "page": {"type": ["integer", "null"], "minimum": 1, "maximum": 100000},
+        "locator": {"type": ["string", "null"], "maxLength": 300},
+        "reviewStatus": {"enum": ["unchecked", "verified", "needs_review"], "default": "unchecked"}
+      }
+    },
+    "layer": {
+      "type": "object",
+      "required": ["from", "to", "lithology"],
+      "properties": {
+        "from": {"$ref": "#/$defs/depth"}, "to": {"$ref": "#/$defs/depth"},
+        "lithology": {"type": "string", "minLength": 1, "maxLength": 90},
+        "description": {"type": ["string", "null"], "maxLength": 1000},
+        "source": {"$ref": "#/$defs/optionalSource"}
+      }
+    },
+    "test": {
+      "type": "object",
+      "required": ["id", "kind", "method", "parameter", "value"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {"enum": ["in_situ", "laboratory", "observation"]},
+        "method": {"$ref": "#/$defs/id"}, "parameter": {"$ref": "#/$defs/id"},
+        "value": {"type": ["number", "string"], "minLength": 1, "maxLength": 300},
+        "unit": {"type": ["string", "null"], "maxLength": 40},
+        "from": {"$ref": "#/$defs/optionalDepth"}, "to": {"$ref": "#/$defs/optionalDepth"},
+        "sampleId": {"type": ["string", "null"], "maxLength": 100},
+        "notes": {"type": ["string", "null"], "maxLength": 750},
+        "source": {"$ref": "#/$defs/optionalSource"}
+      }
+    }
+  }
+}

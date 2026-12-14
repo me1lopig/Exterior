@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.pdf
+!ejemplos/*_sintetico.pdf
+*_revision.json
+*_geoarchivo.json
+.streamlit/secrets.toml
