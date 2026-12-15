@@ -1,0 +1,4 @@
+﻿registro_id;proyecto;sondeo;profundidad_m;unidad_geotecnica;ensayo;observaciones;soil;history;saturation;nraw;sptmatch;n60
+S01-03;EJEMPLO SINTÉTICO;S-01;3.0;UG-1;SPT;;Arena limpia;NC;;15.0;;12.0
+S01-06;EJEMPLO SINTÉTICO;S-01;6.0;UG-1;SPT;;Arena limpia;NC;;24.0;;20.0
+S02-03;EJEMPLO SINTÉTICO;S-02;3.0;UG-2;SPT;;Arena con finos;Desconocido;;30.0;;25.0
