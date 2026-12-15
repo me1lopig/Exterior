@@ -32,7 +32,7 @@ def evaluar_spt(
     fila: dict[str, Any],
     metodo_interpolacion: MetodoInterpolacion,
 ) -> Resultado:
-    n = _numero(fila, "n")
+    n = _numero(fila, "n_medio" if correlacion_id == "DEF-IC-SPT-CTE2019-F24" else "n")
     assert n is not None
     tipo_n = str(fila.get("tipo_n") or "No indicado")
     if correlacion_id == "RES-PHI-SPT-CTE2019-T41":
@@ -44,7 +44,18 @@ def evaluar_spt(
     if correlacion_id == "DEF-E-SPT-CTE2019-D23":
         return tabla_d23(n, tipo_n, "E", metodo_interpolacion, str(fila.get("tipo_suelo") or ""))
     if correlacion_id in FACTORES_FHWA:
-        return es_fhwa(n, tipo_n, FACTORES_FHWA[correlacion_id], correlacion_id)
+        resultado = es_fhwa(n, tipo_n, FACTORES_FHWA[correlacion_id], correlacion_id)
+        suelo = fila.get("tipo_suelo")
+        consolidacion = fila.get("estado_consolidacion")
+        esperado = "Arena con finos" if correlacion_id.endswith("FINOS") else "Arena limpia"
+        if suelo != esperado:
+            raise ErrorCalculoGeotecnico(f"La correlacion requiere {esperado}.")
+        if not correlacion_id.endswith("FINOS") and consolidacion != ("NC" if correlacion_id.endswith("NC") else "OC"):
+            raise ErrorCalculoGeotecnico("El estado de consolidacion no coincide con la correlacion seleccionada.")
+        return resultado
     if correlacion_id == "DEF-IC-SPT-CTE2019-F24":
-        return indice_compresibilidad_cte(n, tipo_n)
+        n_medio = _numero(fila, "n_medio")
+        assert n_medio is not None
+        return indice_compresibilidad_cte(n_medio, tipo_n, str(fila.get("tipo_suelo") or ""),
+                                          _numero(fila, "porcentaje_mayor_20mm", obligatorio=False))
     raise ErrorCalculoGeotecnico(f"Correlacion no implementada: {correlacion_id}.")

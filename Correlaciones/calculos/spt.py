@@ -51,6 +51,8 @@ def phi_cte_41(
             )
     phi = interpolar_lineal(n, N_PHI_CTE, PHI_CTE)
     avisos = _advertencia_tipo_n(tipo_n, TipoN.N_CTE)
+    if porcentaje_mayor_20mm is None:
+        avisos.append("No se ha comprobado el contenido de particulas >20 mm.")
     condicionado = bool(avisos)
     return Resultado(
         correlacion_id="RES-PHI-SPT-CTE2019-T41",
@@ -120,7 +122,7 @@ def tabla_d23(
             avisos.append(
                 "No existe un intervalo numerico cerrado para interpolar; se conserva el rango literal."
             )
-    incompatibilidad_n = bool(_advertencia_tipo_n(tipo_n, TipoN.N_CTE))
+    incompatibilidad_n = bool(_advertencia_tipo_n(tipo_n, TipoN.N_CTE)) or valor is not None
     return Resultado(
         correlacion_id=corr_id,
         parametro=parametro,
@@ -163,24 +165,31 @@ def es_fhwa(n: float, tipo_n: str, factor: float, correlacion_id: str) -> Result
     )
 
 
-def indice_compresibilidad_cte(n_medio: float, tipo_n: str) -> Resultado:
+def indice_compresibilidad_cte(n_medio: float, tipo_n: str, tipo_suelo: str | None = None,
+                               porcentaje_mayor_20mm: float | None = None) -> Resultado:
     """Evalua las expresiones F.24-F.26 del CTE."""
     _validar_n(n_medio)
     if n_medio < 7:
         raise FueraDeDominio("El CTE no considera aplicable el metodo para NSPT < 7.")
+    if tipo_suelo not in {"Grava limpia", "Arena limpia", "Arena con finos", "Limo no cohesivo"}:
+        raise FueraDeDominio("Ic requiere un suelo granular identificado.")
+    if porcentaje_mayor_20mm is not None and (not math.isfinite(porcentaje_mayor_20mm) or not 0 <= porcentaje_mayor_20mm < 30):
+        raise FueraDeDominio("Ic requiere menos del 30 % de particulas mayores de 20 mm.")
     potencia = n_medio**1.4
     avisos_tipo_n = _advertencia_tipo_n(tipo_n, TipoN.N_CTE)
     avisos = avisos_tipo_n.copy()
     avisos.append("N debe representar la media en la zona de influencia de la cimentacion.")
+    if porcentaje_mayor_20mm is None:
+        avisos.append("No se ha comprobado el contenido de particulas >20 mm.")
     return Resultado(
         correlacion_id="DEF-IC-SPT-CTE2019-F24",
         parametro="Ic",
         valor=1.71 / potencia,
         minimo=0.94 / potencia,
         maximo=3.0 / potencia,
-        unidad="adimensional",
-        valido=not avisos_tipo_n,
-        estado=EstadoResultado.CONDICIONADO if avisos_tipo_n else EstadoResultado.VALIDO,
+        unidad="Convencion F.19: mm, kPa y m",
+        valido=False,
+        estado=EstadoResultado.CONDICIONADO,
         advertencias=avisos,
         metadatos={"n_medio": n_medio, "tipo_n": tipo_n, "expresiones": "F.24-F.26"},
     )

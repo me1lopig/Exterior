@@ -92,6 +92,10 @@ def dmt(
         else:
             ocr_marchetti = (0.5 * kd) ** 1.56
             su_kpa = 0.22 * sigma_v_eff_kpa * (0.5 * kd) ** 1.25
+            aviso = ("Correlaciones empiricas: verificar saturacion, fisuracion, clasificacion, "
+                     "cementacion y calibracion local; no son valores caracteristicos.")
+            if id_material >= 1.2:
+                aviso += " ID>=1.2 es incompatible con el dominio habitualmente empleado para arcillas."
     else:
         aviso = "OCR y su requieren arcilla no cementada identificada expresamente."
     return {
@@ -111,6 +115,7 @@ def presiometro(
     alpha_reologico: float | None = None,
     presion_horizontal_mpa: float | None = None,
     tipo_suelo: str | None = None,
+    factor_presiometrico: float = 5.5,
 ) -> dict[str, float | str | None]:
     """Conserva parametros Menard y aplica derivaciones opcionales explicitas."""
     _positivo_finito("EM", em_mpa)
@@ -129,13 +134,16 @@ def presiometro(
     advertencia_su = None
     if presion_horizontal_mpa is not None:
         _finito("La presion horizontal", presion_horizontal_mpa)
+        if presion_horizontal_mpa < 0:
+            raise ErrorCalculoGeotecnico("La presion horizontal total no puede ser negativa.")
+        _positivo_finito("El factor presiometrico", factor_presiometrico)
         if tipo_suelo not in {"Arcilla", "Limo cohesivo"}:
             advertencia_su = "su presiometrica requiere un suelo cohesivo identificado expresamente."
         else:
             p_neta = plm_mpa - presion_horizontal_mpa
             if p_neta <= 0:
                 raise FueraDeDominio("La presion limite neta debe ser positiva.")
-            su_kpa = p_neta * 1000 / 5.5
+            su_kpa = p_neta * 1000 / factor_presiometrico
     return {
         "EM_MPa": em_mpa,
         "plM_MPa": plm_mpa,

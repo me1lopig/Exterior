@@ -9,6 +9,7 @@ CTE DB-SE-C.
 - Entrada manual centralizada en la pestaña Datos; las pestañas de calculo usan esa fuente en modo lectura.
 - Multiples grupos de datos dentro de un proyecto.
 - Valores SPT previamente corregidos y tipificados por el usuario.
+- La edicion de cualquier entrada o eliminacion de un grupo invalida todos los resultados y adopciones; hay que recalcular.
 - Correlaciones CTE DB-SE-C 4.1, D.23, D.24, D.26-D.29 y F.24-F.26.
 - Correlaciones de modulo SPT publicadas por FHWA.
 - Calculos de campo para molinete, sismica, DMT, presiometro y placa de carga.
@@ -52,3 +53,7 @@ python -m unittest discover -s tests -v
 - Profundidades: m.
 - `s_u` y `c_u` representan resistencia al corte no drenada.
 - `C_u` queda reservado al coeficiente de uniformidad granulometrica.
+- Para Ic, introduzca explicitamente `n_medio` representativo de la zona de influencia; no se calcula la media automaticamente. El resultado queda condicionado a la comprobacion del dominio y las unidades de F.19 (asiento en mm, presion en kPa y ancho en m).
+- Para los modulos FHWA, seleccione tipo de suelo y estado NC/OC compatibles con el metodo.
+- En presiometro, `plM` es la presion limite total corregida, no neta; `p0h` es la presion horizontal total inicial. El factor Np por defecto es 5.5 y requiere justificacion y calibracion. El resultado es condicionado.
+- Los perfiles separan parametros y unidades, y trazan intervalos sin adoptar su punto medio. Los intervalos abiertos no se representan numericamente.

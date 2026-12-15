@@ -39,7 +39,8 @@ class TestCorrelacionesSPT(unittest.TestCase):
         self.assertAlmostEqual(modulo.valor, 24.0)
         self.assertAlmostEqual(resistencia.valor, 115.0)
         self.assertIn("adoptada por GeoCorr", resistencia.advertencias[0])
-        self.assertTrue(resistencia.valido)
+        self.assertFalse(resistencia.valido)
+        self.assertEqual(resistencia.estado.value, "Condicionado")
 
     def test_d23_qu_rechaza_suelo_no_cohesivo(self) -> None:
         with self.assertRaises(FueraDeDominio):
@@ -70,12 +71,12 @@ class TestCorrelacionesSPT(unittest.TestCase):
             phi_cte_41(20, TipoN.N_CTE.value, "Arena limpia", -1)
 
     def test_indice_compresibilidad_y_limite(self) -> None:
-        resultado = indice_compresibilidad_cte(10, TipoN.N_CTE.value)
+        resultado = indice_compresibilidad_cte(10, TipoN.N_CTE.value, "Arena limpia", 10)
         self.assertAlmostEqual(resultado.valor, 1.71 / (10**1.4))
         self.assertLess(resultado.minimo, resultado.valor)
         self.assertGreater(resultado.maximo, resultado.valor)
         with self.assertRaises(FueraDeDominio):
-            indice_compresibilidad_cte(6.9, TipoN.N_CTE.value)
+            indice_compresibilidad_cte(6.9, TipoN.N_CTE.value, "Arena limpia", 10)
 
 
 if __name__ == "__main__":

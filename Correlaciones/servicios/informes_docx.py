@@ -155,10 +155,11 @@ def generar_informe(
     _tabla(documento, resultados[columnas] if columnas else resultados)
     _titulo(documento, "Trazabilidad por resultado", nivel=2)
     columnas_trazabilidad = [
-        c for c in ["grupo", "punto", "parametro", "correlacion_id", "categoria", "interpolado",
+        c for c in ["grupo", "registro_id", "punto", "parametro", "correlacion_id", "categoria", "interpolado",
                     "advertencias"] if c in resultados.columns
     ]
     _tabla(documento, resultados[columnas_trazabilidad] if columnas_trazabilidad else pd.DataFrame())
+    documento.add_paragraph("Las tablas de entrada anteriores incluyen los datos utilizados; los resultados se invalidan al modificarlos.")
     _titulo(documento, "Valores adoptados")
     if "adoptado" in resultados and resultados["adoptado"].fillna(False).any():
         adoptados = resultados[resultados["adoptado"].fillna(False)].copy()

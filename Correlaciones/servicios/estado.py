@@ -10,7 +10,7 @@ import pandas as pd
 ESQUEMAS: dict[str, list[str]] = {
     "spt": [
         "registro_id", "grupo", "punto", "profundidad_m", "unidad_geotecnica",
-        "tipo_suelo", "tipo_n", "n", "porcentaje_mayor_20mm", "observaciones",
+        "tipo_suelo", "tipo_n", "n", "n_medio", "estado_consolidacion", "porcentaje_mayor_20mm", "observaciones",
     ],
     "molinete": [
         "registro_id", "grupo", "punto", "profundidad_m", "unidad_geotecnica",
@@ -26,7 +26,7 @@ ESQUEMAS: dict[str, list[str]] = {
     ],
     "pmt": [
         "registro_id", "grupo", "punto", "profundidad_m", "unidad_geotecnica",
-        "tipo_suelo", "EM_MPa", "plM_MPa", "pf_MPa", "alpha", "p0h_MPa", "observaciones",
+        "tipo_suelo", "EM_MPa", "plM_MPa", "pf_MPa", "alpha", "p0h_MPa", "factor_presiometrico", "observaciones",
     ],
     "placa": [
         "registro_id", "grupo", "punto", "profundidad_m", "unidad_geotecnica",
@@ -41,6 +41,16 @@ ESQUEMAS: dict[str, list[str]] = {
 
 def dataframe_vacio(tipo: str) -> pd.DataFrame:
     return pd.DataFrame(columns=ESQUEMAS[tipo])
+
+
+def entradas_modificadas(anteriores: pd.DataFrame, actuales: pd.DataFrame) -> bool:
+    """Compara registros sin confundir su reordenacion con una edicion."""
+    if set(anteriores.columns) != set(actuales.columns) or len(anteriores) != len(actuales):
+        return True
+    columnas = sorted(anteriores.columns)
+    a = anteriores.reindex(columns=columnas).sort_values("registro_id").reset_index(drop=True)
+    b = actuales.reindex(columns=columnas).sort_values("registro_id").reset_index(drop=True)
+    return not a.astype(object).where(a.notna(), None).equals(b.astype(object).where(b.notna(), None))
 
 
 def normalizar_ids(df: pd.DataFrame) -> pd.DataFrame:

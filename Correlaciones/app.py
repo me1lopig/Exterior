@@ -20,7 +20,7 @@ from servicios.calculo_tabular import (
 )
 from servicios.adopcion import validar_adopciones
 from servicios.catalogo import CORRELACIONES, FUENTES, correlaciones_por_grupo
-from servicios.estado import ESQUEMAS, inicializar_estado, normalizar_ids
+from servicios.estado import ESQUEMAS, entradas_modificadas, inicializar_estado, normalizar_ids
 from servicios.informes_docx import generar_informe
 from servicios.version import APP_VERSION
 from visualizacion.graficos import perfil_resultados
@@ -46,6 +46,8 @@ ETIQUETAS_COLUMNAS = {
     "tipo_suelo": "Tipo de suelo",
     "tipo_n": "Tipo de N",
     "n": "N corregido",
+    "n_medio": "N medio zona de influencia",
+    "estado_consolidacion": "Consolidacion",
     "porcentaje_mayor_20mm": ">20 mm (%)",
     "diametro_m": "Diametro veleta (m)",
     "altura_m": "Altura veleta (m)",
@@ -59,10 +61,11 @@ ETIQUETAS_COLUMNAS = {
     "u0_kPa": "u0 (kPa)",
     "sigma_v_eff_kPa": "sigma'v (kPa)",
     "EM_MPa": "EM (MPa)",
-    "plM_MPa": "plM (MPa)",
+    "plM_MPa": "Presion limite total plM (MPa)",
     "pf_MPa": "pf (MPa)",
     "alpha": "Factor reologico alpha",
-    "p0h_MPa": "Presion horizontal p0 (MPa)",
+    "p0h_MPa": "Presion horizontal total inicial (MPa)",
+    "factor_presiometrico": "Factor presiometrico Np (opcional, defecto 5.5)",
     "Ev1_MPa": "Ev1 (MPa)",
     "Ev2_MPa": "Ev2 (MPa)",
     "K30_MN_m3": "K30 (MN/m3)",
@@ -102,6 +105,8 @@ def editor_datos(tipo: str, grupo_id: str, clave: str) -> pd.DataFrame:
         ),
         "cementado": st.column_config.CheckboxColumn("Suelo cementado"),
         "n": st.column_config.NumberColumn("N corregido", min_value=0.0, step=1.0),
+        "n_medio": st.column_config.NumberColumn("N medio zona de influencia", min_value=0.0),
+        "estado_consolidacion": st.column_config.SelectboxColumn("Consolidacion", options=["NC", "OC", "No determinado"]),
         "porcentaje_mayor_20mm": st.column_config.NumberColumn(">20 mm (%)", min_value=0.0, max_value=100.0),
     }
     for columna in columnas:
@@ -110,7 +115,7 @@ def editor_datos(tipo: str, grupo_id: str, clave: str) -> pd.DataFrame:
     numericas = {
         "diametro_m", "altura_m", "torque_pico_kNm", "torque_rem_kNm", "Vs_m_s", "Vp_m_s",
         "gamma_kN_m3", "p0_kPa", "p1_kPa", "u0_kPa", "sigma_v_eff_kPa", "EM_MPa",
-        "plM_MPa", "pf_MPa", "alpha", "p0h_MPa", "Ev1_MPa", "Ev2_MPa", "K30_MN_m3", "k_m_s",
+        "plM_MPa", "pf_MPa", "alpha", "p0h_MPa", "factor_presiometrico", "Ev1_MPa", "Ev2_MPa", "K30_MN_m3", "k_m_s",
     }
     for columna in numericas.intersection(columnas):
         config[columna] = st.column_config.NumberColumn(ETIQUETAS_COLUMNAS[columna], min_value=0.0, format="%.4g")
@@ -126,6 +131,8 @@ def editor_datos(tipo: str, grupo_id: str, clave: str) -> pd.DataFrame:
     editado.insert(1, "grupo", grupo_id)
     resto = almacen[almacen["grupo"] != grupo_id] if not almacen.empty else almacen
     combinado = pd.concat([resto, editado], ignore_index=True).reindex(columns=ESQUEMAS[tipo])
+    if entradas_modificadas(almacen, combinado):
+        st.session_state.resultados = pd.DataFrame()
     st.session_state[f"datos_{tipo}"] = combinado
     return editado
 
@@ -217,6 +224,7 @@ with st.sidebar:
         for tipo in ESQUEMAS:
             df = st.session_state[f"datos_{tipo}"]
             st.session_state[f"datos_{tipo}"] = df[df["grupo"] != grupo_edicion]
+        st.session_state.resultados = pd.DataFrame()
         st.rerun()
     st.divider()
     st.subheader("Estado")
@@ -241,6 +249,8 @@ tab_datos, tab_res, tab_def, tab_est, tab_hid, tab_int, tab_comp, tab_bib = st.t
 with tab_datos:
     st.header("Datos del proyecto")
     st.caption("Los grupos permiten separar sondeos, zonas o campañas sin mezclar automaticamente sus resultados.")
+    st.caption("Al modificar cualquier dato se borran los resultados y valores adoptados: es necesario recalcular.")
+    st.caption("SPT: N medio se introduce solo para Ic y debe corresponder a la zona de influencia. PMT: plM es total, no neta; p0 es la presion horizontal total inicial.")
     st.dataframe(pd.DataFrame(st.session_state.grupos), use_container_width=True, hide_index=True)
     tipo_datos = st.selectbox("Tabla de campo", list(ESQUEMAS), format_func=lambda x: {
         "spt": "SPT", "molinete": "Molinete", "sismica": "Sismica", "dmt": "DMT",

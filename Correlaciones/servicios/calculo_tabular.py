@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
+import json
 
 import pandas as pd
 
@@ -18,7 +19,7 @@ COLUMNAS_RESULTADO = [
     "grupo", "registro_id", "punto", "profundidad_m", "unidad_geotecnica",
     "correlacion_id", "parametro", "metodo", "valor", "minimo", "maximo", "unidad",
     "valido", "estado", "interpolado", "categoria", "advertencias", "valor_grafico",
-    "fuente_id", "formula", "version_metodo", "dominio",
+    "fuente_id", "formula", "version_metodo", "dominio", "entradas_calculo",
 ]
 
 
@@ -35,8 +36,6 @@ def _base(fila: pd.Series) -> dict[str, Any]:
 def _fila_resultado(fila: pd.Series, resultado: Resultado, metodo: str) -> dict[str, Any]:
     base = _base(fila)
     valor_grafico = resultado.valor
-    if valor_grafico is None and resultado.minimo is not None and resultado.maximo is not None:
-        valor_grafico = (resultado.minimo + resultado.maximo) / 2
     correlacion = CORRELACIONES.get(resultado.correlacion_id)
     base.update({
         "correlacion_id": resultado.correlacion_id,
@@ -56,6 +55,7 @@ def _fila_resultado(fila: pd.Series, resultado: Resultado, metodo: str) -> dict[
         "formula": correlacion.formula if correlacion else "",
         "version_metodo": correlacion.version_metodo if correlacion else "",
         "dominio": correlacion.dominio if correlacion else "",
+        "entradas_calculo": json.dumps(fila.where(pd.notna(fila), None).to_dict(), default=str, ensure_ascii=False),
     })
     return base
 
@@ -130,6 +130,8 @@ def _calcular_campo(
                     valor=float(valor),
                     unidad=unidad,
                     advertencias=advertencias,
+                    valido=not bool(advertencias),
+                    estado=EstadoResultado.CONDICIONADO if advertencias else EstadoResultado.VALIDO,
                 )
                 filas.append(_fila_resultado(fila, resultado, nombre))
         except (ErrorCalculoGeotecnico, TypeError, ValueError) as exc:
@@ -177,8 +179,8 @@ def calcular_dmt(datos: pd.DataFrame) -> pd.DataFrame:
         avisos = [str(r["advertencia_derivadas"])] if r["advertencia_derivadas"] else []
         return {
             "ID": (r["ID"], "adimensional", avisos), "KD": (r["KD"], "adimensional", avisos),
-            "ED": (r["ED_MPa"], "MPa", avisos), "OCR": (r["OCR_estimado"], "adimensional", []),
-            "su": (r["su_estimado_kPa"], "kPa", []),
+            "ED": (r["ED_MPa"], "MPa", avisos), "OCR": (r["OCR_estimado"], "adimensional", avisos),
+            "su": (r["su_estimado_kPa"], "kPa", avisos),
         }
     return _calcular_campo(
         datos, calculador, "EST-DMT-MARCHETTI1980", "DMT - interpretacion Marchetti",
@@ -192,12 +194,13 @@ def calcular_pmt(datos: pd.DataFrame) -> pd.DataFrame:
         r = presiometro(
             float(f["EM_MPa"]), float(f["plM_MPa"]), opcional("pf_MPa"), opcional("alpha"),
             opcional("p0h_MPa"), str(f.get("tipo_suelo") or ""),
+            opcional("factor_presiometrico") if opcional("factor_presiometrico") is not None else 5.5,
         )
         avisos = [str(r["advertencia_su"])] if r["advertencia_su"] else []
         return {
             "EM": (r["EM_MPa"], "MPa", avisos), "plM": (r["plM_MPa"], "MPa", avisos),
             "pf": (r["pf_MPa"], "MPa", avisos), "E_equiv": (r["E_equiv_MPa"], "MPa", avisos),
-            "su": (r["su_estimado_kPa"], "kPa", []),
+            "su": (r["su_estimado_kPa"], "kPa", ["Verificar presion limite total, presion horizontal inicial y factor presiometrico; correlacion empirica."]),
         }
     return _calcular_campo(
         datos, calculador, "DEF-PMT-ISO22476-4", "Presiometro Menard",
