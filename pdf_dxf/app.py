@@ -12,7 +12,6 @@ import streamlit as st
 from geocad.geotech import parse_filename_sondeo
 from geocad.pipeline import load_pdfs,process_batch
 from geocad.semantic import RGB
-from ejemplos.generar_demo import crear_pdf_demo
 
 st.set_page_config(page_title="SondeosCAD | PDF a DXF",page_icon="🧱",layout="wide",
                    initial_sidebar_state="expanded")
@@ -46,10 +45,6 @@ with st.sidebar:
         y1=st.number_input("y final",min_value=0.0,max_value=1.0,value=0.910,step=0.005,format="%.3f")
     st.divider()
     st.caption("Formato de exportación: DXF R2013, unidades de dibujo mm. Los logotipos son PNG enlazados.")
-
-st.download_button("Descargar PDF de ejemplo SINTÉTICO", crear_pdf_demo(),
-                   file_name="sondeo_demo_sintetico.pdf", mime="application/pdf",
-                   help="PDF ficticio para probar la conversión sin subir documentos reales.")
 
 upload=st.file_uploader("Carga PDF individuales o ZIP que contenga los registros de sondeos",
                         type=["pdf","zip"],accept_multiple_files=True,
