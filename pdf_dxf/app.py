@@ -4,7 +4,7 @@ from __future__ import annotations
 import fitz
 import streamlit as st
 
-from geocad.conversion import convert_batch, load_pdfs
+from geocad.conversion import convert_batch, load_pdfs, result_is_current
 
 st.set_page_config(page_title="PDF a CAD · DXF", page_icon="📐", layout="wide")
 st.title("PDF a CAD")
@@ -48,6 +48,13 @@ if run:
         st.error(f"Error inesperado durante la conversión: {exc}")
 
 result = st.session_state.get("cad_result")
+if result is not None and not result_is_current(result):
+    # Streamlit mantiene session_state entre reruns y despliegues de codigo.
+    # Los resultados de versiones antiguas carecen de ciertos campos.
+    st.session_state.pop("cad_result", None)
+    st.warning("Los resultados guardados pertenecen a una versión anterior. "
+               "Pulsa «Convertir a DXF» para generarlos de nuevo.")
+    result = None
 if result:
     reports = result["reports"]
     st.success("Conversión finalizada.")
@@ -60,7 +67,7 @@ if result:
         file_name="cad.zip", mime="application/zip",
         type="primary", use_container_width=True,
     )
-    st.dataframe([{"PDF original": r["documento"], "DXF completo": r["dxf"],
+    st.dataframe([{"PDF original": r["documento"], "DXF completo": r.get("dxf", "—"),
                    "Páginas": r["paginas"]} for r in reports],
                  hide_index=True, use_container_width=True)
     warnings = [(r["documento"], message) for r in reports for message in r["avisos"]]

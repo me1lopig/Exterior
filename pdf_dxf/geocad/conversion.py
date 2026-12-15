@@ -15,6 +15,22 @@ MAX_PDFS = 40
 MAX_EACH_PDF = 20 * 1024 * 1024
 MAX_TOTAL_BYTES = 100 * 1024 * 1024
 MAX_TOTAL_PAGES = 250
+RESULT_SCHEMA_VERSION = 2
+
+
+def result_is_current(result: object) -> bool:
+    """Detecta resultados obsoletos conservados por Streamlit tras un redeploy."""
+    if not isinstance(result, dict):
+        return False
+    reports = result.get("reports")
+    return (
+        result.get("schema_version") == RESULT_SCHEMA_VERSION
+        and isinstance(result.get("zip_bytes"), bytes)
+        and isinstance(reports, list)
+        and bool(reports)
+        and all(isinstance(item, dict) and isinstance(item.get("dxf"), str)
+                and item["dxf"].endswith(".dxf") for item in reports)
+    )
 
 
 def load_pdfs(uploads: list[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
@@ -135,4 +151,4 @@ def convert_batch(uploads: list[tuple[str, bytes]], *, per_page: bool = True) ->
             for path in sorted(output.rglob("*")):
                 if path.is_file():
                     archive.write(path, path.relative_to(output).as_posix())
-        return {"zip_bytes": result.getvalue(), "reports": reports}
+        return {"schema_version": RESULT_SCHEMA_VERSION, "zip_bytes": result.getvalue(), "reports": reports}

@@ -5,7 +5,9 @@ import ezdxf
 import fitz
 import pytest
 
-from geocad.conversion import convert_batch, load_pdfs
+from geocad.conversion import (
+    RESULT_SCHEMA_VERSION, convert_batch, load_pdfs, result_is_current,
+)
 
 
 def make_pdf(pages=2, with_image=False):
@@ -80,3 +82,20 @@ def test_repeated_pdf_still_has_unique_name():
     out = convert_batch([('first.pdf', data), ('second.pdf', data)], per_page=False)
     with ZipFile(io.BytesIO(out['zip_bytes'])) as z:
         assert sorted(z.namelist()) == ['1.dxf', '2.dxf']
+
+
+def test_new_result_schema_has_dxf_field():
+    result = convert_batch([("un_sondeo.pdf", make_pdf(1))], per_page=False)
+    assert result["schema_version"] == RESULT_SCHEMA_VERSION
+    assert result_is_current(result)
+    assert result["reports"][0]["dxf"] == "1.dxf"
+
+
+def test_old_streamlit_session_result_is_detected():
+    old_session = {"zip_bytes": b"old zip", "reports": [
+        {"documento": "anterior.pdf", "paginas": 2,
+         "archivos_dxf": 3, "avisos": []},
+    ]}
+    assert not result_is_current(old_session)
+    assert not result_is_current(None)
+    assert not result_is_current({"schema_version": RESULT_SCHEMA_VERSION, "reports": []})
