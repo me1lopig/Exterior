@@ -1,0 +1,15 @@
+# Proyecto Streamlit sin documentos de proyectos reales
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.venv/
+venv/
+.env
+.streamlit/secrets.toml
+*_resultados.zip
+*_resultados/
+*.dxf
+*.dwg
+*.pdf
+*.zip
+!requirements.txt
