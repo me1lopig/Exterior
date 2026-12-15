@@ -18,7 +18,7 @@ streamlit run app.py
 
 Abre la dirección local indicada por Streamlit (normalmente http://localhost:8501), carga un PDF o un ZIP y pulsa **Convertir y validar**.
 
-Para probar sin datos reales, descarga el PDF de ejemplo **sintético** desde la interfaz, y vuelve a cargarlo para convertirlo. Los PDF originales del usuario NO se incluyen en el repositorio público.
+La aplicación procesa PDF o ZIP cargados por el usuario. Los PDF originales del usuario NO se incluyen en el repositorio público.
 
 ### Pruebas automatizadas
 
@@ -67,7 +67,6 @@ geocad/validation.py      Controles y diagnosticos
 geocad/reporting.py       Informe PDF A4
 geocad/pipeline.py        Ingestion segura, ZIP y exportaciones
 tests/                    Pruebas unitarias e integracion
-ejemplos/generar_demo.py  Generador de PDF SINTETICO sin datos de proyectos
 .streamlit/config.toml    Tema y limites de subida
 ```
 
