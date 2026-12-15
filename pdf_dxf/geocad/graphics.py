@@ -317,11 +317,12 @@ def convert_pdf(filename: Path, output: Path, global_assets):
         one.saveas(single)
         errors=one.audit().errors
         if errors:print(f'Aviso: {single.name}: {len(errors)} errores de auditoria')
-    filepath=output/f'{label}_5_hojas.dxf'
+    filepath=output/f'{label}_todas_las_hojas.dxf'
     combined.saveas(filepath)
     errors=combined.audit().errors
     if errors:print(f'Aviso: {filepath.name}: {len(errors)} errores de auditoria')
     print(f'{filename.name} -> {filepath.name}: {len(src)} paginas, {dict(counts)}')
+    src.close()
     return filepath
 
 

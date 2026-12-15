@@ -1,2 +1,2 @@
-"""Motor geotecnico y grafico de SondeosCAD v2."""
-__version__ = "0.2.0"
+"""Motor PDF vectorial a CAD DXF."""
+__version__ = "0.3.0"

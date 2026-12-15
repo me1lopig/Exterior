@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo === SondeosCAD v2 ===
+echo === PDF a CAD (DXF) ===
 where py >nul 2>nul
 if errorlevel 1 (
     echo Necesitas Python 3.11 o 3.12 y el lanzador py en PATH.
