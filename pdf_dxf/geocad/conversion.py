@@ -1,7 +1,6 @@
 """Carga segura de PDF/ZIP y salida exclusivamente CAD (DXF)."""
 from __future__ import annotations
 
-from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -10,7 +9,7 @@ from zipfile import ZipFile, ZIP_DEFLATED, BadZipFile
 import ezdxf
 import fitz
 
-from .graphics import convert_pdf, safe_name
+from .graphics import convert_pdf
 
 MAX_PDFS = 40
 MAX_EACH_PDF = 20 * 1024 * 1024
@@ -98,14 +97,10 @@ def convert_batch(uploads: list[tuple[str, bytes]], *, per_page: bool = True) ->
         root = Path(td)
         output = root / "cad"
         output.mkdir()
-        for original_name, content in pdfs:
-            digest = sha256(content).hexdigest()[:8]
-            name = (safe_name(Path(original_name).stem)[:55] or "documento") + "_" + digest
-            dest = output / name
-            dest.mkdir()
-            (dest / "imagenes").mkdir()
-            (dest / "hojas").mkdir()
-            pdf_path = root / f"{name}.pdf"
+        assets = {}
+        for number, (original_name, content) in enumerate(pdfs, start=1):
+            # Un nombre numerico evita rutas largas y colisiones entre PDF.
+            pdf_path = root / f"{number}.pdf"
             pdf_path.write_bytes(content)
             with fitz.open(stream=content, filetype="pdf") as doc:
                 num_pages = len(doc)
@@ -118,8 +113,9 @@ def convert_batch(uploads: list[tuple[str, bytes]], *, per_page: bool = True) ->
                         warnings.append(f"Hoja {i}: {curves} curvas PDF no convertidas a curvas CAD")
                     if not graphics and not page.get_text().strip():
                         warnings.append(f"Hoja {i}: sin texto ni dibujo vectorial; no se aplica OCR")
-            combined = convert_pdf(pdf_path, dest, {})
-            dxf_files = [combined] + sorted((dest / "hojas").glob("*.dxf"))
+            combined = convert_pdf(pdf_path, output, assets, short_prefix=number)
+            dxf_pages = [output / f"{number}-{page}.dxf" for page in range(1, num_pages + 1)]
+            dxf_files = [combined, *dxf_pages]
             for path in dxf_files:
                 try:
                     doc = ezdxf.readfile(path)
@@ -129,10 +125,9 @@ def convert_batch(uploads: list[tuple[str, bytes]], *, per_page: bool = True) ->
                 if errors:
                     raise RuntimeError(f"DXF generado con {errors} errores: {path.name}")
             if not per_page:
-                for path in (dest / "hojas").glob("*.dxf"):
+                for path in dxf_pages:
                     path.unlink()
-                (dest / "hojas").rmdir()
-            reports.append({"documento": original_name, "paginas": num_pages,
+            reports.append({"documento": original_name, "dxf": f"{number}.dxf", "paginas": num_pages,
                             "archivos_dxf": 1 + (num_pages if per_page else 0),
                             "avisos": warnings})
         result = BytesIO()

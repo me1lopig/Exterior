@@ -236,7 +236,7 @@ def add_text(msp, page, page_idx, xoffset):
     return count
 
 
-def prepare_assets(source: fitz.Document, folder: Path, global_assets: dict):
+def prepare_assets(source: fitz.Document, folder: Path, global_assets: dict, *, short_names=False):
     out = {}
     for i in range(len(source)):
         for row in source[i].get_images(full=True):
@@ -253,7 +253,7 @@ def prepare_assets(source: fitz.Document, folder: Path, global_assets: dict):
                 continue
             key=hashlib.sha1(raw).hexdigest()[:14]
             if key not in global_assets:
-                asset = folder / f'logo_{key}.png'
+                asset = folder / (f'i{len(global_assets) + 1}.png' if short_names else f'logo_{key}.png')
                 asset.write_bytes(raw)
                 global_assets[key] = asset
             out[xref] = (global_assets[key],pm.width,pm.height)
@@ -296,10 +296,12 @@ def new_doc(num_pages):
     return d
 
 
-def convert_pdf(filename: Path, output: Path, global_assets):
+def convert_pdf(filename: Path, output: Path, global_assets, *, short_prefix=None):
     src=fitz.open(filename)
     label=safe_name(filename.stem)
-    assets=prepare_assets(src,output/'imagenes',global_assets)
+    image_folder=output if short_prefix is not None else output/'imagenes'
+    sheet_folder=output if short_prefix is not None else output/'hojas'
+    assets=prepare_assets(src,image_folder,global_assets,short_names=short_prefix is not None)
     combined=new_doc(len(src))
     counts=Counter()
     for j,p in enumerate(src,1):
@@ -312,12 +314,14 @@ def convert_pdf(filename: Path, output: Path, global_assets):
         one=new_doc(1)
         add_drawings(one.modelspace(),p,1,0)
         add_text(one.modelspace(),p,1,0)
-        add_images(one,one.modelspace(),p,1,0,assets,output/'hojas')
-        single=output/'hojas'/f'{label}_hoja_{j:02d}.dxf'
+        add_images(one,one.modelspace(),p,1,0,assets,sheet_folder)
+        single=(output/f'{short_prefix}-{j}.dxf' if short_prefix is not None
+                else output/'hojas'/f'{label}_hoja_{j:02d}.dxf')
         one.saveas(single)
         errors=one.audit().errors
         if errors:print(f'Aviso: {single.name}: {len(errors)} errores de auditoria')
-    filepath=output/f'{label}_todas_las_hojas.dxf'
+    filepath=(output/f'{short_prefix}.dxf' if short_prefix is not None
+              else output/f'{label}_todas_las_hojas.dxf')
     combined.saveas(filepath)
     errors=combined.audit().errors
     if errors:print(f'Aviso: {filepath.name}: {len(errors)} errores de auditoria')

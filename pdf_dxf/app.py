@@ -57,15 +57,18 @@ if result:
     c3.metric("Archivos DXF", sum(r["archivos_dxf"] for r in reports))
     st.download_button(
         "Descargar dibujos CAD (ZIP)", result["zip_bytes"],
-        file_name="PDF_a_CAD_DXF.zip", mime="application/zip",
+        file_name="cad.zip", mime="application/zip",
         type="primary", use_container_width=True,
     )
+    st.dataframe([{"PDF original": r["documento"], "DXF completo": r["dxf"],
+                   "Páginas": r["paginas"]} for r in reports],
+                 hide_index=True, use_container_width=True)
     warnings = [(r["documento"], message) for r in reports for message in r["avisos"]]
     if warnings:
         with st.expander(f"Avisos de conversión ({len(warnings)})"):
             for filename, message in warnings:
                 st.warning(f"{filename}: {message}")
-    st.caption("El ZIP contiene DXF editables y las imágenes PNG externas necesarias para conservar su aspecto. Mantén las carpetas juntas.")
+    st.caption("Nombres cortos: 1.dxf = PDF 1 completo; 1-1.dxf = hoja 1. Imágenes vinculadas: i1.png, i2.png... Mantén todos los archivos juntos.")
 
 if uploaded:
     with st.expander("Previsualizar PDF original"):

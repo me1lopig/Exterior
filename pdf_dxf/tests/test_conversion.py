@@ -24,7 +24,7 @@ def test_pdf_multisheet_dxf():
     with ZipFile(io.BytesIO(output["zip_bytes"])) as archive:
         files = archive.namelist()
         assert len([p for p in files if p.endswith('.dxf')]) == 3
-        assert any(p.endswith('_todas_las_hojas.dxf') for p in files)
+        assert sorted(files) == ['1-1.dxf', '1-2.dxf', '1.dxf']
         # Verify that DXF files are readable, editable, and internally consistent.
         for path in files:
             if path.endswith('.dxf'):
@@ -64,3 +64,19 @@ def test_reject_too_many_pdfs():
     pdf = make_pdf(1)
     with pytest.raises(ValueError):
         load_pdfs([(f'a{i}.pdf', pdf) for i in range(41)])
+
+
+def test_multiple_pdfs_have_unique_short_names():
+    out = convert_batch([('very_long_name_1.pdf', make_pdf(2)),
+                         ('very_long_name_2.pdf', make_pdf(1))])
+    with ZipFile(io.BytesIO(out['zip_bytes'])) as z:
+        assert sorted(z.namelist()) == ['1-1.dxf', '1-2.dxf', '1.dxf', '2-1.dxf', '2.dxf']
+        assert out['reports'][0]['dxf'] == '1.dxf'
+        assert out['reports'][1]['dxf'] == '2.dxf'
+
+
+def test_repeated_pdf_still_has_unique_name():
+    data = make_pdf(1)
+    out = convert_batch([('first.pdf', data), ('second.pdf', data)], per_page=False)
+    with ZipFile(io.BytesIO(out['zip_bytes'])) as z:
+        assert sorted(z.namelist()) == ['1.dxf', '2.dxf']

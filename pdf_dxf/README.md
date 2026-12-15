@@ -6,9 +6,9 @@ Aplicación simplificada para convertir **PDF vectoriales** a **DXF R2013 editab
 
 1. Carga uno o varios archivos PDF, o un ZIP que los contenga.
 2. Convierte texto y dibujo vectorial de cada PDF a entidades CAD mediante PyMuPDF y ezdxf.
-3. Genera un DXF con todas las páginas alineadas horizontalmente; opcionalmente, también un DXF por página.
-4. Conserva imágenes en una subcarpeta `imagenes/`, vinculadas mediante referencias relativas desde los DXF.
-5. Descarga todos los resultados en un ZIP. Audita internamente los DXF antes de entregarlos.
+3. Genera un DXF con todas las páginas alineadas horizontalmente; opcionalmente, también un DXF por página. Los nombres se reducen a lo mínimo: `1.dxf` = primer PDF completo, `1-1.dxf` = su primera página, `2.dxf` = segundo PDF completo, etc.
+4. Conserva las imágenes como `i1.png`, `i2.png`, etc., vinculadas desde los DXF mediante nombres relativos cortos en el mismo directorio.
+5. Descarga todos los resultados en `cad.zip`. Audita internamente los DXF antes de entregarlos. La tabla de la interfaz indica qué nombre numérico corresponde a cada PDF original.
 
 **Limitaciones:** No aplica OCR a escaneos. No reconstruye curvas Bézier; puede haber diferencias visuales de texto, tramas o fuentes frente al PDF. Los DXF contienen geometría gráfica, no objetos geotécnicos semánticos. La aplicación no garantiza equivalencia gráfica exacta y aún requiere comprobación en AutoCAD/BricsCAD.
 
