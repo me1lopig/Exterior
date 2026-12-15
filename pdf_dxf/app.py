@@ -9,7 +9,8 @@ from geocad.conversion import convert_batch, load_pdfs, result_is_current
 st.set_page_config(page_title="PDF a CAD · DXF", page_icon="📐", layout="wide")
 st.title("PDF a CAD")
 st.caption("Convierte PDF vectoriales a dibujos DXF editables para AutoCAD y BricsCAD.")
-st.info("El resultado es un DXF, no un DWG. En PDF escaneados no se reconstruyen automáticamente líneas ni textos editables. Las imágenes del PDF se mantienen vinculadas al DXF.")
+st.info("El resultado es un DXF, No usar PDF escaneados no se reconstruyen automáticamente líneas ni textos editables. Las imágenes del PDF se mantienen vinculadas al DXF.")
+st.markdown("Según directiva ITQ404")
 
 def clear_results():
     st.session_state.pop("cad_result", None)
