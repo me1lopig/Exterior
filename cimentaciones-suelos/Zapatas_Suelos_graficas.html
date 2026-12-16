@@ -1,0 +1,119 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cimentaciones superficiales | Suelos</title><style>*{box-sizing:border-box}body{margin:0;background:#f1f3f3;color:#202d32;font:14px "Segoe UI",sans-serif}header{background:#163d49;color:white;padding:22px 4%;display:flex;justify-content:space-between;align-items:center;gap:20px}h1{font-size:24px;margin:5px 0}header p{margin:0;color:#cedcde}.eyebrow{font-size:10px;letter-spacing:1px;font-weight:700;color:#abd5d0}.acciones{display:flex;gap:8px}button{border:0;border-radius:3px;padding:11px 16px;background:#e3aa46;color:#192d33;font-weight:700;cursor:pointer;white-space:nowrap}button.sec{background:transparent;color:#fff;border:1px solid #88a1a7}main{max-width:1800px;margin:auto;padding:22px 4% 45px}.columnas{display:grid;grid-template-columns:1fr 1fr;gap:36px}section{min-width:0}h2{font-size:15px;text-transform:uppercase;color:#1e6370;border-bottom:2px solid #498a8b;padding-bottom:10px;margin:26px 0 16px}h2 span{color:#263d43}h3{font-size:13px;margin:19px 0 10px;color:#30484e}label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#43575b;font-weight:600;margin-bottom:10px}small{font-size:11px;font-weight:400;color:#697c80}input,select{font:inherit;color:#152d34;border:1px solid #bbc9ca;background:#fff;border-radius:3px;min-width:0;width:100%;padding:8px;height:34px}input:focus,select:focus{outline:2px solid #69a7a4;outline-offset:1px}.general{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.dos{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.cinco{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:12px;text-align:right}th{background:#e2eceb;color:#31545a;font-size:11px;font-weight:700}td,th{padding:8px;border-bottom:1px solid #d7e0df;white-space:nowrap}td:first-child,th:first-child{text-align:left}td input{padding:5px;height:30px;min-width:64px}td:first-child input{min-width:80px}.factores{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px}.factores span{color:#5b6e71}.factores b{display:block;color:#193a42;font-size:14px;margin-top:3px}.nota{font-size:12px;color:#65777a}.limitaciones{margin-top:30px;font-size:12px;color:#526568;line-height:1.5}.limitaciones li{margin:5px 0}#alerta{background:#fff0d6;color:#813c19;border-left:4px solid #cb792d;padding:12px;margin-bottom:15px;line-height:1.5}@media(max-width:950px){.columnas{grid-template-columns:1fr}.general{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}@media(max-width:500px){.grid{grid-template-columns:1fr}.cinco{grid-template-columns:repeat(3,1fr)}header h1{font-size:20px}}@media print{@page{size:A4 landscape;margin:10mm}body{background:white;font-size:9px}header{background:white;color:#000;padding:0;border-bottom:2px solid #222}header p,.eyebrow{color:#333}.acciones{display:none}main{padding:0;max-width:none}.columnas{gap:12px}h1{font-size:15px}h2{font-size:11px;margin:10px 0 5px;padding-bottom:4px}h3{font-size:10px;margin:8px 0 4px}label{font-size:9px;margin-bottom:3px;gap:0}input,select{border:0;border-bottom:1px solid #ccc;height:20px;padding:2px;font-size:9px;appearance:none}td,th{font-size:8px;padding:3px}td input{font-size:8px;height:16px;min-width:40px}.nota,.limitaciones{font-size:8px}.factores{font-size:8px;gap:5px}.factores b{font-size:9px}section,table{break-inside:auto}tr{break-inside:avoid}.scroll{overflow:visible}.limitaciones{break-before:avoid}}
+.grafica{margin:16px 0 24px;padding:12px 10px;background:#fff;border:1px solid #d7e0df;break-inside:avoid}.grafica figcaption{font-size:13px;font-weight:700;color:#30484e;margin-bottom:6px}.grafica svg{display:block;width:100%;height:auto;max-height:320px;font:12px "Segoe UI",sans-serif;fill:#40565a}.leyenda{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 20px;font-size:11px;color:#43575b}.leyenda i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}@media print{.grafica{padding:4px;margin:6px 0;break-inside:avoid}.grafica svg{max-height:180px}.grafica figcaption{font-size:9px}.leyenda{font-size:8px}}
+</style></head><body>
+<header><div><span class="eyebrow">GEOTECNIA / CIMENTACIONES</span><h1>Cimentaciones superficiales en suelos</h1><p>Hundimiento y presión vertical admisible de servicio</p></div><div class="acciones"><button id="reset" class="sec">Restablecer</button><button id="imprimir" title="En el diálogo de impresión seleccione Guardar como PDF">Generar informe PDF</button></div></header>
+<main><div id="alerta" role="alert"></div><section class="datos"><h2>Datos generales</h2><div class="general"><label>Peticionario<input id="peticionario" type="text"></label><label>Trabajo<input id="trabajo" type="text"></label><label>Expediente<input id="expediente" type="text"></label></div></section>
+<div class="columnas"><section><h2>01 <span>Presión vertical de hundimiento</span></h2><div class="grid"><div><h3>Situación de dimensionado</h3><label>Situación<select id="sinDrenaje"><option value="0">Persistente a largo plazo</option><option value="1">Transitoria a corto plazo (sin drenaje)</option></select></label><label>Forma de la cimentación<select id="circular"><option value="0">Rectangular</option><option value="1">Circular</option></select></label><label>Largo equivalente L* <small>m</small><input id="largo" type="number" step="any" value="1000"></label><label>Profundidad de la base D <small>m</small><input id="D" type="number" step="any" value="0.5"></label><label>Nivel freático desde superficie <small>m</small><input id="nf" type="number" step="any" value="3.5"></label><label>Flujo ascendente<select id="flujo"><option value="0">No</option><option value="1">Sí</option></select></label><label>Gradiente vertical iᵥ <input id="gradiente" type="number" step="any" value="0.4"></label><label>Inclinación del terreno β <small>°</small><input id="beta" type="number" step="any" value="0"></label><label>Talud transitorio sin drenaje<select id="talud"><option value="0">No</option><option value="1">Sí</option></select></label><label>Situación para factor de seguridad<select id="situacion"><option value="transitoria">Transitoria</option><option value="persistente">Persistente</option><option value="extraordinaria">Extraordinaria</option></select></label></div>
+<div><h3>Parámetros del terreno</h3><label>Ángulo de rozamiento φk <small>°</small><input id="phi" type="number" step="any" value="30"></label><label>Cohesión ck / cu <small>kPa</small><input id="c" type="number" step="any" value="0"></label><label>cu aumenta linealmente<select id="cuVariable"><option value="0">No</option><option value="1">Sí</option></select></label><div class="dos"><label>z₀ <small>m</small><input id="z0" type="number" step="any" value="0"></label><label>cu₀ <small>kPa</small><input id="cu0" type="number" step="any" value="50"></label><label>z₁ <small>m</small><input id="z1" type="number" step="any" value="10"></label><label>cu₁ <small>kPa</small><input id="cu1" type="number" step="any" value="150"></label></div><label>Peso específico sumergido γ′ <small>kN/m³</small><input id="gammaSum" type="number" step="any" value="8"></label><label>Peso específico aparente γap <small>kN/m³</small><input id="gammaAp" type="number" step="any" value="18"></label><label>Considerar sobrecarga<select id="sobrecarga"><option value="1">Sí</option><option value="0">No</option></select></label><div class="dos"><label>γap superior <small>kN/m³</small><input id="gammaSup" type="number" step="any" value="18"></label><label>Altura H <small>m</small><input id="altura" type="number" step="any" value="0.5"></label></div><label>Resistencia del terreno sobre la base<select id="resistenciaSuperior"><option value="0">No</option><option value="1">Sí</option></select></label></div></div>
+<h3>Anchos equivalentes B* (m)</h3><div id="anchos" class="cinco"></div><h3>Factores de capacidad y corrección</h3><div id="factores"></div><div id="tablaHund"></div></section>
+<section><h2>02 <span>Presión admisible por asientos</span></h2><p class="nota">Cálculo elástico por estratos · método de Steinbrenner</p><div class="dos"><label>Asiento admisible <small>cm</small><input id="asiento" type="number" step="any" value="5"></label><label>Largo zapata corrida <small>m</small><input id="largoAsiento" type="number" step="any" value="100"></label></div><label>Tipo de suelo para estimar Ksp30<select id="tipoSuelo"><option value="cohesivo">Cohesivo</option><option value="granular">Granular</option></select></label><h3>Parámetros característicos del terreno</h3><div class="scroll"><table><thead><tr><th>Unidad</th><th>Inicial<br>m</th><th>Final<br>m</th><th>E<br>MPa</th><th>ν</th></tr></thead><tbody id="estratos"></tbody></table></div><p class="nota">Profundidades medidas desde la base. Deje vacía la unidad para desactivar el estrato.</p><div id="tablaAsiento"></div><div id="tablaServicio"></div><div id="tablaKs"></div></section></div><section class="limitaciones"><h2>Hipótesis y advertencias</h2><ul><li>Reproducción de las expresiones del libro, no una comprobación normativa independiente. Presiones en MPa y módulos de balasto en MN/m³.</li><li>Discrepancia del libro: las presiones guardadas para 5 cm corresponden a 2,5 cm según sus propias fórmulas de asiento. Para reproducir esos valores se utiliza la mitad del asiento indicado; debe confirmarse el criterio antes de dimensionar. El balasto se calcula por separado como presión dividida por el asiento elástico calculado, sin ese factor.</li><li>Para zapata cuadrada se estima Ksp30 mediante la inversa de las correlaciones del CTE DB SE-C, anejo E.5: suelo cohesivo Ksp30 = KsB·B/0,30; suelo granular Ksp30 = KsB·[2B/(B+0,30)]². B en metros. El tipo seleccionado representa una hipótesis global y debe justificarse para perfiles estratificados.</li><li>Ks de la zapata corrida se obtiene directamente del cálculo de asientos; no se aplica a este valor la conversión de zapata cuadrada a placa. Ksp30 es una estimación indirecta, no un resultado de ensayo de placa.</li><li>El asiento elástico suma acortamientos por estrato. No incluye consolidación diferida ni deformaciones plásticas.</li><li>El libro no resta 2βcu en la fórmula final para talud transitorio. Se conserva este comportamiento y se muestra el término por separado.</li><li>Los factores de inclinación de carga son unitarios. El cálculo requiere revisar drenaje, geometría, cargas, inclinación, estratigrafía y aplicabilidad para cada proyecto.</li><li>Los valores por asientos estaban almacenados, no formulados; se han reconstruido a partir de las expresiones disponibles, sin acceso verificado a las macros originales.</li></ul></section></main><script>/* Reproducción de las expresiones de la hoja SUELOS; unidades kPa, m y MPa. */
+function calcular(p) {
+  const rad = Math.PI / 180, phi = p.phi * rad, beta = p.beta * rad;
+  const nq = Math.tan(Math.PI / 4 + phi / 2) ** 2 * Math.exp(Math.PI * Math.tan(phi));
+  const nc = p.phi === 0 ? Math.PI + 2 : (nq - 1) / Math.tan(phi);
+  const ng = 1.5 * (nq - 1) * Math.tan(phi);
+  const q0 = p.sobrecarga ? p.gammaSup * p.altura : 0;
+  const tc = p.talud ? 1 : Math.exp(-2 * beta * Math.tan(phi));
+  const tq = p.talud ? 1 : 1 - Math.sin(2 * beta);
+  const fs = p.situacion === 'extraordinaria' ? 2 : 3;
+  function asientoUnidad(B, L) {
+    return p.estratos.reduce((sum, e) => {
+      if (!e.activo) return sum;
+      const n = L / B, a = 1 - e.nu ** 2, b = 1 - e.nu - 2 * e.nu ** 2;
+      function influencia(z) {
+        const m = z / B, t = Math.sqrt(1 + n*n + m*m);
+        const f1 = (Math.log((t+n)/(t-n)) + n*Math.log((t+1)/(t-1))) / Math.PI;
+        const f2 = m === 0 ? 0 : m / Math.PI * Math.atan(n/(t*m));
+        return a*f1-b*f2;
+      }
+      return sum + B / (2*e.E) * (influencia(e.inicio)-influencia(e.fin))*100;
+    }, 0); // cm por MPa
+  }
+  const filas = p.anchos.map(B => {
+    const c = p.sinDrenaje && p.cuVariable ? Math.min(2*p.cu0,(p.cu1-p.cu0)/(p.z1-p.z0)*(p.D+B/4)+p.cu0) : p.c;
+    const gamma = p.flujo ? p.gammaSum - p.gradiente*10 : p.gammaSum + Math.max(0,Math.min(p.nf-p.D,B))/B*(p.gammaAp-p.gammaSum);
+    const dc = p.resistenciaSuperior ? 1 + 0.34*Math.atan(p.D/B) : 1;
+    const dq = p.resistenciaSuperior && p.phi >= 1 ? 1+2*nq/nc*(1-Math.sin(phi))**2*Math.atan(Math.min(p.D,2*B)/B) : 1;
+    function capacidad(corrida) {
+      const ratio = corrida ? B/p.largo : 1;
+      const sc = corrida ? (p.circular ? 1.2 : 1+0.2*ratio) : 1.2;
+      const sq = p.circular ? 1.2 : 1+1.5*Math.tan(phi)*ratio;
+      const sg = corrida ? (p.circular ? 0.6 : 1-0.3*ratio) : 0.7;
+      const hund = (c*nc*dc*sc*tc + q0*nq*dq*sq*tq + .5*B*gamma*ng*sg*tq)/fs/1000;
+      const compliance = asientoUnidad(B,corrida ? p.largoAsiento : B);
+      // Los valores guardados en Excel corresponden a la mitad del asiento indicado.
+      const asiento = compliance > 0 ? p.asiento/(2*compliance) : NaN;
+      // compliance es el asiento calculado en cm por MPa.
+      const ks = compliance > 0 ? 100/compliance : NaN;
+      const ksp = corrida ? NaN : ks * (p.tipoSuelo === 'granular' ? (2*B/(B+.3))**2 : B/.3);
+      return {sc,sq,sg,hund,asiento,servicio:Math.min(hund,asiento),limite:asiento<hund?'Asientos':'Hundimiento',ks,ksp};
+    }
+    return {B,c,gamma,dc,dq,cuadrada:capacidad(false),corrida:capacidad(true)};
+  });
+  return {nc,nq,ng,q0,tc,tq,fs,filas,espesor:p.estratos.filter(e=>e.activo).reduce((a,e)=>a+e.fin-e.inicio,0)};
+}
+if (typeof module !== 'undefined') module.exports = {calcular};
+</script><script>function grafica(titulo, filas, series) {
+  const W=600,H=300,L=75,R=20,T=20,D=55, xs=filas.map(f=>f.B), ys=series.flatMap(s=>filas.map(f=>s.valor(f)));
+  if (!xs.every(Number.isFinite)||!ys.every(Number.isFinite)) return '';
+  let xmin=Math.min(...xs),xmax=Math.max(...xs), ymin=Math.min(0,...ys),ymax=Math.max(0,...ys);
+  if(xmin===xmax){xmin=Math.max(0,xmin-1);xmax+=1} if(ymin===ymax)ymax=ymin+1;
+  const dx=xmax-xmin; xmin=Math.max(0,xmin-dx*.05);xmax+=dx*.05;
+  const dy=ymax-ymin;ymax+=dy*.08; if(ymin<0)ymin-=dy*.08;
+  const x=v=>L+(v-xmin)/(xmax-xmin)*(W-L-R), y=v=>H-D-(v-ymin)/(ymax-ymin)*(H-T-D);
+  const numero=v=>v.toLocaleString('es-ES',{maximumFractionDigits:3});
+  let contenido='';
+  for(let i=0;i<=4;i++){const a=xmin+(xmax-xmin)*i/4,b=ymin+(ymax-ymin)*i/4;
+    contenido+=`<line x1="${x(a)}" x2="${x(a)}" y1="${T}" y2="${H-D}" stroke="#e1e8e7"/><text x="${x(a)}" y="${H-D+18}" text-anchor="middle">${numero(a)}</text>`;
+    contenido+=`<line x1="${L}" x2="${W-R}" y1="${y(b)}" y2="${y(b)}" stroke="#e1e8e7"/><text x="${L-8}" y="${y(b)+4}" text-anchor="end">${numero(b)}</text>`;
+  }
+  series.forEach(s=>{const pts=filas.map(f=>({x:f.B,y:s.valor(f)})).sort((a,b)=>a.x-b.x);
+    contenido+=`<polyline fill="none" stroke="${s.color}" stroke-width="2.5" points="${pts.map(p=>`${x(p.x)},${y(p.y)}`).join(' ')}"/>`;
+    contenido+=pts.map(p=>`<circle cx="${x(p.x)}" cy="${y(p.y)}" r="4" fill="${s.color}"><title>B = ${numero(p.x)} m; q = ${numero(p.y)} MPa</title></circle>`).join('');
+  });
+  return `<figure class="grafica"><figcaption>${titulo}</figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${titulo}. Presión frente a ancho de cimentación." xmlns="http://www.w3.org/2000/svg">${contenido}<line x1="${L}" x2="${W-R}" y1="${H-D}" y2="${H-D}" stroke="#46595c"/><line x1="${L}" x2="${L}" y1="${T}" y2="${H-D}" stroke="#46595c"/><text x="${(L+W-R)/2}" y="${H-5}" text-anchor="middle">Ancho B* (m)</text><text transform="translate(16 ${(T+H-D)/2}) rotate(-90)" text-anchor="middle">Presión (MPa)</text></svg><div class="leyenda">${series.map(s=>`<span><i style="background:${s.color}"></i>${s.nombre}</span>`).join('')}</div></figure>`;
+}
+</script><script>const $ = id => document.getElementById(id);
+const anchos = [1.5,2,2.5,3,3.5];
+const defaults = [['UG-02',0,2.5,15,.3],['UG-03',2.5,10,30,.3],['','','','',''],['','','','',''],['','','','','']];
+$('anchos').innerHTML = anchos.map((x,i)=>`<label>B${i+1}<input type="number" step="any" value="${x}" class="ancho"></label>`).join('');
+$('estratos').innerHTML = defaults.map((row,i)=>`<tr>${row.map((v,j)=>`<td><input aria-label="Estrato ${i+1}, ${['unidad','profundidad inicial','profundidad final','módulo','Poisson'][j]}" class="e${j}" type="${j?'number':'text'}" ${j?'step="any"':''} value="${v}"></td>`).join('')}</tr>`).join('');
+const num = id => {const el=$(id); return el.value.trim()==='' ? NaN : Number(el.value)};
+const yes = id => $(id).value === '1';
+const fmt = (v,d=3) => Number.isFinite(v) ? v.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d}) : '—';
+const th = a => `<thead><tr>${a.map(x=>`<th>${x}</th>`).join('')}</tr></thead>`;
+function tabla(titulo, headers, rows) {return `<h3>${titulo}</h3><div class="scroll"><table>${th(headers)}<tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function actualizar() {
+  const p = {sinDrenaje:yes('sinDrenaje'),circular:yes('circular'),flujo:yes('flujo'),talud:yes('talud'),cuVariable:yes('cuVariable'),sobrecarga:yes('sobrecarga'),resistenciaSuperior:yes('resistenciaSuperior'),situacion:$('situacion').value,tipoSuelo:$('tipoSuelo').value};
+  ['largo','D','nf','gradiente','beta','phi','c','z0','cu0','z1','cu1','gammaSum','gammaAp','gammaSup','altura','asiento','largoAsiento'].forEach(k=>p[k]=num(k));
+  p.anchos=[...document.querySelectorAll('.ancho')].map(x=>x.value.trim()===''?NaN:Number(x.value));
+  p.estratos=[...$('estratos').rows].map(tr=>{const v=[...tr.querySelectorAll('input')].map(x=>x.value.trim()); return {activo:!!v[0],nombre:v[0],inicio:v[1]===''?NaN:+v[1],fin:v[2]===''?NaN:+v[2],E:v[3]===''?NaN:+v[3],nu:v[4]===''?NaN:+v[4]}});
+  const errors=[];
+  if ([p.largo,p.largoAsiento,p.asiento,...p.anchos].some(x=>!Number.isFinite(x)||x<=0)) errors.push('Los anchos, largos y asiento admisible deben ser positivos.');
+  if ([p.D,p.nf,p.gradiente,p.c,p.gammaSum,p.gammaAp,p.gammaSup,p.altura,p.cu0,p.cu1,p.z0,p.z1].some(x=>!Number.isFinite(x)||x<0)) errors.push('Las profundidades, resistencias, pesos y gradiente deben ser números no negativos.');
+  if (!Number.isFinite(p.phi)||p.phi<0||p.phi>=45||!Number.isFinite(p.beta)||p.beta<0||p.beta>=45) errors.push('Introduzca ángulos entre 0° y menos de 45°.');
+  if (p.sinDrenaje&&p.cuVariable&&p.z1<=p.z0) errors.push('La profundidad z₁ debe ser mayor que z₀.');
+  const active=p.estratos.filter(x=>x.activo);
+  if (!active.length||active.some(e=>!Number.isFinite(e.inicio)||!Number.isFinite(e.fin)||!Number.isFinite(e.E)||!Number.isFinite(e.nu)||e.inicio<0||e.fin<=e.inicio||e.E<=0||e.nu<0||e.nu>=.5)) errors.push('Revise los estratos activos: profundidades crecientes, E > 0 y 0 ≤ ν < 0,5.');
+  if (active.some((e,i)=>i>0 && Math.abs(e.inicio-active[i-1].fin)>1e-8)) errors.push('Los estratos activos deben ser consecutivos y no solaparse.');
+  if (active.length && active[0].inicio!==0) errors.push('El primer estrato debe comenzar en la base (profundidad 0).');
+  if (p.flujo && p.gammaSum-p.gradiente*10<0) errors.push('El gradiente produce un peso específico efectivo negativo.');
+  if (p.largo < Math.max(...p.anchos) || p.largoAsiento < Math.max(...p.anchos)) errors.push('Los largos deben ser iguales o mayores que todos los anchos.');
+  $('alerta').innerHTML=errors.length?errors.join('<br>'):''; $('alerta').hidden=!errors.length;
+  if(errors.length){['factores','tablaHund','tablaAsiento','tablaServicio','tablaKs'].forEach(id=>$(id).innerHTML='');return;}
+  const r=calcular(p);
+  $('factores').innerHTML=`<div class="factores"><span>Nc <b>${fmt(r.nc)}</b></span><span>Nq <b>${fmt(r.nq)}</b></span><span>Nγ <b>${fmt(r.ng)}</b></span><span>tc <b>${fmt(r.tc)}</b></span><span>tq = tγ <b>${fmt(r.tq)}</b></span><span>q₀ <b>${fmt(r.q0)} kPa</b></span><span>γR <b>${r.fs}</b></span><span>2βcu <b>${fmt(2*p.beta*Math.PI/180*p.c)} kPa</b></span></div>`;
+  $('tablaHund').innerHTML=tabla('Presión vertical admisible por hundimiento',['B* (m)','Cuadrada (MPa)','Corrida (MPa)','ck (kPa)','γk (kN/m³)','dc','dq'],r.filas.map(x=>[fmt(x.B,2),fmt(x.cuadrada.hund),fmt(x.corrida.hund),fmt(x.c,2),fmt(x.gamma,2),fmt(x.dc),fmt(x.dq)]));
+  $('tablaAsiento').innerHTML=tabla('Presión vertical admisible por asientos',['B* (m)','Cuadrada (MPa)','Corrida (MPa)','Espesor > 2B'],r.filas.map(x=>[fmt(x.B,2),fmt(x.cuadrada.asiento),fmt(x.corrida.asiento),r.espesor>2*x.B?'Sí':'No']));
+  $('tablaServicio').innerHTML=tabla('Presión vertical admisible de servicio',['B* (m)','Cuadrada (MPa)','Limitación','Corrida (MPa)','Limitación'],r.filas.map(x=>[fmt(x.B,2),fmt(x.cuadrada.servicio),x.cuadrada.limite,fmt(x.corrida.servicio),x.corrida.limite]));
+  $('tablaKs').innerHTML=tabla('Coeficientes de balasto deducidos de asientos (MN/m³)',['B* (m)','Ks cuadrada','Ks corrida','Ksp30 estimado'],r.filas.map(x=>[fmt(x.B,2),fmt(x.cuadrada.ks,2),fmt(x.corrida.ks,2),fmt(x.cuadrada.ksp,2)]))+'<p class="nota">Ksp30 estimado desde la zapata cuadrada con la correlación de '+(p.tipoSuelo==='granular'?'terreno granular':'terreno cohesivo')+'. Es una estimación indirecta, no un ensayo de placa.</p>';
+  const serie=(nombre,color,forma,prop)=>({nombre,color,valor:f=>f[forma][prop]});
+  const azul='#236d83', naranja='#bb7030';
+  $('tablaHund').insertAdjacentHTML('beforeend',grafica('Presión admisible por hundimiento',r.filas,[serie('Zapata cuadrada',azul,'cuadrada','hund'),serie('Zapata corrida',naranja,'corrida','hund')]));
+  $('tablaAsiento').insertAdjacentHTML('beforeend',grafica('Presión admisible por asientos',r.filas,[serie('Zapata cuadrada',azul,'cuadrada','asiento'),serie('Zapata corrida',naranja,'corrida','asiento')]));
+  $('tablaServicio').insertAdjacentHTML('beforeend',grafica('Presión admisible para zapata cuadrada',r.filas,[serie('Por asientos',azul,'cuadrada','asiento'),serie('Por hundimiento',naranja,'cuadrada','hund')])+grafica('Presión admisible para zapata corrida',r.filas,[serie('Por asientos',azul,'corrida','asiento'),serie('Por hundimiento',naranja,'corrida','hund')]));
+}
+document.addEventListener('input',actualizar); document.addEventListener('change',actualizar);
+$('imprimir').onclick=()=>{if(!$('alerta').hidden){alert('Corrija los datos antes de imprimir.');return} window.print()};
+$('reset').onclick=()=>{if(confirm('¿Restablecer todos los datos iniciales?')) location.reload()}; actualizar();
+</script></body></html>
