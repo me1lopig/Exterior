@@ -75,11 +75,9 @@ for mod in (zapatas, losas):
         from zipfile import ZipFile
 
         assert descarga.call_count == 3
-        generar_pdf, generar_word, informe = [
-            c.args[1] for c in descarga.call_args_list
-        ]
-        assert generar_pdf().startswith(b"%PDF-")
-        with ZipFile(BytesIO(generar_word())) as archivo:
+        pdf, word, informe = [c.args[1] for c in descarga.call_args_list]
+        assert pdf.startswith(b"%PDF-")
+        with ZipFile(BytesIO(word)) as archivo:
             assert sum(k.startswith("word/media/") for k in archivo.namelist()) == (
                 3 if losa else 4
             )
