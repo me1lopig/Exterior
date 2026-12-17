@@ -5,6 +5,88 @@ import streamlit as st
 
 from motor import calcular
 
+COLORES = ["#17677C", "#B85F19", "#754598"]
+ANCHO = "B* (m)"
+
+
+def grafica(datos, titulo, unidad, series):
+    """SVG autónomo. Las abscisas son anchos reales, no índices de fila."""
+    from math import floor, log10
+
+    orden = datos.sort_values(ANCHO)
+    anchos = sorted(set(orden[ANCHO]))
+    minimo, maximo = anchos[0], anchos[-1]
+    pico = max(0, orden[series].max().max())
+    base = 10 ** floor(log10(pico / 4)) if pico else 1
+    paso = next(
+        n * base for n in (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10) if n * base * 4 >= pico
+    )
+
+    def x(b):
+        return 279 if maximo == minimo else 72 + 414 * (b - minimo) / (maximo - minimo)
+
+    def y(v):
+        return 210 - 150 * v / (4 * paso)
+
+    def fmt(v):
+        return f"{v:.5g}".replace(".", ",")
+
+    partes = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="510" height="260" viewBox="0 0 510 260" role="img" aria-label="{escape(titulo)}" font-family="sans-serif" font-size="12" fill="#173c48">',
+        f'<text x="12" y="20" font-weight="bold" font-size="16">{escape(titulo)} ({unidad})</text>',
+    ]
+    for i in range(5):
+        h = y(i * paso)
+        partes.append(
+            f'<path d="M66 {h} H493" stroke="#bfd1d6"/><text x="60" y="{h+4}" text-anchor="end">{fmt(i*paso)}</text>'
+        )
+    # Si hay anchos próximos, conservar los extremos y evitar textos superpuestos.
+    ultimo = -100
+    for b in anchos:
+        if b != maximo and (x(b) - ultimo < 52 or x(maximo) - x(b) < 52):
+            continue
+        partes.append(f'<text x="{x(b)}" y="229" text-anchor="middle">{fmt(b)}</text>')
+        ultimo = x(b)
+    partes.append(
+        '<text x="279" y="251" text-anchor="middle">Ancho equivalente B* (m)</text>'
+    )
+    for i, serie in enumerate(series):
+        color = COLORES[i]
+        # Servicio coincide con una de las dos curvas en cada ancho.
+        servicio = serie == "Servicio"
+        estilo = 'stroke-dasharray="6 4"' if servicio else ""
+        pos = 35 + i * 160
+        partes.append(
+            f'<path d="M{pos} 40 h25" stroke="{color}" stroke-width="3" {estilo}/><text x="{pos+30}" y="44">{escape(serie)}</text>'
+        )
+        puntos = [(x(b), y(v)) for b, v in zip(orden[ANCHO], orden[serie])]
+        coords = " ".join(f"{a},{h}" for a, h in puntos)
+        partes.append(
+            f'<polyline points="{coords}" fill="none" stroke="{color}" stroke-width="2.5" {estilo}/>'
+        )
+        for a, h in puntos:
+            if servicio:
+                partes.append(
+                    f'<circle cx="{a}" cy="{h}" r="5" stroke="{color}" stroke-width="2" fill="none"/>'
+                )
+            else:
+                partes.append(f'<circle cx="{a}" cy="{h}" r="3" fill="{color}"/>')
+    return "".join(partes) + "</svg>"
+
+
+ESTILO = """
+body{font:12px sans-serif;color:#173c48;margin:8px auto;max-width:1100px}
+h1,h2{margin:8px 0}table{width:100%;border-collapse:collapse}
+td,th{padding:3px 6px;border:1px solid #abc;text-align:right}
+table:first-of-type td{padding:1px 6px}
+td:first-child,th:first-child{text-align:left}th{background:#e2eeee}
+p{margin:9px 0}svg{display:inline-block;width:49%;height:auto;vertical-align:top}
+@media screen and (max-width:740px){svg{width:100%}}
+@media print{button{display:none}h2:nth-of-type(2),h2:nth-of-type(6),section{break-before:page}
+h2{break-after:avoid}tr,svg{break-inside:avoid}}
+@page{size:A4 landscape;margin:12mm;@bottom-right{content:counter(page) " / " counter(pages);font:10pt sans-serif}}
+"""
+
 
 def reiniciar():
     st.session_state.clear()
@@ -98,17 +180,27 @@ def mostrar(nombre, campos, anchos, estratos, notas):
     columnas = ["B* (m)", "Forma", *presiones, "Limita", "Espesor > 2B"]
     st.dataframe(df[columnas].round(5), hide_index=True, width="stretch")
     formas = df.groupby("Forma", sort=False)
+    figuras = []
     for col, (forma, datos) in zip(st.columns(len(formas)), formas):
         col.markdown(f"**{forma} · presión (MPa)**")
         col.line_chart(
             datos.sort_values("B* (m)"),
             x="B* (m)",
             y=presiones,
-            color=["#17677C", "#C57724", "#80549C"],
+            color=COLORES,
         )
+        figuras.append(grafica(datos, f"Presión · {forma.lower()}", "MPa", presiones))
     st.subheader("Coeficientes de balasto (MN/m³)")
     balasto = df[["B* (m)", "Forma", "Ks", "Ksp30"]]
     st.dataframe(balasto.round(3), hide_index=True, width="stretch")
+    for col, magnitud in zip(st.columns(2), ["Ks", "Ksp30"]):
+        curva = balasto.pivot_table(
+            index=ANCHO, columns="Forma", values=magnitud, aggfunc="first"
+        ).reset_index()
+        series = list(formas.groups)
+        col.markdown(f"**{magnitud} (MN/m³)**")
+        col.line_chart(curva, x=ANCHO, y=series, color=COLORES[: len(series)])
+        figuras.append(grafica(curva, magnitud, "MN/m³", series))
     media = ""
     if losa:
         media = f"Media Ksp30 de las cuatro primeras anchuras · {df.Ksp30.iloc[:4].mean():.2f} MN/m³"
@@ -121,9 +213,7 @@ def mostrar(nombre, campos, anchos, estratos, notas):
             st.dataframe(tabla.round(5), hide_index=True, width="stretch")
     informe = (
         f'<!doctype html><meta charset="utf-8"><title>{nombre}</title>'
-        "<style>body{font:14px sans-serif;color:#173c48}table{border-collapse:collapse}"
-        "td,th{padding:5px;border:1px solid #abc}h2{break-after:avoid}"
-        "@media print{button{display:none}}@page{size:A4 landscape}</style>"
+        f"<style>{ESTILO}</style>"
         f'<button onclick="window.print()">Imprimir / guardar PDF</button><h1>{nombre}</h1>{aviso}'
     )
     for titulo, tabla in [
@@ -136,6 +226,11 @@ def mostrar(nombre, campos, anchos, estratos, notas):
     ]:
         informe += f"<h2>{titulo}</h2>" + tabla.round(6).to_html(index=False, border=0)
     informe += media + "".join(f"<p>{escape(n)}</p>" for n in notas)
+    informe += (
+        f"<section><h2>{nombre} · Presiones y balasto</h2>"
+        "<p>Los círculos huecos señalan la presión de servicio en cada ancho. "
+        "Las líneas unen los valores calculados.</p>" + "".join(figuras) + "</section>"
+    )
     st.download_button(
         "Descargar informe para imprimir", informe, f"{nombre}.html", "text/html"
     )
