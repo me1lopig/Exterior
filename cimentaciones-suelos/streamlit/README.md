@@ -51,7 +51,7 @@ source .venv/bin/activate
 python -m pip install -r cimentaciones-suelos/streamlit/requirements.txt
 ```
 
-Para generar los informes, WeasyPrint y CairoSVG necesitan bibliotecas del sistema. En Debian o Ubuntu consulta [packages.txt](packages.txt). En Windows comprueba que Pango y Cairo estén disponibles para Python.
+Los informes se generan en memoria con ReportLab, svglib, python-docx y resvg-py. Las descargas PDF y Word se preparan antes de mostrar los botones y se reutilizan solo en la sesión actual hasta que cambian los datos. [packages.txt](packages.txt) aporta la fuente DejaVu Sans. Si no está disponible, se usa la fuente incluida con ReportLab.
 
 ### 4. Inicia la aplicación elegida
 
@@ -131,7 +131,7 @@ Crea dos aplicaciones en el repositorio `me1lopig/Exterior`, rama `main`. Selecc
 | Zapatas | `cimentaciones-suelos/streamlit/zapatas.py` |
 | Losas | `cimentaciones-suelos/streamlit/losas.py` |
 
-Conserva [requirements.txt](requirements.txt) y [packages.txt](packages.txt) junto a los módulos Python. Después del despliegue, prueba las dos descargas en cada aplicación y revisa los registros si falta alguna biblioteca del sistema.
+Conserva [requirements.txt](requirements.txt) y [packages.txt](packages.txt) junto a los módulos Python. Después del despliegue, confirma que aparecen los tres botones. Si falla un formato, la aplicación indica el tipo de error y permite reintentarlo. Los demás formatos siguen disponibles.
 
 <a id="pruebas"></a>
 
