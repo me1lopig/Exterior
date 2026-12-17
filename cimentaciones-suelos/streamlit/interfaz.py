@@ -1,5 +1,6 @@
 from html import escape
-from functools import partial
+import logging
+from hashlib import sha256
 import informes
 
 import pandas as pd
@@ -239,21 +240,41 @@ def mostrar(nombre, campos, anchos, estratos, notas):
         "El informe incluye los datos actuales, las tablas y las gráficas. En Word puedes editar el texto y las tablas."
     )
     botones = st.columns(3)
+    # Los botones reciben archivos terminados. Se mantiene una sola versión por sesión.
+    clave = sha256(informe.encode()).hexdigest()
+    if st.session_state.get("version_informe") != clave:
+        st.session_state.version_informe = clave
+        st.session_state.archivos = {}
+    archivos = st.session_state.archivos
     formatos = [
-        ("PDF", partial(informes.pdf, informe), "pdf", "application/pdf"),
-        (
-            "Word (.docx)",
-            partial(informes.word, nombre, aviso, tablas, media, notas, figuras),
-            "docx",
-            informes.MIME_WORD,
-        ),
-        ("HTML", informe, "html", "text/html"),
+        ("PDF", informes.pdf, "pdf", "application/pdf"),
+        ("Word (.docx)", informes.word, "docx", informes.MIME_WORD),
+        ("HTML", None, "html", "text/html"),
     ]
-    for col, (etiqueta, contenido, extension, mime) in zip(botones, formatos):
+    for col, (etiqueta, crear, extension, mime) in zip(botones, formatos):
         with col:
+            if extension not in archivos:
+                try:
+                    archivos[extension] = (
+                        crear(nombre, aviso, tablas, media, notas, figuras)
+                        if crear
+                        else informe
+                    )
+                except Exception as error:
+                    logging.exception("Fallo al crear %s de %s", extension, nombre)
+                    causa = (
+                        f"Falta el módulo {error.name}"
+                        if isinstance(error, ModuleNotFoundError)
+                        else type(error).__name__
+                    )
+                    st.error(
+                        f"No se pudo crear {etiqueta}. {causa}. Revisa las dependencias y el registro del servidor. Puedes descargar el HTML."
+                    )
+                    st.button("Reintentar", key="reintento_" + extension)
+                    continue
             st.download_button(
                 f"Descargar {etiqueta}",
-                contenido,
+                archivos[extension],
                 f"Informe_{nombre}.{extension}",
                 mime,
                 on_click="ignore",
