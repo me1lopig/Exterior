@@ -14,7 +14,7 @@ En Streamlit Community Cloud crear dos aplicaciones desde la rama main y elegir 
 
 ## Uso
 
-Modificar las anchuras y los parámetros del terreno. Introducir hasta cinco estratos identificados y consecutivos desde la base. El informe descargable incluye entradas, tablas y advertencias. Abrirlo en el navegador para imprimir o guardar en PDF. Los gráficos se consultan en pantalla.
+Modificar las anchuras y los parámetros del terreno. Introducir hasta cinco estratos identificados y consecutivos desde la base. El informe descargable incluye entradas, tablas y advertencias. Abrirlo en el navegador para imprimir o guardar en PDF. Las gráficas de presiones, Ks y Ksp30 se muestran en pantalla y se incluyen en el informe como imágenes vectoriales SVG sin dependencias externas.
 
 Zapatas usa la presión por asiento para Ks y compara zapata cuadrada y corrida. Losas usa la presión de servicio para Ks, considera una geometría cuadrada para el asiento y promedia Ksp30 solo en las cuatro primeras anchuras. Consultar las demás hipótesis en cada aplicación.
 
