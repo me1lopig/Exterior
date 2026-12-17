@@ -71,7 +71,19 @@ for mod in (zapatas, losas):
     print(mod.__name__, "JS OK")
     with patch("streamlit.download_button") as descarga:
         app = AppTest.from_file(mod.__file__).run(timeout=15)
-        informe = descarga.call_args.args[1]
+        from io import BytesIO
+        from zipfile import ZipFile
+
+        assert descarga.call_count == 3
+        generar_pdf, generar_word, informe = [
+            c.args[1] for c in descarga.call_args_list
+        ]
+        assert generar_pdf().startswith(b"%PDF-")
+        with ZipFile(BytesIO(generar_word())) as archivo:
+            assert sum(k.startswith("word/media/") for k in archivo.namelist()) == (
+                3 if losa else 4
+            )
+            assert b"Presiones (MPa)" in archivo.read("word/document.xml")
         assert informe.count("<svg ") == (3 if losa else 4)
         assert informe.count("<polyline ") == (5 if losa else 10)
         assert "Ancho equivalente B* (m)" in informe
