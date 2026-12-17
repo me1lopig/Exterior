@@ -1,4 +1,6 @@
 from html import escape
+from functools import partial
+import informes
 
 import pandas as pd
 import streamlit as st
@@ -216,14 +218,15 @@ def mostrar(nombre, campos, anchos, estratos, notas):
         f"<style>{ESTILO}</style>"
         f'<button onclick="window.print()">Imprimir / guardar PDF</button><h1>{nombre}</h1>{aviso}'
     )
-    for titulo, tabla in [
+    tablas = [
         ("Datos", pd.DataFrame(resumen.items(), columns=["Campo", "Valor"])),
         ("Estratos", activos),
         ("Factores", fac),
         ("Terreno", detalle),
         ("Presiones (MPa)", df[columnas]),
         ("Balasto (MN/m³)", balasto),
-    ]:
+    ]
+    for titulo, tabla in tablas:
         informe += f"<h2>{titulo}</h2>" + tabla.round(6).to_html(index=False, border=0)
     informe += media + "".join(f"<p>{escape(n)}</p>" for n in notas)
     informe += (
@@ -231,6 +234,28 @@ def mostrar(nombre, campos, anchos, estratos, notas):
         "<p>Los círculos huecos señalan la presión de servicio en cada ancho. "
         "Las líneas unen los valores calculados.</p>" + "".join(figuras) + "</section>"
     )
-    st.download_button(
-        "Descargar informe para imprimir", informe, f"{nombre}.html", "text/html"
+    st.subheader("Descargar informe")
+    st.caption(
+        "El informe incluye los datos actuales, las tablas y las gráficas. En Word puedes editar el texto y las tablas."
     )
+    botones = st.columns(3)
+    formatos = [
+        ("PDF", partial(informes.pdf, informe), "pdf", "application/pdf"),
+        (
+            "Word (.docx)",
+            partial(informes.word, nombre, aviso, tablas, media, notas, figuras),
+            "docx",
+            informes.MIME_WORD,
+        ),
+        ("HTML", informe, "html", "text/html"),
+    ]
+    for col, (etiqueta, contenido, extension, mime) in zip(botones, formatos):
+        with col:
+            st.download_button(
+                f"Descargar {etiqueta}",
+                contenido,
+                f"Informe_{nombre}.{extension}",
+                mime,
+                on_click="ignore",
+                width="stretch",
+            )
