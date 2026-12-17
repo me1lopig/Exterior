@@ -1,3 +1,4 @@
+from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
 import sys
 from pathlib import Path
@@ -68,7 +69,12 @@ for mod in (zapatas, losas):
                 assert math.isclose(row[k], x[v], rel_tol=1e-10)
             assert row["Limita"] == x["limite"]
     print(mod.__name__, "JS OK")
-    app = AppTest.from_file(mod.__file__).run(timeout=15)
+    with patch("streamlit.download_button") as descarga:
+        app = AppTest.from_file(mod.__file__).run(timeout=15)
+        informe = descarga.call_args.args[1]
+        assert informe.count("<svg ") == (3 if losa else 4)
+        assert informe.count("<polyline ") == (5 if losa else 10)
+        assert "Ancho equivalente B* (m)" in informe
     assert not app.exception and not app.error and len(app.dataframe) >= 5
     app.number_input(key="asiento").set_value(0.0).run()
     assert app.error and not app.exception
