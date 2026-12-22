@@ -199,7 +199,7 @@ def main():
         rn_hasta=st.sidebar.number_input("RN hasta z (m)",min_value=0.,value=5.,step=.5)
         factor_rn=st.sidebar.number_input("Factor de acción Fneg,d / Fneg,k",min_value=.1,value=1.,step=.1,
                                           help="Valor supuesto; justificarlo mediante combinación de acciones del proyecto.")
-        st.sidebar.warning("La capacidad neta de cabeza es indicativa; no equivale a una verificación ELU.")
+        st.sidebar.warning("La carga admisible es indicativa; no equivale a una verificación ELU.")
 
     st.sidebar.header("3 · Geometría matricial")
     esp_tubo=.02;b=h=tf=tw=0.
@@ -239,7 +239,7 @@ def main():
     sondeo=st.sidebar.text_input("Sondeo / perfil",value="Perfil de ejemplo")
 
     tabs=st.tabs(["📋 Estratigrafía","🌊 Tensiones","⬇️ Rozamiento negativo","🔻 Punta","🟫 Fuste",
-                  "🌍 Resistencia total","🛑 Capacidad de cabeza","🔍 Auditoría","📖 Formulación e informe"])
+                  "🌍 Resistencia total","🛑 Carga admisible","🔍 Auditoría","📖 Formulación e informe"])
     with tabs[0]:
         st.subheader("Unidades geotécnicas")
         st.info("Los datos iniciales son **ficticios**, no representan un reconocimiento real. "
@@ -345,7 +345,7 @@ def main():
     for tab,title,campo,color in ((tabs[3],"Resistencia característica por punta, Rpk","r_pk","Reds"),
                                    (tabs[4],"Resistencia característica por fuste positivo, Rfk","r_fk","Oranges"),
                                    (tabs[5],"Resistencia geotécnica de cálculo, Rcd = Rck/γR","r_cd","Greens"),
-                                   (tabs[6],"Capacidad de cabeza ORIENTATIVA, tras RN si procede","r_cabeza_orientativa","Blues")):
+                                   (tabs[6],"Carga admisible ORIENTATIVA, tras RN si procede","r_cabeza_orientativa","Blues")):
         with tab:
             st.subheader(title+" (kN)")
             pivot=_tabla_pivot(resultados,d_values,l_values,campo)
@@ -355,8 +355,8 @@ def main():
                 st.warning("No constituye verificación ELU Ed≤Rd; el tope estructural es una simplificación. "
                            "El rozamiento negativo debe considerarse como acción y justificarse con los asientos relativos.")
                 data=pd.DataFrame([{"D eq":f"{r.diametro:.3f} m","L (m)":r.longitud,
-                                    "R cabeza orientativa (kN)":r.r_cabeza_orientativa} for r in resultados])
-                st.plotly_chart(px.line(data,x="L (m)",y="R cabeza orientativa (kN)",color="D eq",markers=True),
+                                    "Carga admisible orientativa (kN)":r.r_cabeza_orientativa} for r in resultados])
+                st.plotly_chart(px.line(data,x="L (m)",y="Carga admisible orientativa (kN)",color="D eq",markers=True),
                                 use_container_width=True)
             st.download_button(f"Descargar matriz CSV · {campo}",pivot.to_csv(sep=";",decimal=",").encode("utf-8-sig"),
                                file_name=f"PilotesCTE_v3_{campo}.csv",mime="text/csv",key=f"desc_{campo}")
@@ -376,7 +376,7 @@ def main():
         st.write(f"**Punta qp:** {r.q_p:.1f} kPa (antes de 5.11: {r.q_p_sin_limite:.1f} kPa; "
                  f"límite 5.11: {r.q_limite_511:.1f} kPa)" if r.q_limite_511 is not None
                  else f"**Punta qp:** {r.q_p:.1f} kPa (sin límite 5.11 aplicable en el perfil)")
-        st.write(f"**Carga de cabeza orientativa:** {r.r_cabeza_orientativa:,.1f} kN · "
+        st.write(f"**Carga admisible orientativa:** {r.r_cabeza_orientativa:,.1f} kN · "
                  f"**Tope axial simplificado:** {r.r_estructural:,.1f} kN · Gobierno: {r.control}")
         for mensaje in r.observaciones:st.warning(mensaje)
         st.plotly_chart(_bulbo_plot(estratos,cfg,r),use_container_width=True)
@@ -394,7 +394,7 @@ def main():
         with tabs[2]:
             st.subheader("Acción descendente sobre el pilote")
             st.caption("El motor excluye estos tramos del fuste positivo y descuenta Fneg,d al calcular "
-                       "la capacidad de cabeza. La matriz muestra N/D para combinaciones sin resultado.")
+                       "la carga admisible. La matriz muestra N/D para combinaciones sin resultado.")
             opciones = sorted(resultados, key=lambda x: (x.diametro, x.longitud))
             idx = st.selectbox("Combinación para rozamiento negativo", options=range(len(opciones)),
                                format_func=lambda i: f"D eq={opciones[i].diametro:.3f} m · L={opciones[i].longitud:.2f} m",
