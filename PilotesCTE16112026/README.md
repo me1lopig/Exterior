@@ -64,7 +64,7 @@ Los datos iniciales de la pantalla son **sintéticos** y solo sirven para aprend
 |---|---|---|
 | 1 | Límite de punta ante capas finas inferiores: `qp ≤ 6(1+H/D)² cu` (5.11). | Compara cu en contactos entre finos comparables y evalúa por prudencia las transiciones inciertas hacia finos (véase NOTAS_TECNICAS.md). Adopta el límite más restrictivo; no extrapola más allá del sondeo. |
 | 5 | Límite del fuste drenado: **120 kPa granular**, **100 kPa fino**. | Tipo de suelo independiente de condición de cálculo, sin detectar tipo a partir de `cu=0`. |
-| 6 | `φ` equivalente ponderado sobre **6D/3D** para punta drenada, `cu` equivalente sobre **2D/2D** para punta fina sin drenaje. | Para mezclas de unidades drenadas y finas sin drenaje en una misma ventana se adopta una **cota conservadora** y se emite aviso: criterio de ingeniería **no definido textualmente por el CTE**. |
+| 6 | `φ` equivalente ponderado sobre **6D/3D** para punta drenada, `cu` equivalente sobre **2D/2D** para punta fina sin drenaje. | Para mezclas de unidades drenadas y finas sin drenaje en una misma ventana se pondera la reducción por espesor en la parte superior y se mantienen los topes inferiores. Se emite aviso de revisión geotécnica: criterio de ingeniería **no definido textualmente por el CTE**. |
 | 7 | `γR` automático tabla 2.1: 3,0 a largo plazo/mezcla, 2,0 para modelo íntegramente corto plazo; extraordinaria 2,0. | El valor manual exige justificación escrita. No se generan automáticamente los dos escenarios de suelos finos. |
 | 9 | Área de punta, área estructural y perímetro exterior diferenciados. | Circular macizo; tubo hincado con área de punta circunscrita (5.3.4.1.2); perfil H con `Ap=min(bh,1,5b²)` y perímetro `2(b+h)`. |
 | 10 | Validación de espesores, γ, cu, φ, NaN/infinito, rangos geométricos, NF y bulbo. | Si una combinación requiere `L+3D` por debajo del reconocimiento se muestra **N/D** con causa. |
@@ -92,7 +92,7 @@ Los datos iniciales de la pantalla son **sintéticos** y solo sirven para aprend
 
 1. **Apoyo en roca deshabilitado:** no se implementan F.41–F.43.
 2. **Corto/largo plazo:** se mantiene una condición por estrato para compatibilidad con el programa original. En suelos finos, el CTE exige examinar las dos situaciones que correspondan; **la app aún no compara automáticamente ambos escenarios**.
-3. **Heterogeneidad:** el promedio de parámetros y los topes en transiciones son una convención documentada que debe revisar el proyectista; el CTE no formula explícitamente una única regla numérica para mezclas de suelos con formulaciones distintas.
+3. **Heterogeneidad:** el promedio de parámetros, la reducción por espesor y los topes en transiciones son una convención documentada que debe revisar el proyectista; el CTE no formula explícitamente una única regla numérica para mezclas de suelos con formulaciones distintas.
 4. **Rozamiento negativo:** la aplicación no predice asientos relativos, plano neutro ni profundidad de movilización; deben determinarse mediante evaluación externa. La acción negativa **no es resistencia positiva** y nunca se duplica en el mismo intervalo.
 5. **Tope estructural:** la comparación axial con `σtope·Aestructural` es orientativa; no abarca flexocompresión, corrosión, pandeo, juntas ni otros estados límite.
 6. **Fuera de alcance:** acciones Ed y combinaciones, asientos, grupo, arrancamiento, sismo, acciones laterales, interacción y deformaciones.

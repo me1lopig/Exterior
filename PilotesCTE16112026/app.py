@@ -297,7 +297,7 @@ def main():
     # La firma incluye datos, parámetros y contexto de informe; no persistir informes obsoletos.
     firma=None
     if not errores:
-        firma=_firma({"estratos":[asdict(e) for e in estratos],
+        firma=_firma({"modelo_punta":"mixto-v2","estratos":[asdict(e) for e in estratos],
                       "config":asdict(cfg),"geometrias":[asdict(g) for g in geos],
                       "longitudes":l_values,"situacion":situacion,"motivo_gamma":motivo_gamma,
                       "proyecto":proyecto,"sondeo":sondeo})
@@ -342,12 +342,18 @@ def main():
         for c,n,x in zip(cols,["σv total","u intersticial","σ'v efectiva"],v):
             c.metric(n,f"{x:.2f} kPa")
 
+    mixtos = [f"L={r.longitud:g} m, D={r.diametro:g} m" for r in resultados if r.punta_mixta]
     for tab,title,campo,color in ((tabs[3],"Resistencia característica por punta, Rpk","r_pk","Reds"),
                                    (tabs[4],"Resistencia característica por fuste positivo, Rfk","r_fk","Oranges"),
                                    (tabs[5],"Resistencia geotécnica de cálculo, Rcd = Rck/γR","r_cd","Greens"),
                                    (tabs[6],"Carga admisible ORIENTATIVA, tras RN si procede","r_cabeza_orientativa","Blues")):
         with tab:
             st.subheader(title+" (kN)")
+            if mixtos and campo != "r_fk":
+                st.warning(f"{len(mixtos)} casos de punta mixta. Estimación preliminar por espesor, "
+                           "sin validación para dimensionar. Revise la auditoría.")
+                st.caption("Combinaciones afectadas: " + " · ".join(mixtos[:12]) +
+                           (" …" if len(mixtos) > 12 else ""))
             pivot=_tabla_pivot(resultados,d_values,l_values,campo)
             st.dataframe(pivot.style.background_gradient(cmap=color,axis=None).format("{:.0f}",na_rep="N/D"),
                          use_container_width=True)
@@ -432,7 +438,7 @@ def main():
 
 [Consultar CTE DB-SE-C oficial](https://www.codigotecnico.org/pdf/Documentos/SE/DBSE-C.pdf).
 """)
-        st.caption("Los perfiles mixtos (suelo fino no drenado con granular/drenado en entorno de punta) utilizan una cota conservadora explícita. "
+        st.caption("Los perfiles mixtos (suelo fino no drenado con granular/drenado en entorno de punta) ponderan la reducción superior por espesor y mantienen el límite inferior. "
                    "No es un método de homogeneización mixto prescrito literalmente por el CTE.")
         st.markdown("**Memoria Word**: hipótesis, estratigrafía, tensiones, formulación, matrices, "
                     "auditoría por tramo, RN y limitaciones.")

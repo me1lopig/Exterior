@@ -16,7 +16,8 @@
 
 ## Hipótesis de implementación no directamente normativas
 
-- En transición dentro de la ventana activa de punta entre formulación drenada y no drenada, se calcula el modelo del material de apoyo y se adopta el menor entre dicha resistencia y la aportada por materiales de otro tipo presentes en la ventana. Esta **cota conservadora no equivale a un método mixto oficial del CTE**. Se indica en la auditoría.
+- Transiciones mixtas (estimación exploratoria, sin validación para proyecto). Se calcula q0 en la rama de la punta, ponderando solo unidades compatibles. Para cada tramo superior de otro régimen se resta (hᵢ/W) · max(0, q0 − qᵢ), con W igual al espesor total de la ventana recortada en superficie. qᵢ se evalúa con F.30 o F.32 en condiciones de punta. Esta interpolación evita que un solape superior infinitesimal gobierne todo el cálculo y no incrementa q0. No constituye una regla del CTE ni garantiza una cota segura. No sustituye el estudio separado de escenarios drenados y no drenados.
+- Se conserva el mínimo local para tramos de régimen distinto bajo la punta y después la comprobación 5.11. La entrada de una capa inferior o el cambio de material de apoyo aún pueden causar discontinuidades. Revisar expresamente los casos mixtos en Auditoría.
 - Para la punta de hormigón `fp=2,5` se mantiene la tipología original perforado in situ; para hincado `fp=3`. En tipo de suelo granular el programa requiere modelo drenado.
 - En condiciones persistentes/transitorias si la estratigrafía integra zonas a corto y largo plazo se adopta **γR=3,0**; el uso de γR=2,0 solo se aplica automáticamente si todas las unidades responden al modelo a corto plazo. Esto **no sustituye** la comprobación de situaciones de dimensionado completas.
 - Para RN el factor de acción por defecto 1,0 se considera únicamente un valor de análisis; el usuario debe verificar si corresponde a la combinación del proyecto.

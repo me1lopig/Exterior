@@ -354,3 +354,46 @@ def test_511_gobierna_segunda_capa():
                          fino(10,10,nombre="C")], Geometria(diametro=1),10,conf())
     assert r.q_p == pytest.approx(135)
     assert r.q_limite_511 == pytest.approx(135)
+
+
+def perfil_ug():
+    return [fino(2,30,nombre="UG-01"),
+            Estrato("UG-02",5,19,20,"Fino","Corto Plazo",150,0),
+            Estrato("UG-03",8,18.5,20.5,"Granular","Largo Plazo",0,30),
+            Estrato("UG-04",10,20,21,"Granular","Largo Plazo",0,35)]
+
+
+@pytest.mark.parametrize("L,D", [(10,.5),(12.5,5.5/6)])
+def test_continuidad_entrada_superior(L,D):
+    a,b = [calcular_pilote(perfil_ug(),Geometria(diametro=d),L,Configuracion())
+           for d in (D-0.000005,D+0.000005)]
+    assert not a.punta_mixta and b.punta_mixta
+    assert abs(a.q_p-b.q_p)<.2
+    assert abs(a.r_cabeza_orientativa-b.r_cabeza_orientativa)<.1
+
+
+@pytest.mark.parametrize("L,esperados", [
+    (10,[438,794,1178,1622]), (12.5,[553,1053,1702,2476]),
+    (15,[628,1414,2356,3473]), (17.5,[628,1414,2513,3927]),
+    (20,[628,1414,2513,3927])])
+def test_regresion_matriz_ug(L,esperados):
+    for d,valor in zip([.4,.6,.8,1],esperados):
+        r=calcular_pilote(perfil_ug(),Geometria(diametro=d),L,Configuracion())
+        assert round(r.r_cabeza_orientativa)==valor
+        assert r.q_limite_511 is None
+
+
+def test_reduccion_superior_por_espesor_y_subdivision():
+    # Ventana [4,13], dos metros de fino superior. σ'v=180 kPa.
+    base=2.5*180*3*math.exp(math.pi/math.sqrt(3))
+    for superior in [[fino(6,20)], [fino(5,20),fino(1,20,nombre="B")]]:
+        r=calcular_pilote(superior+[granular()],Geometria(diametro=1),10,conf())
+        assert r.q_p == pytest.approx(base-(base-180)*2/9)
+
+
+def test_transicion_inversa_y_tope_inferior():
+    r=calcular_pilote([granular(9,phi=10),fino(10,200)],Geometria(diametro=1),10,conf())
+    assert r.punta_mixta and 1350 < r.q_p < 1800
+    r=calcular_pilote([granular(11),fino(10,20)],Geometria(diametro=1),10,conf())
+    assert r.q_p==pytest.approx(180)
+    assert r.q_limite_511==pytest.approx(480)

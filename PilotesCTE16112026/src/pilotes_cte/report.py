@@ -129,7 +129,7 @@ def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
         "Rck = Rpk + Rfk; Rpk = qp·Ap; Rfk = ∫τf·p dz (CTE 5.8–5.10).",
         "F.30: qp = fp·σ'v(punta)·Nq (máximo 20 MPa). Parámetro φ equivalente ponderado por espesor en 6D/3D.",
         "F.32: qp = 9·cu equivalente. Para punta fina sin drenaje, cu ponderado en 2D/2D.",
-        "Terreno mixto dentro de la ventana: cota conservadora por el otro tipo de suelo; hipótesis de ingeniería no textualmente prescrita por el CTE. Revisar en proyecto.",
+        "Punta mixta: se resta de q₀ la suma de (h superior / espesor de ventana) × máx(0, q₀ − q local). Se mantienen los topes inferiores y 5.11. Hipótesis exploratoria, no prescrita por el CTE.",
         "5.11: qp ≤ 6·(1+H/D)²·cu del estrato fino inferior; se evalúan descensos de cu entre finos comparables y, por prudencia, transiciones inciertas. Se adopta el mínimo con qp inicial.",
         "F.31: τf = min(σ'v·Kf·f·tgφ, 120 kPa en granular / 100 kPa en fino drenado). F.33: τf = 100cu/(100+cu).",
         "El fuste se integra por tramos de σ'v y por cambios de estrato, NF y zonas de fricción; no se extrapola por debajo del sondeo.",
@@ -155,6 +155,8 @@ def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
 
     doc.add_heading("5. Matriz de resistencias y estados N/D",1)
     doc.add_paragraph(f"Combinaciones calculables: {len(resultados)}; rechazadas N/D: {len(errores)}.")
+    if any(r.punta_mixta for r in resultados):
+        doc.add_paragraph("* Punta mixta. Estimación preliminar pendiente de validación geotécnica antes de dimensionar.")
     ds=sorted({round(r.diametro,5) for r in resultados} | {round(e["D_eq (m)"],5) for e in errores})
     ls=sorted({round(r.longitud,5) for r in resultados} | {round(e["L (m)"],5) for e in errores})
     lookup={(round(r.longitud,5),round(r.diametro,5)):r for r in resultados}
@@ -162,7 +164,7 @@ def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
         dc=ds[inicio:inicio+6]
         if len(ds)>6:doc.add_paragraph(f"Submatriz {inicio//6+1}: D equivalentes {dc[0]:.2f}–{dc[-1]:.2f} m")
         _tabla(doc,["L / D eq"]+[f"{d:.2f} m" for d in dc],
-               [[f"{l:.2f}"]+[f"{lookup[(l,d)].r_cabeza_orientativa:.0f}" if (l,d) in lookup else "N/D" for d in dc] for l in ls])
+               [[f"{l:.2f}"]+[f"{lookup[(l,d)].r_cabeza_orientativa:.0f}" + ("*" if lookup[(l,d)].punta_mixta else "") if (l,d) in lookup else "N/D" for d in dc] for l in ls])
     doc.add_paragraph("Valores en kN: capacidad de carga de cabeza ORIENTATIVA con descuento de RN si procede. "
                       "La matriz íntegra y los errores están disponibles en la aplicación.")
     if resultados:
