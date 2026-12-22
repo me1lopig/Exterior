@@ -1,7 +1,0 @@
-streamlit
-numpy
-pandas
-plotly
-python-docx
-matplotlib
-kaleido
