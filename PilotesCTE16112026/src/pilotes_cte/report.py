@@ -127,9 +127,9 @@ def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
     doc.add_heading("3. Metodología y alcance",1)
     for p in [
         "Rck = Rpk + Rfk; Rpk = qp·Ap; Rfk = ∫τf·p dz (CTE 5.8–5.10).",
-        "F.30: qp = fp·σ'v(punta)·Nq (máximo 20 MPa). Parámetro φ equivalente ponderado por espesor en 6D/3D.",
-        "F.32: qp = 9·cu equivalente. Para punta fina sin drenaje, cu ponderado en 2D/2D.",
-        "Punta mixta: se resta de q₀ la suma de (h superior / espesor de ventana) × máx(0, q₀ − q local). Se mantienen los topes inferiores y 5.11. Hipótesis exploratoria, no prescrita por el CTE.",
+        "F.30: qp = fp·σ'v(punta)·Nq (máximo 20 MPa). Por estrato, con tensión efectiva común en punta.",
+        "F.32: qp local = 9·cu. Ventana 2D/2D en punta no drenada y 6D/3D en punta drenada.",
+        "Método B: qp medio = Σ(hᵢ·qpᵢ)/Σhᵢ. Después se aplican los topes inferiores y 5.11. Hipótesis de ingeniería pendiente de validación.",
         "5.11: qp ≤ 6·(1+H/D)²·cu del estrato fino inferior; se evalúan descensos de cu entre finos comparables y, por prudencia, transiciones inciertas. Se adopta el mínimo con qp inicial.",
         "F.31: τf = min(σ'v·Kf·f·tgφ, 120 kPa en granular / 100 kPa en fino drenado). F.33: τf = 100cu/(100+cu).",
         "El fuste se integra por tramos de σ'v y por cambios de estrato, NF y zonas de fricción; no se extrapola por debajo del sondeo.",
@@ -186,7 +186,8 @@ def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
         ["Carga cabeza orientativa",f"{r.r_cabeza_orientativa:.2f} kN"],
         ["Control",r.control],
     ])
-    for titulo,datos in (("6.1. Punta y parámetros equivalentes",r.detalles_punta),
+    for titulo,datos in (("6.1. Método B · Aportaciones por estrato",r.aportes_punta),
+                         ("6.1.1. Promedio y límites",[f for f in r.detalles_punta if "Fórmula" not in f]),
                          ("6.2. Fuste por tramo",r.detalles_fuste),
                          ("6.3. Rozamiento negativo por tramo",r.detalles_rn)):
         doc.add_heading(titulo,2)

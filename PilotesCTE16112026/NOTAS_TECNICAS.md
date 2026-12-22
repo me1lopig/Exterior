@@ -5,7 +5,7 @@
 | Función | Fuente | Implementación | Tests | Revisión profesional |
 |---|---|---|---|---|
 | `tensiones`, `perfil_tensiones` | Geostática hidrostática | Suma exacta por estrato de σv, u, σ'v; z≤zsondeo | `test_nf_*`, `test_tension_*` | Hipótesis hidrogeológicas pendientes |
-| `punta` (granular) | DB-SE-C F.30, 5.3.4.1.2 | φ ponderado en 6D/3D, qp tope 20 MPa | `test_f30_*` | Mezcla de materiales: advertencia |
+| `punta` (granular) | DB-SE-C F.30, 5.3.4.1.2 | qp ponderada en 6D/3D, tope local 20 MPa | `test_f30_*` | Mezcla de materiales: advertencia |
 | `punta` (fino sin drenaje) | DB-SE-C F.32 | cu ponderado en 2D/2D, Np=9 | `test_f32_*` | Verificar representatividad de cu |
 | `punta` (capa inferior fina) | DB-SE-C 5.11 | qp≤6(1+H/D)²cu | `test_511_*` | Datos bajo punta deben ser reconocidos |
 | `fuste_y_negativo` | DB-SE-C F.31 y F.33 | Integración F31 por tramos; tope 100/120; F33 | `test_f31_*`, `test_f33_*` | Selección de modelo y escenarios |
@@ -16,7 +16,7 @@
 
 ## Hipótesis de implementación no directamente normativas
 
-- Transiciones mixtas (estimación exploratoria, sin validación para proyecto). Se calcula q0 en la rama de la punta, ponderando solo unidades compatibles. Para cada tramo superior de otro régimen se resta (hᵢ/W) · max(0, q0 − qᵢ), con W igual al espesor total de la ventana recortada en superficie. qᵢ se evalúa con F.30 o F.32 en condiciones de punta. Esta interpolación evita que un solape superior infinitesimal gobierne todo el cálculo y no incrementa q0. No constituye una regla del CTE ni garantiza una cota segura. No sustituye el estudio separado de escenarios drenados y no drenados.
+- Método B. Media previa = Σ(hᵢ·qpᵢ)/Σhᵢ. Se recorta en superficie. Se calcula cada F.30 con su propio φ y la tensión efectiva de punta, limitando a 20 MPa antes de ponderar. Para F.32 se usa 9cu. La condición de punta fija la ventana (drenada 6D/3D, no drenada 2D/2D). Es una hipótesis de ingeniería que no sustituye el estudio separado de escenarios drenados y no drenados ni la verificación de capas débiles.
 - Se conserva el mínimo local para tramos de régimen distinto bajo la punta y después la comprobación 5.11. La entrada de una capa inferior o el cambio de material de apoyo aún pueden causar discontinuidades. Revisar expresamente los casos mixtos en Auditoría.
 - Para la punta de hormigón `fp=2,5` se mantiene la tipología original perforado in situ; para hincado `fp=3`. En tipo de suelo granular el programa requiere modelo drenado.
 - En condiciones persistentes/transitorias si la estratigrafía integra zonas a corto y largo plazo se adopta **γR=3,0**; el uso de γR=2,0 solo se aplica automáticamente si todas las unidades responden al modelo a corto plazo. Esto **no sustituye** la comprobación de situaciones de dimensionado completas.

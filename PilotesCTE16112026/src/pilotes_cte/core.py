@@ -90,7 +90,11 @@ class Resultado:
 
     @property
     def punta_mixta(self) -> bool:
-        return any(fila["Entorno"] == "Antes de transición" for fila in self.detalles_punta)
+        return len({f["Fórmula"] for f in self.aportes_punta}) > 1
+
+    @property
+    def aportes_punta(self):
+        return [f for f in self.detalles_punta if "Fórmula" in f]
 
 
 def _finito(valor: float, nombre: str) -> float:
@@ -325,71 +329,42 @@ def punta(estratos: list[Estrato], seccion:Seccion, L:float, cfg:Configuracion):
     tip=estrato_en(L,estratos)
     sv,u,sve=tensiones(L,estratos,cfg.nivel_freatico)
     detalle=[]; avisos=[]
-    transiciones = []
-    if tip.tipo=="Fino" and tip.condicion=="Corto Plazo":
-        a=max(0,L-2*D); b=L+2*D
-        aporte=0.0; h_fina=0.0
-        for top,bot,e in capas_con_cotas(estratos):
-            h=_superposicion(a,b,top,bot)
-            if h<=0: continue
-            if e.tipo=="Fino" and e.condicion=="Corto Plazo":
-                aporte+=h*e.cu; h_fina+=h
-                detalle.append({"Estrato":e.nombre,"Entorno":"2D/2D","Peso (m)":h,
-                                "Parámetro":"cu","Valor":e.cu})
-            else:
-                transiciones.append((top,bot,e,min(cfg_to_fp(cfg)*max(0,sve)*_nq(e.phi),20000)))
-                detalle.append({"Estrato":e.nombre,"Entorno":"2D/2D","Peso (m)":h,
-                                "Parámetro":"φ (mezcla)","Valor":e.phi})
-        if h_fina<=0:
-            raise ErrorDatos("Falta cu evaluable en el entorno 2D/2D.")
-        cu_eq=aporte/h_fina
-        qp=9*cu_eq
-        detalle.append({"Estrato":"Equivalente","Entorno":"F.32","Peso (m)":h_fina,
-                        "Parámetro":"cu equivalente","Valor":cu_eq})
-    else:
-        a=max(0,L-6*D);b=L+3*D
-        suma_phi=0.0; h_dren=0.0
-        for top,bot,e in capas_con_cotas(estratos):
-            h=_superposicion(a,b,top,bot)
-            if h<=0: continue
-            if e.condicion=="Largo Plazo":
-                suma_phi+=e.phi*h;h_dren+=h
-                detalle.append({"Estrato":e.nombre,"Entorno":"6D/3D","Peso (m)":h,
-                                "Parámetro":"φ","Valor":e.phi})
-            else:
-                transiciones.append((top,bot,e,9*e.cu))
-                detalle.append({"Estrato":e.nombre,"Entorno":"6D/3D","Peso (m)":h,
-                                "Parámetro":"cu (mezcla)","Valor":e.cu})
-        if h_dren<=0:
-            raise ErrorDatos("No hay ángulo de rozamiento en 6D/3D para la punta drenada.")
-        phi_eq=suma_phi/h_dren
-        qp=min(cfg_to_fp(cfg)*max(0.0,sve)*_nq(phi_eq),20000.0)
-        detalle.append({"Estrato":"Equivalente","Entorno":"F.30","Peso (m)":h_dren,
-                        "Parámetro":"φ equivalente","Valor":phi_eq})
-    if transiciones:
-        # Hipótesis exploratoria, no prescrita por el CTE. No mezclar φ y cu.
-        base = qp
-        reducciones = []
-        inferior = base
-        for top, bot, e, q_local in transiciones:
-            arriba = _superposicion(a, L, top, bot)
-            abajo = _superposicion(L, b, top, bot)
-            if arriba > 1e-9:
-                peso = arriba / (b-a)
-                delta = peso * max(0.0, base-q_local)
-                reducciones.append(delta)
-                detalle.append({"Estrato":e.nombre, "Entorno":"Superior mixto",
-                                "Peso (m)":arriba, "Parámetro":f"Reducción qp (kPa), {peso:.3%}",
-                                "Valor":delta})
-            if abajo > 1e-9:
-                inferior = min(inferior, q_local)
-                detalle.append({"Estrato":e.nombre, "Entorno":"Inferior mixto",
-                                "Peso (m)":abajo, "Parámetro":"Tope local (kPa)", "Valor":q_local})
-        qp = min(base - math.fsum(reducciones), inferior)
-        detalle.append({"Estrato":"Referencia","Entorno":"Antes de transición",
-                        "Peso (m)":b-a,"Parámetro":"qp base (kPa)","Valor":base})
-        avisos.append("Transición mixta: reducción superior por espesor y tope inferior independiente. "
-                      "Hipótesis preliminar sin validación geotécnica. Revisar antes de dimensionar.")
+    corto = tip.condicion == "Corto Plazo"
+    a = max(0, L - (2 if corto else 6)*D)
+    b = L + (2 if corto else 3)*D
+    tramos = [(e, _superposicion(a,b,top,bot), top)
+              for top,bot,e in capas_con_cotas(estratos)]
+    espesor = math.fsum(h for _,h,_ in tramos)
+    if espesor <= 0 or espesor < b-a-1e-9:
+        raise ErrorDatos("Reconocimiento insuficiente para el promedio de punta.")
+    inferior = math.inf
+    for e,h,top in tramos:
+        if h <= 0:
+            continue
+        nd = e.condicion == "Corto Plazo"
+        local = 9*e.cu if nd else min(20000., cfg_to_fp(cfg)*max(0.,sve)*_nq(e.phi))
+        w = h/espesor
+        detalle.append({"Estrato":e.nombre, "Fórmula":"F.32" if nd else "F.30",
+                        "h (m)":h, "Peso (%)":100*w, "qp local (kPa)":local,
+                        "Aporte (kPa)":w*local})
+        if nd != corto and top >= L-1e-9 and b-top > 1e-9:
+            inferior = min(inferior, local)
+    qp = math.fsum(f["Aporte (kPa)"] for f in detalle)
+    mixto = len({f["Fórmula"] for f in detalle}) > 1
+    entorno = "2D/2D" if corto else "6D/3D"
+    detalle.append({"Estrato":"Método B","Entorno":entorno,"Peso (m)":espesor,
+                    "Parámetro":"qp medio antes de topes (kPa)","Valor":qp})
+    if corto and not mixto:
+        detalle.append({"Estrato":"Equivalente","Entorno":entorno,"Peso (m)":espesor,
+                        "Parámetro":"cu equivalente","Valor":qp/9})
+    if mixto:
+        avisos.append("Transición mixta: método B preliminar. Validar escenarios y estratos débiles antes de dimensionar.")
+    if math.isfinite(inferior):
+        detalle.append({"Estrato":"Inferior mixto","Entorno":entorno,"Peso (m)":None,
+                        "Parámetro":"Tope local (kPa)","Valor":inferior})
+        if inferior < qp:
+            avisos.append("El tope local inferior reduce la media del método B.")
+        qp = min(qp,inferior)
     qp_sin=qp
     # El contacto se evalúa por ambos lados, independientemente de estrato_en.
     limites = []

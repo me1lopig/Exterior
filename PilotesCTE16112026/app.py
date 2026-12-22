@@ -297,7 +297,7 @@ def main():
     # La firma incluye datos, parámetros y contexto de informe; no persistir informes obsoletos.
     firma=None
     if not errores:
-        firma=_firma({"modelo_punta":"mixto-v2","estratos":[asdict(e) for e in estratos],
+        firma=_firma({"modelo_punta":"metodo-b-v1","estratos":[asdict(e) for e in estratos],
                       "config":asdict(cfg),"geometrias":[asdict(g) for g in geos],
                       "longitudes":l_values,"situacion":situacion,"motivo_gamma":motivo_gamma,
                       "proyecto":proyecto,"sondeo":sondeo})
@@ -386,7 +386,7 @@ def main():
                  f"**Tope axial simplificado:** {r.r_estructural:,.1f} kN · Gobierno: {r.control}")
         for mensaje in r.observaciones:st.warning(mensaje)
         st.plotly_chart(_bulbo_plot(estratos,cfg,r),use_container_width=True)
-        for title,rows in (("Parámetros de punta",r.detalles_punta),
+        for title,rows in (("Promedio y límites de punta",[f for f in r.detalles_punta if "Fórmula" not in f]),
                            ("Fuste positivo",r.detalles_fuste),
                            ("Rozamiento negativo",r.detalles_rn)):
             st.markdown(f"**{title}**")
@@ -396,6 +396,16 @@ def main():
             st.subheader("Combinaciones N/D y causas")
             st.dataframe(pd.DataFrame(errs),use_container_width=True)
 
+    with tabs[3]:
+        st.subheader("Método B · Aportaciones por estrato")
+        st.caption("Estimación por espesor. La media se calcula antes del tope inferior y de 5.11.")
+        i = st.selectbox("Combinación de punta", options=range(len(ids)),
+                         format_func=lambda j:ids[j], key="punta_b")
+        caso_b = valores[i]
+        st.dataframe(pd.DataFrame(caso_b.aportes_punta),use_container_width=True)
+        media = math.fsum(f["Aporte (kPa)"] for f in caso_b.aportes_punta)
+        st.write(f"Media: {media:.2f} kPa · Antes de 5.11: {caso_b.q_p_sin_limite:.2f} kPa · "
+                 f"Adoptada: {caso_b.q_p:.2f} kPa")
     if rn_act:
         with tabs[2]:
             st.subheader("Acción descendente sobre el pilote")
@@ -429,7 +439,7 @@ def main():
 
 - **Punta granular:** F.30, $q_p=f_p\\sigma'_{vp}N_q\\leq 20000\\,\\mathrm{kPa}$.
 - **Punta fina sin drenaje:** F.32, $q_p=9c_u$, con $c_u$ en entorno 2D/2D.
-- **Estratigrafía heterogénea:** 5.3.4.1.2, entorno 6D/3D, homogeneización de parámetros.
+- **Estratigrafía heterogénea:** 5.3.4.1.2, entorno 6D/3D, método B: suma de hᵢ·qpᵢ dividida por la suma de hᵢ.
 - **Arcilla blanda inferior:** 5.11, $q_p\\leq 6(1+H/D)^2c_u$.
 - **Fuste drenado:** F.31, $\\tau_f=\\sigma'_vK_ff\\tan\\phi$, tope 120 kPa granular / 100 kPa fino.
 - **Fuste fino sin drenaje:** F.33, $\\tau_f=100c_u/(100+c_u)$.
@@ -438,7 +448,7 @@ def main():
 
 [Consultar CTE DB-SE-C oficial](https://www.codigotecnico.org/pdf/Documentos/SE/DBSE-C.pdf).
 """)
-        st.caption("Los perfiles mixtos (suelo fino no drenado con granular/drenado en entorno de punta) ponderan la reducción superior por espesor y mantienen el límite inferior. "
+        st.caption("Los perfiles mixtos (suelo fino no drenado con granular/drenado en entorno de punta) promedian qp por espesor antes de los límites inferiores. "
                    "No es un método de homogeneización mixto prescrito literalmente por el CTE.")
         st.markdown("**Memoria Word**: hipótesis, estratigrafía, tensiones, formulación, matrices, "
                     "auditoría por tramo, RN y limitaciones.")

@@ -105,17 +105,17 @@ def test_f30_punta_con_phi_constante_nq():
     assert limit is None
 
 
-def test_f30_phi_medio_antes_de_Nq():
+def test_f30_media_de_resistencias():
     e=[granular(10,phi=25,nombre='A'),granular(20,phi=35,nombre='B')]
     geo=Geometria(diametro=1)
     cfg=conf()
     # tip 11m: [5,14] -> 5m de A, 4m B
     q0,q,_,audit,_=punta(e,crear_seccion(geo),11,cfg)
-    phi_eq=(5*25+4*35)/9
-    rad=math.radians(phi_eq)
-    nq=(1+math.sin(rad))/(1-math.sin(rad))*math.exp(math.pi*math.tan(rad))
-    assert q==pytest.approx(2.5*(11*18)*nq)
-    assert any(a['Parámetro']=='φ equivalente' and a['Valor']==pytest.approx(phi_eq) for a in audit)
+    def local(phi):
+        rad=math.radians(phi)
+        return 2.5*198*math.tan(math.pi/4+rad/2)**2*math.exp(math.pi*math.tan(rad))
+    assert q==pytest.approx((5*local(25)+4*local(35))/9)
+    assert q!=pytest.approx(local((5*25+4*35)/9))
 
 
 def test_f32_cu_promedio_2D_2D():
@@ -125,7 +125,7 @@ def test_f32_cu_promedio_2D_2D():
     q0,q,_,audit,_=punta(e,crear_seccion(geo),9,conf())
     assert q0==pytest.approx(9*45)
     assert q==pytest.approx(q0)
-    assert any(a['Parámetro']=='cu equivalente' and a['Valor']==pytest.approx(45) for a in audit)
+    assert any(a.get('Parámetro')=='cu equivalente' and a['Valor']==pytest.approx(45) for a in audit)
 
 
 def test_511_capa_blanca_limita_punta():
@@ -373,8 +373,8 @@ def test_continuidad_entrada_superior(L,D):
 
 
 @pytest.mark.parametrize("L,esperados", [
-    (10,[438,794,1178,1622]), (12.5,[553,1053,1702,2476]),
-    (15,[628,1414,2356,3473]), (17.5,[628,1414,2513,3927]),
+    (10,[438,794,1178,1622]), (12.5,[553,1053,1702,2500]),
+    (15,[628,1414,2437,3601]), (17.5,[628,1414,2513,3927]),
     (20,[628,1414,2513,3927])])
 def test_regresion_matriz_ug(L,esperados):
     for d,valor in zip([.4,.6,.8,1],esperados):
@@ -397,3 +397,18 @@ def test_transicion_inversa_y_tope_inferior():
     r=calcular_pilote([granular(11),fino(10,20)],Geometria(diametro=1),10,conf())
     assert r.q_p==pytest.approx(180)
     assert r.q_limite_511==pytest.approx(480)
+
+
+def test_b_ejemplo_ug_con_aportes():
+    r=calcular_pilote(perfil_ug(),Geometria(diametro=1),12.5,Configuracion())
+    assert [f["h (m)"] for f in r.aportes_punta]==[.5,8,.5]
+    assert sum(f["Peso (%)"] for f in r.aportes_punta)==pytest.approx(100)
+    assert r.q_p==pytest.approx((.5*1350+8*7109.96361+.5*12865.19355)/9)
+    assert r.r_cabeza_orientativa==pytest.approx(2499.69715)
+
+
+def test_b_tope_antes_de_ponderar():
+    e=[granular(10,phi=30),granular(20,phi=50,nombre="B")]
+    r=calcular_pilote(e,Geometria(diametro=1),10,conf())
+    assert r.aportes_punta[1]["qp local (kPa)"]==20000
+    assert r.q_p==pytest.approx((6*2.5*180*3*math.exp(math.pi/math.sqrt(3))+3*20000)/9)
