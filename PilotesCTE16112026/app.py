@@ -238,7 +238,7 @@ def main():
     proyecto=st.sidebar.text_input("Proyecto",value="Estudio preliminar")
     sondeo=st.sidebar.text_input("Sondeo / perfil",value="Perfil de ejemplo")
 
-    tabs=st.tabs(["📋 Estratigrafía","🌊 Tensiones","🔻 Punta","🟫 Fuste",
+    tabs=st.tabs(["📋 Estratigrafía","🌊 Tensiones","⬇️ Rozamiento negativo","🔻 Punta","🟫 Fuste",
                   "🌍 Resistencia total","🛑 Capacidad de cabeza","🔍 Auditoría","📖 Formulación e informe"])
     with tabs[0]:
         st.subheader("Unidades geotécnicas")
@@ -310,16 +310,26 @@ def main():
         st.session_state.firma_calculo=firma
         st.session_state.word_buffer_v3=None
 
+    with tabs[2]:
+        if not rn_act:
+            st.info("Rozamiento negativo desactivado. Actívelo en la barra lateral, defina el intervalo "
+                    "y complete la Clase RN de los estratos afectados en Estratigrafía.")
+        else:
+            st.caption(f"Intervalo solicitado: {rn_desde:g}–{rn_hasta:g} m · Factor Fneg,d / Fneg,k = {factor_rn:g}")
+            if errores or firma!=st.session_state.firma_calculo or not st.session_state.get("datos_resultados_v3"):
+                st.info("Revise la Clase RN de los estratos afectados y pulse Calcular matriz.")
+            elif not st.session_state.datos_resultados_v3[0]:
+                st.warning("No hay combinaciones válidas. Consulte Auditoría.")
     if errores or firma!=st.session_state.firma_calculo or not st.session_state.get("datos_resultados_v3"):
         with tabs[1]:st.info("Introduzca datos válidos y pulse **Calcular matriz**.")
-        with tabs[7]:st.info("La memoria se habilita tras calcular con los datos actuales.")
+        with tabs[8]:st.info("La memoria se habilita tras calcular con los datos actuales.")
         return
 
     resultados,errs=st.session_state.datos_resultados_v3
     if not resultados:
         with tabs[0]:st.error("Ninguna combinación calculable. Revise la profundidad del sondeo, bulbos y rango de RN.")
         if errs:
-            with tabs[6]:st.dataframe(pd.DataFrame(errs),use_container_width=True)
+            with tabs[7]:st.dataframe(pd.DataFrame(errs),use_container_width=True)
         return
     st.sidebar.success(f"{len(resultados)} combinaciones calculadas; {len(errs)} N/D")
 
@@ -332,10 +342,10 @@ def main():
         for c,n,x in zip(cols,["σv total","u intersticial","σ'v efectiva"],v):
             c.metric(n,f"{x:.2f} kPa")
 
-    for tab,title,campo,color in ((tabs[2],"Resistencia característica por punta, Rpk","r_pk","Reds"),
-                                   (tabs[3],"Resistencia característica por fuste positivo, Rfk","r_fk","Oranges"),
-                                   (tabs[4],"Resistencia geotécnica de cálculo, Rcd = Rck/γR","r_cd","Greens"),
-                                   (tabs[5],"Capacidad de cabeza ORIENTATIVA, tras RN si procede","r_cabeza_orientativa","Blues")):
+    for tab,title,campo,color in ((tabs[3],"Resistencia característica por punta, Rpk","r_pk","Reds"),
+                                   (tabs[4],"Resistencia característica por fuste positivo, Rfk","r_fk","Oranges"),
+                                   (tabs[5],"Resistencia geotécnica de cálculo, Rcd = Rck/γR","r_cd","Greens"),
+                                   (tabs[6],"Capacidad de cabeza ORIENTATIVA, tras RN si procede","r_cabeza_orientativa","Blues")):
         with tab:
             st.subheader(title+" (kN)")
             pivot=_tabla_pivot(resultados,d_values,l_values,campo)
@@ -348,14 +358,10 @@ def main():
                                     "R cabeza orientativa (kN)":r.r_cabeza_orientativa} for r in resultados])
                 st.plotly_chart(px.line(data,x="L (m)",y="R cabeza orientativa (kN)",color="D eq",markers=True),
                                 use_container_width=True)
-                if rn_act:
-                    neg=_tabla_pivot(resultados,d_values,l_values,"rn_d")
-                    st.subheader("Acción por rozamiento negativo Fneg,d (kN)")
-                    st.dataframe(neg.style.format("{:.0f}",na_rep="N/D"),use_container_width=True)
             st.download_button(f"Descargar matriz CSV · {campo}",pivot.to_csv(sep=";",decimal=",").encode("utf-8-sig"),
                                file_name=f"PilotesCTE_v3_{campo}.csv",mime="text/csv",key=f"desc_{campo}")
 
-    with tabs[6]:
+    with tabs[7]:
         st.subheader("Auditoría de una combinación")
         valores=sorted(resultados,key=lambda r:(r.diametro,r.longitud))
         ids=[f"L={r.longitud:.2f} m · D eq={r.diametro:.3f} m" for r in valores]
@@ -384,7 +390,34 @@ def main():
             st.subheader("Combinaciones N/D y causas")
             st.dataframe(pd.DataFrame(errs),use_container_width=True)
 
-    with tabs[7]:
+    if rn_act:
+        with tabs[2]:
+            st.subheader("Acción descendente sobre el pilote")
+            st.caption("El motor excluye estos tramos del fuste positivo y descuenta Fneg,d al calcular "
+                       "la capacidad de cabeza. La matriz muestra N/D para combinaciones sin resultado.")
+            opciones = sorted(resultados, key=lambda x: (x.diametro, x.longitud))
+            idx = st.selectbox("Combinación para rozamiento negativo", options=range(len(opciones)),
+                               format_func=lambda i: f"D eq={opciones[i].diametro:.3f} m · L={opciones[i].longitud:.2f} m",
+                               key="combinacion_rn")
+            caso = opciones[idx]
+            k, d = st.columns(2)
+            k.metric("Acción característica Fneg,k", f"{caso.rn_k:.2f} kN")
+            d.metric("Acción de cálculo Fneg,d", f"{caso.rn_d:.2f} kN")
+            if caso.detalles_rn:
+                st.markdown("**Desglose por tramos**")
+                st.dataframe(pd.DataFrame(caso.detalles_rn).rename(columns={"Fneg (kN)":"Fneg,k (kN)"}),
+                             use_container_width=True)
+            else:
+                st.info("El intervalo seleccionado no intersecta el fuste de este pilote.")
+            for campo, nombre in (("rn_d","Fneg,d"), ("rn_k","Fneg,k")):
+                matriz = _tabla_pivot(resultados,d_values,l_values,campo)
+                st.markdown(f"**{nombre} por longitud y diámetro (kN)**")
+                st.dataframe(matriz.style.format("{:.2f}",na_rep="N/D"),use_container_width=True)
+                st.download_button(f"Descargar {nombre} en CSV",
+                                   matriz.to_csv(sep=";",decimal=",",na_rep="N/D").encode("utf-8-sig"),
+                                   file_name=f"PilotesCTE_{campo}.csv",mime="text/csv",key=f"desc_{campo}")
+
+    with tabs[8]:
         st.subheader("Formulación y fuentes")
         st.markdown("""**CTE DB-SE-C (PDF oficial de 20-12-2019)**:
 

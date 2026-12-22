@@ -69,3 +69,29 @@ def test_rechazo_de_celda_NaN():
     import pytest
     with pytest.raises(mod.ErrorDatos,match='NaN'):
         mod.desde_tabla(df)
+
+
+def test_pestana_rozamiento_negativo(monkeypatch):
+    fake = FakeStreamlit()
+    monkeypatch.setitem(sys.modules, 'streamlit', fake)
+    spec = importlib.util.spec_from_file_location('app_rn', pathlib.Path(__file__).parents[1]/'app.py')
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    labels, descargas, mensajes = [], [], []
+    fake.tabs = lambda nombres: labels.extend(nombres) or [fake]*len(nombres)
+    fake.download_button = lambda *a, **kw: descargas.append(kw.get('key'))
+    fake.info = lambda texto: mensajes.append(texto)
+    fake.button = lambda texto, **kw: 'Calcular matriz' in texto
+    mod.main()
+    assert [s.split(' ',1)[1] for s in labels[1:4]] == ['Tensiones','Rozamiento negativo','Punta']
+    assert any('desactivado' in m for m in mensajes)
+    assert 'desc_rn_k' not in descargas
+    fake.checkbox = lambda texto, **kw: texto.startswith('Activar rozamiento')
+    def con_clases(df, **kw):
+        tabla = df.copy()
+        tabla.loc[:1,'Clase RN'] = 'Arcilla/limo blando'
+        return tabla
+    fake.data_editor = con_clases
+    mod.main()
+    assert {'desc_rn_d','desc_rn_k'} <= set(descargas)
+    assert fake.session_state.datos_resultados_v3[0][0].rn_d > 0
