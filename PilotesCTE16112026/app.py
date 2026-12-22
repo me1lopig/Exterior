@@ -112,6 +112,38 @@ def _estres_plot(estratos,cfg):
     return fig
 
 
+def _tabla_admisible(pivot, resultados, geos, longitudes, cfg):
+    """Tope bruto por sección y control real del motor, antes del redondeo."""
+    secciones = [crear_seccion(g) for g in geos]
+    topes = [s.area_estructural * cfg.sigma_tope_mpa * 1000 for s in secciones]
+    fila = pd.DataFrame([topes], index=["Tope estructural (kN)"], columns=pivot.columns)
+    tabla = pd.concat([fila, pivot])
+    clave = lambda l, d: (round(l, 6), round(d, 6))
+    gobierna = {clave(r.longitud, r.diametro) for r in resultados
+                if r.control == "Tope simplificado"}
+    marcas = [[clave(l, s.d_equivalente) in gobierna for s in secciones]
+              for l in longitudes]
+    return tabla, marcas
+
+
+def _estilo_admisible(tabla, marcas):
+    estilos = pd.DataFrame("", index=tabla.index, columns=tabla.columns)
+    estilos.iloc[0, :] = "background-color:#153951;color:#ffffff;font-weight:bold"
+    textos = pd.DataFrame("", index=tabla.index, columns=tabla.columns)
+    for i, fila in enumerate(marcas, 1):
+        for j, marcado in enumerate(fila):
+            valor = tabla.iat[i,j]
+            if pd.isna(valor):
+                textos.iat[i,j] = "N/D"
+            elif marcado:
+                textos.iat[i,j] = f"{valor:.0f} · TE"
+                estilos.iat[i,j] = "background-color:#ffe4ad;color:#683700;font-weight:bold"
+            else:
+                textos.iat[i,j] = f"{valor:.0f}"
+    textos.iloc[0, :] = [f"{v:.2f}" for v in tabla.iloc[0]]
+    return textos.style.apply(lambda _: estilos, axis=None)
+
+
 def _bulbo_plot(estratos,cfg,r):
     D=r.diametro;L=r.longitud
     fig=go.Figure()
@@ -355,8 +387,15 @@ def main():
                 st.caption("Combinaciones afectadas: " + " · ".join(mixtos[:12]) +
                            (" …" if len(mixtos) > 12 else ""))
             pivot=_tabla_pivot(resultados,d_values,l_values,campo)
-            st.dataframe(pivot.style.background_gradient(cmap=color,axis=None).format("{:.0f}",na_rep="N/D"),
-                         use_container_width=True)
+            if campo=="r_cabeza_orientativa":
+                pivot, marcas = _tabla_admisible(pivot, resultados, geos, l_values, cfg)
+                st.caption(f"Tope estructural = {cfg.sigma_tope_mpa:g} MPa × área estructural (m²) × 1.000. "
+                           "TE · El tope estructural gobierna en las celdas ámbar. "
+                           "La primera fila indica el tope bruto, sin descontar el rozamiento negativo.")
+                st.dataframe(_estilo_admisible(pivot, marcas), use_container_width=True)
+            else:
+                st.dataframe(pivot.style.background_gradient(cmap=color,axis=None).format("{:.0f}",na_rep="N/D"),
+                             use_container_width=True)
             if campo=="r_cabeza_orientativa":
                 st.warning("No constituye verificación ELU Ed≤Rd; el tope estructural es una simplificación. "
                            "El rozamiento negativo debe considerarse como acción y justificarse con los asientos relativos.")

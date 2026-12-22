@@ -95,3 +95,20 @@ def test_pestana_rozamiento_negativo(monkeypatch):
     mod.main()
     assert {'desc_rn_d','desc_rn_k'} <= set(descargas)
     assert fake.session_state.datos_resultados_v3[0][0].rn_d > 0
+
+
+def test_tope_admisible_y_marca_sin_redondear(monkeypatch):
+    import pandas as pd
+    monkeypatch.setitem(sys.modules,'streamlit',FakeStreamlit())
+    spec=importlib.util.spec_from_file_location('app_tope',pathlib.Path(__file__).parents[1]/'app.py')
+    mod=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    cfg=mod.Configuracion()
+    geos=[mod.Geometria(diametro=.4)]
+    pivot=pd.DataFrame([[628.30],[628.3185],[528.3185],[float('nan')]])
+    rs=[types.SimpleNamespace(longitud=i,diametro=.4,control=c) for i,c in
+        enumerate(['Geotécnico','Tope simplificado','Tope simplificado'],1)]
+    tabla,marcas=mod._tabla_admisible(pivot,rs,geos,[1,2,3,4],cfg)
+    assert round(tabla.iat[0,0],2)==628.32
+    assert mod._estilo_admisible(tabla,marcas).data.iloc[:,0].tolist()==[
+        '628.32','628','628 · TE','528 · TE','N/D']
