@@ -320,3 +320,37 @@ def test_magnitudes_extremas_rechazadas():
     with pytest.raises(ErrorDatos): comprobar_estratos([fino(cu=1e308)])
     with pytest.raises(ErrorDatos): comprobar_estratos([granular(h=1e308)])
     with pytest.raises(ErrorDatos): crear_seccion(Geometria(diametro=1e308))
+
+
+@pytest.mark.parametrize("offset", [-.01, -1e-10, 0, 1e-10, .01, .1])
+@pytest.mark.parametrize("cond", ["Corto Plazo", "Largo Plazo"])
+def test_511_invariancia_subdivision(offset, cond):
+    def capa(h, nombre):
+        return fino(h, 100, 30, nombre, cond)
+    args = Geometria(diametro=.6), 10, conf()
+    base = calcular_pilote([capa(20, "A")], *args)
+    r = calcular_pilote([capa(10+offset, "A"), capa(1, "B"),
+                         capa(9-offset, "C")], *args)
+    assert r.q_p == pytest.approx(base.q_p)
+    assert r.r_pk == pytest.approx(base.r_pk)
+    assert r.q_limite_511 is None
+    if cond == "Corto Plazo":
+        assert r.q_p == pytest.approx(900)
+
+
+@pytest.mark.parametrize("cu,h,lim", [(120,0,None), (50,0,300),
+                                      (50,.5,675), (50,1,1200)])
+def test_511_contraste(cu,h,lim):
+    r = calcular_pilote([fino(10+h,100), fino(10,cu,nombre="B")],
+                        Geometria(diametro=1),10,conf())
+    base = 9*((2+h)*100+(2-h)*cu)/4
+    assert r.q_p_sin_limite == pytest.approx(base)
+    assert r.q_limite_511 == lim
+    assert r.q_p == pytest.approx(min(base,lim) if lim else base)
+
+
+def test_511_gobierna_segunda_capa():
+    r = calcular_pilote([fino(10,100), fino(.5,70,nombre="B"),
+                         fino(10,10,nombre="C")], Geometria(diametro=1),10,conf())
+    assert r.q_p == pytest.approx(135)
+    assert r.q_limite_511 == pytest.approx(135)

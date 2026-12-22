@@ -62,7 +62,7 @@ Los datos iniciales de la pantalla son **sintéticos** y solo sirven para aprend
 
 | N.º seleccionado | Implementación | Alcance y cautelas |
 |---|---|---|
-| 1 | Límite de punta ante capas finas inferiores: `qp ≤ 6(1+H/D)² cu` (5.11). | Considera los estratos finos **reconocidos** bajo la punta y adopta el límite más restrictivo; no extrapola más allá del sondeo. |
+| 1 | Límite de punta ante capas finas inferiores: `qp ≤ 6(1+H/D)² cu` (5.11). | Compara cu en contactos entre finos comparables y evalúa por prudencia las transiciones inciertas hacia finos (véase NOTAS_TECNICAS.md). Adopta el límite más restrictivo; no extrapola más allá del sondeo. |
 | 5 | Límite del fuste drenado: **120 kPa granular**, **100 kPa fino**. | Tipo de suelo independiente de condición de cálculo, sin detectar tipo a partir de `cu=0`. |
 | 6 | `φ` equivalente ponderado sobre **6D/3D** para punta drenada, `cu` equivalente sobre **2D/2D** para punta fina sin drenaje. | Para mezclas de unidades drenadas y finas sin drenaje en una misma ventana se adopta una **cota conservadora** y se emite aviso: criterio de ingeniería **no definido textualmente por el CTE**. |
 | 7 | `γR` automático tabla 2.1: 3,0 a largo plazo/mezcla, 2,0 para modelo íntegramente corto plazo; extraordinaria 2,0. | El valor manual exige justificación escrita. No se generan automáticamente los dos escenarios de suelos finos. |

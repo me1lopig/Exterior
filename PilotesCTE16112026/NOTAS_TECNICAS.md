@@ -20,7 +20,10 @@
 - Para la punta de hormigón `fp=2,5` se mantiene la tipología original perforado in situ; para hincado `fp=3`. En tipo de suelo granular el programa requiere modelo drenado.
 - En condiciones persistentes/transitorias si la estratigrafía integra zonas a corto y largo plazo se adopta **γR=3,0**; el uso de γR=2,0 solo se aplica automáticamente si todas las unidades responden al modelo a corto plazo. Esto **no sustituye** la comprobación de situaciones de dimensionado completas.
 - Para RN el factor de acción por defecto 1,0 se considera únicamente un valor de análisis; el usuario debe verificar si corresponde a la combinación del proyecto.
-- El límite por capa cohesiva inferior se evalúa sobre las unidades finas que empiezan debajo de la punta y que han sido declaradas en el sondeo, sin establecer un umbral inventado de "arcilla blanda". El mínimo de (5.11) gobierna solo si reduce qp.
+- DB-SE-C 5.3.4.1.2(5). El criterio operativo de detección es una hipótesis del programa. La norma no fija este algoritmo. Se comparan unidades adyacentes en cada contacto del perfil reconocido desde la punta (tolerancia geométrica 1e-9 m, H=0 en contacto). Para F.30/F.32 se conserva la asignación al estrato inferior.
+- Entre finos en corto plazo, o en largo plazo con igual φ, se evalúa 5.11 si disminuye cu respecto a la unidad inmediatamente superior. No se fija un porcentaje de contraste. Subdividir una unidad idéntica no genera límites adicionales. El valor de cu por sí solo no caracteriza la resistencia drenada.
+- Ante un fino bajo granular, cambio de régimen o distinto φ drenado se mantiene el límite preventivo con aviso de revisión. Confirmar la naturaleza arcillosa y la debilidad real, especialmente en perfiles alternantes o con penetración incipiente en un nivel blando. Un contacto ya atravesado fuera de tolerancia queda fuera de esta comprobación.
+- Se toma el mínimo de qp inicial y los límites evaluados, sin extrapolar. Ejemplo de regresión: D=0,60 m, L=10 m, cu uniforme de 100 kPa, corto plazo. Con y sin división en la punta se obtienen 900 kPa. Con cu inferior de 50 kPa y H=0 el límite es 300 kPa.
 
 ## No implementado en esta versión
 

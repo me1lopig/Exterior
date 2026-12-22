@@ -78,6 +78,7 @@ def _formatear_detalle(rows:list[dict],decimales=2):
         vals=[]
         for c in cab:
             v=row.get(c,"")
+            if v is None: v=""
             vals.append(f"{v:.{decimales}f}" if isinstance(v,float) else str(v))
         filas.append(vals)
     return cab,filas
@@ -129,7 +130,7 @@ def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
         "F.30: qp = fp·σ'v(punta)·Nq (máximo 20 MPa). Parámetro φ equivalente ponderado por espesor en 6D/3D.",
         "F.32: qp = 9·cu equivalente. Para punta fina sin drenaje, cu ponderado en 2D/2D.",
         "Terreno mixto dentro de la ventana: cota conservadora por el otro tipo de suelo; hipótesis de ingeniería no textualmente prescrita por el CTE. Revisar en proyecto.",
-        "5.11: qp ≤ 6·(1+H/D)²·cu del estrato fino inferior; se aplica el mínimo de los límites de capas inferiores reconocidas.",
+        "5.11: qp ≤ 6·(1+H/D)²·cu del estrato fino inferior; se evalúan descensos de cu entre finos comparables y, por prudencia, transiciones inciertas. Se adopta el mínimo con qp inicial.",
         "F.31: τf = min(σ'v·Kf·f·tgφ, 120 kPa en granular / 100 kPa en fino drenado). F.33: τf = 100cu/(100+cu).",
         "El fuste se integra por tramos de σ'v y por cambios de estrato, NF y zonas de fricción; no se extrapola por debajo del sondeo.",
         "5.2.2 (5.4): RN opcional = ∫β·σ'v·p dz en el intervalo definido; se elimina allí el fuste resistente para evitar doble cómputo. La zona de asiento relativo debe justificarse externamente.",
@@ -174,7 +175,7 @@ def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
         ["Área punta",f"{r.seccion.area_punta:.4f} m²"],["Área estructural",f"{r.seccion.area_estructural:.4f} m²"],
         ["Perímetro fuste",f"{r.seccion.perimetro_fuste:.4f} m"],
         ["qp antes de 5.11",f"{r.q_p_sin_limite:.1f} kPa"],
-        ["Límite 5.11", "No aplicable (sin capas inferiores finas)" if r.q_limite_511 is None else f"{r.q_limite_511:.1f} kPa"],
+        ["Límite 5.11", "Sin contactos candidatos en el perfil" if r.q_limite_511 is None else f"{r.q_limite_511:.1f} kPa"],
         ["qp adoptado",f"{r.q_p:.1f} kPa"],
         ["Rpk",f"{r.r_pk:.2f} kN"],["Rfk",f"{r.r_fk:.2f} kN"],
         ["Rck",f"{r.r_ck:.2f} kN"],["Rcd",f"{r.r_cd:.2f} kN"],

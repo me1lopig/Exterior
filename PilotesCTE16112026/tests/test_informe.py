@@ -31,3 +31,16 @@ def test_word_incluye_columnas_nd():
     doc=Document(io.BytesIO(out))
     texto='\n'.join(c.text for t in doc.tables for row in t.rows for c in row.cells)
     assert '1.00 m' in texto and 'N/D' in texto
+
+
+def test_word_511_contacto_incierto():
+    e = [Estrato("Arena",10,18,20,"Granular","Largo Plazo",0,30),
+         Estrato("Arcilla",10,18,20,"Fino","Corto Plazo",20,0)]
+    cfg = Configuracion(nivel_freatico=None,fuste_nulo=0)
+    r = calcular_pilote(e,Geometria(diametro=1),10,cfg)
+    out = generar_informe(e,cfg,"Persistente/transitoria","Tabla 2.1",
+                          r.seccion.descripcion,[r],r,[],{})
+    doc = Document(io.BytesIO(out))
+    texto = " ".join(c.text for t in doc.tables for row in t.rows for c in row.cells)
+    assert "H=0 m, D=1 m" in texto and "120.0 kPa" in texto
+    assert any("Revisar la transición" in p.text for p in doc.paragraphs)

@@ -370,21 +370,33 @@ def punta(estratos: list[Estrato], seccion:Seccion, L:float, cfg:Configuracion):
             qp=min(qp,min(9*e.cu for e in capas_cortas))
             avisos.append("Transición de suelo en 6D/3D: resistencia acotada por unidad fina no drenada; criterio conservador no explicitado por el CTE.")
     qp_sin=qp
-    limites=[]
-    # 5.11 se aplica a niveles finos por DEBAJO de punta (no al mismo estrato portante).
-    for top,bot,e in capas_con_cotas(estratos):
-        if e.tipo=="Fino" and top>=L-1e-9:
-            h=max(0.0,top-L)
-            limite=6*(1+h/D)**2*e.cu
-            limites.append((limite,e.nombre,h,e.cu))
-    q_lim=min([c[0] for c in limites], default=None)
+    # El contacto se evalúa por ambos lados, independientemente de estrato_en.
+    limites = []
+    capas = list(capas_con_cotas(estratos))
+    for (_, _, superior), (top, _, e) in zip(capas, capas[1:]):
+        if e.tipo != "Fino" or top < L - 1e-9:
+            continue
+        h = 0.0 if abs(top - L) <= 1e-9 else top - L
+        comparable = (superior.tipo == "Fino" and superior.condicion == e.condicion
+                      and (e.condicion == "Corto Plazo" or superior.phi == e.phi))
+        evaluar = not comparable or e.cu < superior.cu
+        if not comparable:
+            avisos.append(f"5.11 en {e.nombre}: contraste no resuelto por cu. "
+                          "Se evalúa por prudencia. Revisar la transición geotécnica.")
+        motivo = ("contraste incierto" if not comparable else
+                  f"cu superior={superior.cu:g} kPa, " + ("descenso" if evaluar else "sin descenso"))
+        detalle.append({"Estrato":e.nombre, "Entorno":"5.11 evaluada" if evaluar else "5.11 descartada",
+                        "Peso (m)":None, "Parámetro":f"cu (kPa), H={h:.4g} m, {motivo}", "Valor":e.cu})
+        if evaluar:
+            limite = 6*(1+h/D)**2*e.cu
+            limites.append(limite)
+            detalle.append({"Estrato":e.nombre, "Entorno":"5.11 inferior", "Peso (m)":None,
+                            "Parámetro":f"qp límite (kPa), H={h:.4g} m, D={D:.4g} m", "Valor":limite})
+    q_lim = min(limites, default=None)
     if q_lim is not None:
-        qp=min(qp,q_lim)
-        for lim,name,h,cu in limites:
-            detalle.append({"Estrato":name,"Entorno":"5.11 inferior","Peso (m)":h,
-                            "Parámetro":"qp límite (kPa)","Valor":lim})
-        if qp < qp_sin-1e-8:
-            avisos.append("Aplicada la limitación de punta por capa cohesiva blanda inferior, CTE 5.11.")
+        qp = min(qp_sin, q_lim)
+        if qp < qp_sin:
+            avisos.append("La expresión 5.11 limita la resistencia de punta.")
     return qp_sin,max(0.0,qp),q_lim,detalle,avisos
 
 
