@@ -21,12 +21,13 @@ class FakeStreamlit:
     def __exit__(self,*a):return False
     def __getattr__(self,name):
         if name in ('set_page_config','title','caption','warning','info','header','subheader','markdown',
-                    'success','error','metric','write','dataframe','plotly_chart','download_button'):
+                    'image','success','error','metric','write','dataframe','plotly_chart','download_button'):
             def meth(*a,**kw):
                 self.events.append(name)
             return meth
         raise AttributeError(name)
 
+    def color_picker(self,label,value,**kw):return value
     def columns(self,n):return [self]*n
     def tabs(self,labels):return [self]*len(labels)
     def checkbox(self,*a,**kw):return kw.get('value',False)
@@ -112,3 +113,27 @@ def test_tope_admisible_y_marca_sin_redondear(monkeypatch):
     assert round(tabla.iat[0,0],2)==628.32
     assert mod._estilo_admisible(tabla,marcas).data.iloc[:,0].tolist()==[
         '628.32','628','628 · TE','528 · TE','N/D']
+
+
+def test_perfil_grafico_word_y_ventanas(monkeypatch):
+    from io import BytesIO
+    from zipfile import ZipFile
+    from pilotes_cte.core import calcular_pilote
+    fake=FakeStreamlit()
+    monkeypatch.setitem(sys.modules,'streamlit',fake)
+    spec=importlib.util.spec_from_file_location('app_perfil',pathlib.Path(__file__).parents[1]/'app.py')
+    mod=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    es=mod.desde_tabla(mod.df_ejemplo())
+    cfg=mod.Configuracion()
+    estilos=mod.automaticos(es)
+    estilos['UG-01']=('#337788','Arcilla')
+    assert mod._estres_plot(es,cfg,estilos).layout.shapes[0].fillcolor=='#337788'
+    for L,limites in [(5,(3,7,'2D/2D')),(12.5,(6.5,15.5,'6D/3D'))]:
+        r=calcular_pilote(es,mod.Geometria(diametro=1),L,cfg)
+        assert mod.ventana(r)==limites
+        assert len(mod._bulbo_plot(es,cfg,r,estilos).data)==len(es)
+    png=mod.imagen_perfil(es,cfg,r,estilos)
+    doc=mod.generar_informe(es,cfg,'Persistente/transitoria','Tabla 2.1','Pilote',[r],r,[],{},estilos=estilos)
+    with ZipFile(BytesIO(doc)) as z:
+        assert any(z.read(n)==png for n in z.namelist() if n.startswith('word/media/'))

@@ -11,6 +11,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from matplotlib.figure import Figure
 
+from .perfil import automaticos, imagen_perfil
 from .core import Configuracion, Estrato, Resultado, perfil_tensiones, NORMA
 
 
@@ -30,7 +31,7 @@ def _tabla(doc: Document, cabeceras: list[str], filas: list[list[str]], tam=8) -
                 for run in p.runs: run.font.size=Pt(tam)
 
 
-def _imagen_tensiones(estratos:list[Estrato],cfg:Configuracion)->io.BytesIO:
+def _imagen_tensiones(estratos:list[Estrato],cfg:Configuracion,estilos)->io.BytesIO:
     zs,sv,u,se=perfil_tensiones(estratos,cfg.nivel_freatico,paso=.25)
     fig=Figure(figsize=(8.3,4.6),dpi=125)
     ax=fig.subplots()
@@ -39,6 +40,7 @@ def _imagen_tensiones(estratos:list[Estrato],cfg:Configuracion)->io.BytesIO:
     ax.plot(se,zs,label="σ'v efectiva")
     y=0.
     for e in estratos:
+        ax.axhspan(y,y+e.espesor,color=estilos[e.nombre][0],alpha=.35)
         ax.axhline(y,linewidth=.5,color="gray",alpha=.7)
         y+=e.espesor
     ax.axhline(y,linewidth=.5,color="gray",alpha=.7)
@@ -86,7 +88,8 @@ def _formatear_detalle(rows:list[dict],decimales=2):
 
 def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
                     motivo_gamma:str,geo_desc:str,resultados:list[Resultado],
-                    auditoria:Resultado,errores:list[dict],metadatos:dict|None=None)->bytes:
+                    auditoria:Resultado,errores:list[dict],metadatos:dict|None=None,estilos=None)->bytes:
+    estilos = estilos or automaticos(estratos)
     if not resultados:
         raise ValueError("No hay resultados calculables para memoria Word.")
     info=metadatos or {}
@@ -141,7 +144,7 @@ def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
 
     doc.add_heading("4. Tensiones verticales y nivel freático",1)
     zs,sv,u,se=perfil_tensiones(estratos,cfg.nivel_freatico,paso=.2)
-    doc.add_picture(_imagen_tensiones(estratos,cfg),width=Cm(16))
+    doc.add_picture(_imagen_tensiones(estratos,cfg,estilos),width=Cm(16))
     valores=[];prof_total=sum(e.espesor for e in estratos)
     zshow={0.,prof_total}
     acum=0
@@ -172,6 +175,7 @@ def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
 
     doc.add_heading("6. Auditoría detallada de una combinación",1)
     r=auditoria
+    doc.add_picture(io.BytesIO(imagen_perfil(estratos,cfg,r,estilos)),width=Cm(16))
     _tabla(doc,["Magnitud","Resultado"],[
         ["Longitud",f"{r.longitud:.2f} m"],["Diámetro equivalente",f"{r.diametro:.3f} m"],
         ["Área punta",f"{r.seccion.area_punta:.4f} m²"],["Área estructural",f"{r.seccion.area_estructural:.4f} m²"],

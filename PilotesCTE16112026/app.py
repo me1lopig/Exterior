@@ -22,6 +22,7 @@ from pilotes_cte.core import (
     perfil_tensiones, seleccionar_gamma, tensiones,
 )
 from pilotes_cte.report import generar_informe
+from pilotes_cte.perfil import automaticos, imagen_perfil, TRAMAS, ventana
 
 VERSION="3.0.0"
 
@@ -90,7 +91,7 @@ def _tabla_pivot(resultados,diametros,longitudes,campo):
                         columns=[f"D eq={x:.3f} m" for x in diametros])
 
 
-def _estres_plot(estratos,cfg):
+def _estres_plot(estratos,cfg,estilos):
     zs,sv,u,se=perfil_tensiones(estratos,cfg.nivel_freatico)
     fig=go.Figure()
     for x,n,color in ((sv,"Tensión vertical total σv","black"),
@@ -98,9 +99,8 @@ def _estres_plot(estratos,cfg):
                       (se,"Tensión efectiva σ'v","#be4545")):
         fig.add_trace(go.Scatter(x=x,y=zs,name=n,line=dict(color=color,width=2)))
     top=0.
-    colors=["#eaf4fb","#f4f0fa","#f5eee5","#e8f3ee"]
     for i,e in enumerate(estratos):
-        fig.add_hrect(y0=top,y1=top+e.espesor,fillcolor=colors[i%4],opacity=.35,
+        fig.add_hrect(y0=top,y1=top+e.espesor,fillcolor=estilos[e.nombre][0],opacity=.35,layer="below",
                       annotation_text=e.nombre,annotation_position="top left",line_width=0)
         top+=e.espesor
     if cfg.nivel_freatico is not None:
@@ -144,19 +144,38 @@ def _estilo_admisible(tabla, marcas):
     return textos.style.apply(lambda _: estilos, axis=None)
 
 
-def _bulbo_plot(estratos,cfg,r):
+def _tabla_colores(df, estilos):
+    def fondo(nombre):
+        if nombre not in estilos:
+            return ""
+        color = estilos[nombre][0]
+        rgb = [int(color[i:i+2],16) for i in (1,3,5)]
+        texto = "#142333" if sum(x*y for x,y in zip(rgb,(.299,.587,.114)))>145 else "#ffffff"
+        return f"background-color:{color};color:{texto}"
+    return df.style.apply(lambda col: col.map(fondo),subset=["Estrato"])
+
+
+def _bulbo_plot(estratos,cfg,r,estilos):
     D=r.diametro;L=r.longitud
     fig=go.Figure()
     top=0
-    colores=["#eaf4fb","#f4f0fa","#f5eee5","#e8f3ee"]
+    inicio,fin,_ = ventana(r)
+    aportes = {f["Estrato"]:f for f in r.aportes_punta}
     for i,e in enumerate(estratos):
-        fig.add_hrect(y0=top,y1=top+e.espesor,fillcolor=colores[i%4],opacity=.7,
+        fig.add_hrect(y0=top,y1=top+e.espesor,fillcolor=estilos[e.nombre][0],opacity=.7,layer="below",
                       annotation_text=e.nombre,annotation_position="top left")
+        datos = aportes.get(e.nombre)
+        texto = (f"{datos['h (m)']:.2f} m · {datos['Peso (%)']:.1f} %<br>"
+                 f"qp local {datos['qp local (kPa)']:.1f} kPa · Aporte {datos['Aporte (kPa)']:.1f} kPa"
+                 if datos else "Fuera del intervalo de punta")
+        fig.add_scatter(x=[-2*D],y=[top+e.espesor/2],mode="markers",marker_color="#18334a",
+                        hovertemplate=e.nombre+"<br>"+texto+"<extra></extra>")
         top+=e.espesor
     fig.add_shape(type="rect",x0=-D/2,x1=D/2,y0=0,y1=L,
                   fillcolor="#b6bcc3",line=dict(color="black",width=2))
-    fig.add_shape(type="rect",x0=-1.4*D,x1=1.4*D,y0=max(0,L-6*D),y1=L+3*D,
-                  line=dict(color="#ba3434",dash="dash",width=2),fillcolor="rgba(202,66,66,0.13)")
+    for a,b,color in [(inicio,L,"#006A58"),(L,fin,"#1556A2")]:
+        fig.add_shape(type="rect",x0=-1.4*D,x1=1.4*D,y0=a,y1=b,
+                      line=dict(color=color,dash="dash",width=2),fillcolor=color,opacity=.25)
     fig.add_hline(y=L,line_color="black",annotation_text="Punta")
     fig.add_hline(y=top,line_dash="dash",annotation_text="Fin del sondeo")
     if cfg.nivel_freatico is not None:
@@ -290,6 +309,17 @@ def main():
     try:
         estratos=desde_tabla(df.reset_index(drop=True))
         ztotal=comprobar_estratos(estratos)
+        estilos = automaticos(estratos)
+        with tabs[0]:
+            st.markdown("**Color y litología gráfica por unidad**")
+            st.caption("La trama es ilustrativa. Cambiarla no modifica el tipo de suelo ni el cálculo.")
+            for i,e in enumerate(estratos):
+                if i % 4 == 0:
+                    columnas = st.columns(4)
+                col = columnas[i % 4]
+                color = col.color_picker(e.nombre, value=estilos[e.nombre][0], key="color_"+e.nombre)
+                lit = col.selectbox("Trama · "+e.nombre, list(TRAMAS), key="trama_"+e.nombre)
+                estilos[e.nombre] = (color,lit)
         comprobar_nf(zw,ztotal)
         if sigma_tope<=0:raise ErrorDatos("El tope axial calculado no es positivo; revise fck y fp.")
         gamma,motivo_gamma=seleccionar_gamma(estratos,situacion,gamma_manual,justificacion)
@@ -366,7 +396,7 @@ def main():
     st.sidebar.success(f"{len(resultados)} combinaciones calculadas; {len(errs)} N/D")
 
     with tabs[1]:
-        st.plotly_chart(_estres_plot(estratos,cfg),use_container_width=True)
+        st.plotly_chart(_estres_plot(estratos,cfg,estilos),use_container_width=True)
         zconsulta=st.number_input("Consulta puntual z (m)",min_value=0.,max_value=float(ztotal),
                                   value=float(min(ztotal,zw if zw is not None else 0.)),step=.1)
         v=tensiones(zconsulta,estratos,zw)
@@ -424,12 +454,20 @@ def main():
         st.write(f"**Carga admisible orientativa:** {r.r_cabeza_orientativa:,.1f} kN · "
                  f"**Tope axial simplificado:** {r.r_estructural:,.1f} kN · Gobierno: {r.control}")
         for mensaje in r.observaciones:st.warning(mensaje)
-        st.plotly_chart(_bulbo_plot(estratos,cfg,r),use_container_width=True)
+        firma_grafica = _firma([firma, estilos, sel])
+        if st.session_state.get("firma_grafica") != firma_grafica:
+            st.session_state.word_buffer_v3 = None
+            st.session_state.firma_grafica = firma_grafica
+        png = imagen_perfil(estratos,cfg,r,estilos)
+        st.image(png,use_column_width=True)
+        st.download_button("Descargar perfil PNG",png,file_name="Pilote_Auditoria.png",mime="image/png")
+        if st.checkbox("Ver sección interactiva",value=False):
+            st.plotly_chart(_bulbo_plot(estratos,cfg,r,estilos),use_container_width=True)
         for title,rows in (("Promedio y límites de punta",[f for f in r.detalles_punta if "Fórmula" not in f]),
                            ("Fuste positivo",r.detalles_fuste),
                            ("Rozamiento negativo",r.detalles_rn)):
             st.markdown(f"**{title}**")
-            if rows:st.dataframe(pd.DataFrame(rows),use_container_width=True)
+            if rows:st.dataframe(_tabla_colores(pd.DataFrame(rows),estilos),use_container_width=True)
             else:st.caption("Sin tramos.")
         if errs:
             st.subheader("Combinaciones N/D y causas")
@@ -441,7 +479,7 @@ def main():
         i = st.selectbox("Combinación de punta", options=range(len(ids)),
                          format_func=lambda j:ids[j], key="punta_b")
         caso_b = valores[i]
-        st.dataframe(pd.DataFrame(caso_b.aportes_punta),use_container_width=True)
+        st.dataframe(_tabla_colores(pd.DataFrame(caso_b.aportes_punta),estilos),use_container_width=True)
         media = math.fsum(f["Aporte (kPa)"] for f in caso_b.aportes_punta)
         st.write(f"Media: {media:.2f} kPa · Antes de 5.11: {caso_b.q_p_sin_limite:.2f} kPa · "
                  f"Adoptada: {caso_b.q_p:.2f} kPa")
@@ -460,7 +498,7 @@ def main():
             d.metric("Acción de cálculo Fneg,d", f"{caso.rn_d:.2f} kN")
             if caso.detalles_rn:
                 st.markdown("**Desglose por tramos**")
-                st.dataframe(pd.DataFrame(caso.detalles_rn).rename(columns={"Fneg (kN)":"Fneg,k (kN)"}),
+                st.dataframe(_tabla_colores(pd.DataFrame(caso.detalles_rn).rename(columns={"Fneg (kN)":"Fneg,k (kN)"}),estilos),
                              use_container_width=True)
             else:
                 st.info("El intervalo seleccionado no intersecta el fuste de este pilote.")
@@ -497,7 +535,7 @@ def main():
                     seleccion=st.session_state.get("resultado_aud_v3",resultados[0])
                     geo_desc=seleccion.seccion.descripcion
                     doc=generar_informe(estratos,cfg,situacion,motivo_gamma,geo_desc,resultados,
-                                        seleccion,errs,{"proyecto":proyecto,"sondeo":sondeo})
+                                        seleccion,errs,{"proyecto":proyecto,"sondeo":sondeo},estilos=estilos)
                     st.session_state.word_buffer_v3=doc
                 except Exception as exc:
                     st.error(f"No se pudo generar la memoria: {exc}")
