@@ -18,11 +18,10 @@ import streamlit as st
 
 from pilotes_cte.core import (
     CLASES_RN, Configuracion, ErrorDatos, Estrato, Geometria,
-    comprobar_carga_axial, comprobar_estratos, comprobar_nf, crear_seccion, matriz_calculo,
+    comprobar_estratos, comprobar_nf, crear_seccion, matriz_calculo,
     perfil_tensiones, seleccionar_gamma, tensiones,
 )
 from pilotes_cte.report import generar_informe
-from pilotes_cte.perfil import automaticos, imagen_perfil, TRAMAS, ventana
 
 VERSION="3.0.0"
 
@@ -91,7 +90,7 @@ def _tabla_pivot(resultados,diametros,longitudes,campo):
                         columns=[f"D eq={x:.3f} m" for x in diametros])
 
 
-def _estres_plot(estratos,cfg,estilos):
+def _estres_plot(estratos,cfg):
     zs,sv,u,se=perfil_tensiones(estratos,cfg.nivel_freatico)
     fig=go.Figure()
     for x,n,color in ((sv,"Tensión vertical total σv","black"),
@@ -99,8 +98,9 @@ def _estres_plot(estratos,cfg,estilos):
                       (se,"Tensión efectiva σ'v","#be4545")):
         fig.add_trace(go.Scatter(x=x,y=zs,name=n,line=dict(color=color,width=2)))
     top=0.
+    colors=["#eaf4fb","#f4f0fa","#f5eee5","#e8f3ee"]
     for i,e in enumerate(estratos):
-        fig.add_hrect(y0=top,y1=top+e.espesor,fillcolor=estilos[e.nombre][0],opacity=.35,layer="below",
+        fig.add_hrect(y0=top,y1=top+e.espesor,fillcolor=colors[i%4],opacity=.35,
                       annotation_text=e.nombre,annotation_position="top left",line_width=0)
         top+=e.espesor
     if cfg.nivel_freatico is not None:
@@ -112,70 +112,19 @@ def _estres_plot(estratos,cfg,estilos):
     return fig
 
 
-def _tabla_admisible(pivot, resultados, geos, longitudes, cfg):
-    """Tope bruto por sección y control real del motor, antes del redondeo."""
-    secciones = [crear_seccion(g) for g in geos]
-    topes = [s.area_estructural * cfg.sigma_tope_mpa * 1000 for s in secciones]
-    fila = pd.DataFrame([topes], index=["Tope estructural (kN)"], columns=pivot.columns)
-    tabla = pd.concat([fila, pivot])
-    clave = lambda l, d: (round(l, 6), round(d, 6))
-    gobierna = {clave(r.longitud, r.diametro) for r in resultados
-                if r.control == "Tope simplificado"}
-    marcas = [[clave(l, s.d_equivalente) in gobierna for s in secciones]
-              for l in longitudes]
-    return tabla, marcas
-
-
-def _estilo_admisible(tabla, marcas):
-    estilos = pd.DataFrame("", index=tabla.index, columns=tabla.columns)
-    estilos.iloc[0, :] = "background-color:#153951;color:#ffffff;font-weight:bold"
-    textos = pd.DataFrame("", index=tabla.index, columns=tabla.columns)
-    for i, fila in enumerate(marcas, 1):
-        for j, marcado in enumerate(fila):
-            valor = tabla.iat[i,j]
-            if pd.isna(valor):
-                textos.iat[i,j] = "N/D"
-            elif marcado:
-                textos.iat[i,j] = f"{valor:.0f} · TE"
-                estilos.iat[i,j] = "background-color:#ffe4ad;color:#683700;font-weight:bold"
-            else:
-                textos.iat[i,j] = f"{valor:.0f}"
-    textos.iloc[0, :] = [f"{v:.2f}" for v in tabla.iloc[0]]
-    return textos.style.apply(lambda _: estilos, axis=None)
-
-
-def _tabla_colores(df, estilos):
-    def fondo(nombre):
-        if nombre not in estilos:
-            return ""
-        color = estilos[nombre][0]
-        rgb = [int(color[i:i+2],16) for i in (1,3,5)]
-        texto = "#142333" if sum(x*y for x,y in zip(rgb,(.299,.587,.114)))>145 else "#ffffff"
-        return f"background-color:{color};color:{texto}"
-    return df.style.apply(lambda col: col.map(fondo),subset=["Estrato"])
-
-
-def _bulbo_plot(estratos,cfg,r,estilos):
+def _bulbo_plot(estratos,cfg,r):
     D=r.diametro;L=r.longitud
     fig=go.Figure()
     top=0
-    inicio,fin,_ = ventana(r)
-    aportes = {f["Estrato"]:f for f in r.aportes_punta}
+    colores=["#eaf4fb","#f4f0fa","#f5eee5","#e8f3ee"]
     for i,e in enumerate(estratos):
-        fig.add_hrect(y0=top,y1=top+e.espesor,fillcolor=estilos[e.nombre][0],opacity=.7,layer="below",
+        fig.add_hrect(y0=top,y1=top+e.espesor,fillcolor=colores[i%4],opacity=.7,
                       annotation_text=e.nombre,annotation_position="top left")
-        datos = aportes.get(e.nombre)
-        texto = (f"{datos['h (m)']:.2f} m · {datos['Peso (%)']:.1f} %<br>"
-                 f"qp local {datos['qp local (kPa)']:.1f} kPa · Aporte {datos['Aporte (kPa)']:.1f} kPa"
-                 if datos else "Fuera del intervalo de punta")
-        fig.add_scatter(x=[-2*D],y=[top+e.espesor/2],mode="markers",marker_color="#18334a",
-                        hovertemplate=e.nombre+"<br>"+texto+"<extra></extra>")
         top+=e.espesor
     fig.add_shape(type="rect",x0=-D/2,x1=D/2,y0=0,y1=L,
                   fillcolor="#b6bcc3",line=dict(color="black",width=2))
-    for a,b,color in [(inicio,L,"#006A58"),(L,fin,"#1556A2")]:
-        fig.add_shape(type="rect",x0=-1.4*D,x1=1.4*D,y0=a,y1=b,
-                      line=dict(color=color,dash="dash",width=2),fillcolor=color,opacity=.25)
+    fig.add_shape(type="rect",x0=-1.4*D,x1=1.4*D,y0=max(0,L-6*D),y1=L+3*D,
+                  line=dict(color="#ba3434",dash="dash",width=2),fillcolor="rgba(202,66,66,0.13)")
     fig.add_hline(y=L,line_color="black",annotation_text="Punta")
     fig.add_hline(y=top,line_dash="dash",annotation_text="Fin del sondeo")
     if cfg.nivel_freatico is not None:
@@ -241,7 +190,6 @@ def main():
     zw=st.sidebar.number_input("Profundidad N.F. (m)",min_value=0.,value=3.,step=.5) if existe_nf else None
     if not existe_nf:
         st.sidebar.caption("Sin nivel freático: γ seco y u=0 hasta fondo del reconocimiento.")
-    st.sidebar.caption("γ seco se usa por encima del nivel freático: introduzca un peso específico representativo del estado natural, si procede.")
     z_nulo=st.sidebar.number_input("Fuste nulo (m)",min_value=0.,value=1.5,step=.5)
     rn_act=st.sidebar.checkbox("Activar rozamiento negativo (CTE 5.2.2)",value=False)
     rn_desde=rn_hasta=0.; factor_rn=1.
@@ -251,7 +199,7 @@ def main():
         rn_hasta=st.sidebar.number_input("RN hasta z (m)",min_value=0.,value=5.,step=.5)
         factor_rn=st.sidebar.number_input("Factor de acción Fneg,d / Fneg,k",min_value=.1,value=1.,step=.1,
                                           help="Valor supuesto; justificarlo mediante combinación de acciones del proyecto.")
-        st.sidebar.warning("La carga admisible es indicativa; no equivale a una verificación ELU.")
+        st.sidebar.warning("La capacidad neta de cabeza es indicativa; no equivale a una verificación ELU.")
 
     st.sidebar.header("3 · Geometría matricial")
     esp_tubo=.02;b=h=tf=tw=0.
@@ -290,8 +238,8 @@ def main():
     proyecto=st.sidebar.text_input("Proyecto",value="Estudio preliminar")
     sondeo=st.sidebar.text_input("Sondeo / perfil",value="Perfil de ejemplo")
 
-    tabs=st.tabs(["📋 Estratigrafía","🌊 Tensiones","⬇️ Rozamiento negativo","🔻 Punta","🟫 Fuste",
-                  "🌍 Resistencia total","🛑 Carga admisible","🔍 Auditoría","📖 Formulación e informe"])
+    tabs=st.tabs(["📋 Estratigrafía","🌊 Tensiones","🔻 Punta","🟫 Fuste",
+                  "🌍 Resistencia total","🛑 Capacidad de cabeza","🔍 Auditoría","📖 Formulación e informe"])
     with tabs[0]:
         st.subheader("Unidades geotécnicas")
         st.info("Los datos iniciales son **ficticios**, no representan un reconocimiento real. "
@@ -310,17 +258,6 @@ def main():
     try:
         estratos=desde_tabla(df.reset_index(drop=True))
         ztotal=comprobar_estratos(estratos)
-        estilos = automaticos(estratos)
-        with tabs[0]:
-            st.markdown("**Color y litología gráfica por unidad**")
-            st.caption("La trama es ilustrativa. Cambiarla no modifica el tipo de suelo ni el cálculo.")
-            for i,e in enumerate(estratos):
-                if i % 4 == 0:
-                    columnas = st.columns(4)
-                col = columnas[i % 4]
-                color = col.color_picker(e.nombre, value=estilos[e.nombre][0], key="color_"+e.nombre)
-                lit = col.selectbox("Trama · "+e.nombre, list(TRAMAS), key="trama_"+e.nombre)
-                estilos[e.nombre] = (color,lit)
         comprobar_nf(zw,ztotal)
         if sigma_tope<=0:raise ErrorDatos("El tope axial calculado no es positivo; revise fck y fp.")
         gamma,motivo_gamma=seleccionar_gamma(estratos,situacion,gamma_manual,justificacion)
@@ -360,7 +297,7 @@ def main():
     # La firma incluye datos, parámetros y contexto de informe; no persistir informes obsoletos.
     firma=None
     if not errores:
-        firma=_firma({"modelo_punta":"metodo-b-v1","estratos":[asdict(e) for e in estratos],
+        firma=_firma({"estratos":[asdict(e) for e in estratos],
                       "config":asdict(cfg),"geometrias":[asdict(g) for g in geos],
                       "longitudes":l_values,"situacion":situacion,"motivo_gamma":motivo_gamma,
                       "proyecto":proyecto,"sondeo":sondeo})
@@ -373,31 +310,21 @@ def main():
         st.session_state.firma_calculo=firma
         st.session_state.word_buffer_v3=None
 
-    with tabs[2]:
-        if not rn_act:
-            st.info("Rozamiento negativo desactivado. Actívelo en la barra lateral, defina el intervalo "
-                    "y complete la Clase RN de los estratos afectados en Estratigrafía.")
-        else:
-            st.caption(f"Intervalo solicitado: {rn_desde:g}–{rn_hasta:g} m · Factor Fneg,d / Fneg,k = {factor_rn:g}")
-            if errores or firma!=st.session_state.firma_calculo or not st.session_state.get("datos_resultados_v3"):
-                st.info("Revise la Clase RN de los estratos afectados y pulse Calcular matriz.")
-            elif not st.session_state.datos_resultados_v3[0]:
-                st.warning("No hay combinaciones válidas. Consulte Auditoría.")
     if errores or firma!=st.session_state.firma_calculo or not st.session_state.get("datos_resultados_v3"):
         with tabs[1]:st.info("Introduzca datos válidos y pulse **Calcular matriz**.")
-        with tabs[8]:st.info("La memoria se habilita tras calcular con los datos actuales.")
+        with tabs[7]:st.info("La memoria se habilita tras calcular con los datos actuales.")
         return
 
     resultados,errs=st.session_state.datos_resultados_v3
     if not resultados:
         with tabs[0]:st.error("Ninguna combinación calculable. Revise la profundidad del sondeo, bulbos y rango de RN.")
         if errs:
-            with tabs[7]:st.dataframe(pd.DataFrame(errs),use_container_width=True)
+            with tabs[6]:st.dataframe(pd.DataFrame(errs),use_container_width=True)
         return
     st.sidebar.success(f"{len(resultados)} combinaciones calculadas; {len(errs)} N/D")
 
     with tabs[1]:
-        st.plotly_chart(_estres_plot(estratos,cfg,estilos),use_container_width=True)
+        st.plotly_chart(_estres_plot(estratos,cfg),use_container_width=True)
         zconsulta=st.number_input("Consulta puntual z (m)",min_value=0.,max_value=float(ztotal),
                                   value=float(min(ztotal,zw if zw is not None else 0.)),step=.1)
         v=tensiones(zconsulta,estratos,zw)
@@ -405,39 +332,30 @@ def main():
         for c,n,x in zip(cols,["σv total","u intersticial","σ'v efectiva"],v):
             c.metric(n,f"{x:.2f} kPa")
 
-    mixtos = [f"L={r.longitud:g} m, D={r.diametro:g} m" for r in resultados if r.punta_mixta]
-    for tab,title,campo,color in ((tabs[3],"Resistencia característica por punta, Rpk","r_pk","Reds"),
-                                   (tabs[4],"Resistencia característica por fuste positivo, Rfk","r_fk","Oranges"),
-                                   (tabs[5],"Resistencia geotécnica de cálculo, Rcd = Rck/γR","r_cd","Greens"),
-                                   (tabs[6],"Carga admisible ORIENTATIVA, tras RN si procede","r_cabeza_orientativa","Blues")):
+    for tab,title,campo,color in ((tabs[2],"Resistencia característica por punta, Rpk","r_pk","Reds"),
+                                   (tabs[3],"Resistencia característica por fuste positivo, Rfk","r_fk","Oranges"),
+                                   (tabs[4],"Resistencia geotécnica de cálculo, Rcd = Rck/γR","r_cd","Greens"),
+                                   (tabs[5],"Capacidad de cabeza ORIENTATIVA, tras RN si procede","r_cabeza_orientativa","Blues")):
         with tab:
             st.subheader(title+" (kN)")
-            if mixtos and campo != "r_fk":
-                st.warning(f"{len(mixtos)} casos de punta mixta. Estimación preliminar por espesor, "
-                           "sin validación para dimensionar. Revise la auditoría.")
-                st.caption("Combinaciones afectadas: " + " · ".join(mixtos[:12]) +
-                           (" …" if len(mixtos) > 12 else ""))
             pivot=_tabla_pivot(resultados,d_values,l_values,campo)
-            if campo=="r_cabeza_orientativa":
-                pivot, marcas = _tabla_admisible(pivot, resultados, geos, l_values, cfg)
-                st.caption(f"Tope estructural = {cfg.sigma_tope_mpa:g} MPa × área estructural (m²) × 1.000. "
-                           "TE · El tope estructural gobierna en las celdas ámbar. "
-                           "La primera fila indica el tope bruto, sin descontar el rozamiento negativo.")
-                st.dataframe(_estilo_admisible(pivot, marcas), use_container_width=True)
-            else:
-                st.dataframe(pivot.style.background_gradient(cmap=color,axis=None).format("{:.0f}",na_rep="N/D"),
-                             use_container_width=True)
+            st.dataframe(pivot.style.background_gradient(cmap=color,axis=None).format("{:.0f}",na_rep="N/D"),
+                         use_container_width=True)
             if campo=="r_cabeza_orientativa":
                 st.warning("No constituye verificación ELU Ed≤Rd; el tope estructural es una simplificación. "
                            "El rozamiento negativo debe considerarse como acción y justificarse con los asientos relativos.")
                 data=pd.DataFrame([{"D eq":f"{r.diametro:.3f} m","L (m)":r.longitud,
-                                    "Carga admisible orientativa (kN)":r.r_cabeza_orientativa} for r in resultados])
-                st.plotly_chart(px.line(data,x="L (m)",y="Carga admisible orientativa (kN)",color="D eq",markers=True),
+                                    "R cabeza orientativa (kN)":r.r_cabeza_orientativa} for r in resultados])
+                st.plotly_chart(px.line(data,x="L (m)",y="R cabeza orientativa (kN)",color="D eq",markers=True),
                                 use_container_width=True)
+                if rn_act:
+                    neg=_tabla_pivot(resultados,d_values,l_values,"rn_d")
+                    st.subheader("Acción por rozamiento negativo Fneg,d (kN)")
+                    st.dataframe(neg.style.format("{:.0f}",na_rep="N/D"),use_container_width=True)
             st.download_button(f"Descargar matriz CSV · {campo}",pivot.to_csv(sep=";",decimal=",").encode("utf-8-sig"),
                                file_name=f"PilotesCTE_v3_{campo}.csv",mime="text/csv",key=f"desc_{campo}")
 
-    with tabs[7]:
+    with tabs[6]:
         st.subheader("Auditoría de una combinación")
         valores=sorted(resultados,key=lambda r:(r.diametro,r.longitud))
         ids=[f"L={r.longitud:.2f} m · D eq={r.diametro:.3f} m" for r in valores]
@@ -452,92 +370,27 @@ def main():
         st.write(f"**Punta qp:** {r.q_p:.1f} kPa (antes de 5.11: {r.q_p_sin_limite:.1f} kPa; "
                  f"límite 5.11: {r.q_limite_511:.1f} kPa)" if r.q_limite_511 is not None
                  else f"**Punta qp:** {r.q_p:.1f} kPa (sin límite 5.11 aplicable en el perfil)")
-        st.write(f"**Carga admisible orientativa:** {r.r_cabeza_orientativa:,.1f} kN · "
+        st.write(f"**Carga de cabeza orientativa:** {r.r_cabeza_orientativa:,.1f} kN · "
                  f"**Tope axial simplificado:** {r.r_estructural:,.1f} kN · Gobierno: {r.control}")
-        if rn_act:
-            st.write(f"**Margen firmado antes de carga de cabeza:** geotécnico {r.margen_geotecnico_rn:,.1f} kN · "
-                     f"tope simplificado {r.margen_estructural_rn:,.1f} kN")
-            if min(r.margen_geotecnico_rn, r.margen_estructural_rn) < 0:
-                st.error("El rozamiento negativo supera una resistencia incluso sin carga de cabeza.")
-        if st.checkbox("Comprobar una carga axial de cálculo", value=False):
-            st.caption("Ed es la compresión de cabeza de una combinación definida por el proyectista, sin incluir Fneg,d. "
-                       "No se generan combinaciones y esta comprobación no se incorpora al informe Word.")
-            ed = st.number_input("Carga de cabeza Ed sin rozamiento negativo (kN)", min_value=0., value=0., step=10.)
-            comprobacion = comprobar_carga_axial(r, ed)
-            st.write(f"Demanda Ed + Fneg,d = {comprobacion['demanda']:.1f} kN · "
-                     f"Margen geotécnico = {comprobacion['margen_geotecnico']:.1f} kN · "
-                     f"Margen frente al tope simplificado = {comprobacion['margen_tope']:.1f} kN")
-            if comprobacion['cumple_geotecnico']:
-                st.success("La demanda no supera Rcd para este escenario.")
-            else:
-                st.error("La demanda supera Rcd para este escenario.")
-            if not comprobacion['cumple_tope']:
-                st.error("La demanda supera el tope axial simplificado.")
-            st.warning("No es una verificación estructural completa ni sustituye las restantes comprobaciones del CTE.")
         for mensaje in r.observaciones:st.warning(mensaje)
-        firma_grafica = _firma([firma, estilos, sel])
-        if st.session_state.get("firma_grafica") != firma_grafica:
-            st.session_state.word_buffer_v3 = None
-            st.session_state.firma_grafica = firma_grafica
-        png = imagen_perfil(estratos,cfg,r,estilos)
-        st.image(png,use_column_width=True)
-        st.download_button("Descargar perfil PNG",png,file_name="Pilote_Auditoria.png",mime="image/png")
-        if st.checkbox("Ver sección interactiva",value=False):
-            st.plotly_chart(_bulbo_plot(estratos,cfg,r,estilos),use_container_width=True)
-        for title,rows in (("Promedio y límites de punta",[f for f in r.detalles_punta if "Fórmula" not in f]),
+        st.plotly_chart(_bulbo_plot(estratos,cfg,r),use_container_width=True)
+        for title,rows in (("Parámetros de punta",r.detalles_punta),
                            ("Fuste positivo",r.detalles_fuste),
                            ("Rozamiento negativo",r.detalles_rn)):
             st.markdown(f"**{title}**")
-            if rows:st.dataframe(_tabla_colores(pd.DataFrame(rows),estilos),use_container_width=True)
+            if rows:st.dataframe(pd.DataFrame(rows),use_container_width=True)
             else:st.caption("Sin tramos.")
         if errs:
             st.subheader("Combinaciones N/D y causas")
             st.dataframe(pd.DataFrame(errs),use_container_width=True)
 
-    with tabs[3]:
-        st.subheader("Método B · Aportaciones por estrato")
-        st.caption("Estimación por espesor. La media se calcula antes del tope inferior y de 5.11.")
-        i = st.selectbox("Combinación de punta", options=range(len(ids)),
-                         format_func=lambda j:ids[j], key="punta_b")
-        caso_b = valores[i]
-        st.dataframe(_tabla_colores(pd.DataFrame(caso_b.aportes_punta),estilos),use_container_width=True)
-        media = math.fsum(f["Aporte (kPa)"] for f in caso_b.aportes_punta)
-        st.write(f"Media: {media:.2f} kPa · Antes de 5.11: {caso_b.q_p_sin_limite:.2f} kPa · "
-                 f"Adoptada: {caso_b.q_p:.2f} kPa")
-    if rn_act:
-        with tabs[2]:
-            st.subheader("Acción descendente sobre el pilote")
-            st.caption("El motor excluye estos tramos del fuste positivo y descuenta Fneg,d al calcular "
-                       "la carga admisible. La matriz muestra N/D para combinaciones sin resultado.")
-            opciones = sorted(resultados, key=lambda x: (x.diametro, x.longitud))
-            idx = st.selectbox("Combinación para rozamiento negativo", options=range(len(opciones)),
-                               format_func=lambda i: f"D eq={opciones[i].diametro:.3f} m · L={opciones[i].longitud:.2f} m",
-                               key="combinacion_rn")
-            caso = opciones[idx]
-            k, d = st.columns(2)
-            k.metric("Acción característica Fneg,k", f"{caso.rn_k:.2f} kN")
-            d.metric("Acción de cálculo Fneg,d", f"{caso.rn_d:.2f} kN")
-            if caso.detalles_rn:
-                st.markdown("**Desglose por tramos**")
-                st.dataframe(_tabla_colores(pd.DataFrame(caso.detalles_rn).rename(columns={"Fneg (kN)":"Fneg,k (kN)"}),estilos),
-                             use_container_width=True)
-            else:
-                st.info("El intervalo seleccionado no intersecta el fuste de este pilote.")
-            for campo, nombre in (("rn_d","Fneg,d"), ("rn_k","Fneg,k")):
-                matriz = _tabla_pivot(resultados,d_values,l_values,campo)
-                st.markdown(f"**{nombre} por longitud y diámetro (kN)**")
-                st.dataframe(matriz.style.format("{:.2f}",na_rep="N/D"),use_container_width=True)
-                st.download_button(f"Descargar {nombre} en CSV",
-                                   matriz.to_csv(sep=";",decimal=",",na_rep="N/D").encode("utf-8-sig"),
-                                   file_name=f"PilotesCTE_{campo}.csv",mime="text/csv",key=f"desc_{campo}")
-
-    with tabs[8]:
+    with tabs[7]:
         st.subheader("Formulación y fuentes")
         st.markdown("""**CTE DB-SE-C (PDF oficial de 20-12-2019)**:
 
 - **Punta granular:** F.30, $q_p=f_p\\sigma'_{vp}N_q\\leq 20000\\,\\mathrm{kPa}$.
 - **Punta fina sin drenaje:** F.32, $q_p=9c_u$, con $c_u$ en entorno 2D/2D.
-- **Estratigrafía heterogénea:** 5.3.4.1.2, entorno 6D/3D, método B: suma de hᵢ·qpᵢ dividida por la suma de hᵢ.
+- **Estratigrafía heterogénea:** 5.3.4.1.2, entorno 6D/3D, homogeneización de parámetros.
 - **Arcilla blanda inferior:** 5.11, $q_p\\leq 6(1+H/D)^2c_u$.
 - **Fuste drenado:** F.31, $\\tau_f=\\sigma'_vK_ff\\tan\\phi$, tope 120 kPa granular / 100 kPa fino.
 - **Fuste fino sin drenaje:** F.33, $\\tau_f=100c_u/(100+c_u)$.
@@ -546,7 +399,7 @@ def main():
 
 [Consultar CTE DB-SE-C oficial](https://www.codigotecnico.org/pdf/Documentos/SE/DBSE-C.pdf).
 """)
-        st.caption("Los perfiles mixtos (suelo fino no drenado con granular/drenado en entorno de punta) promedian qp por espesor antes de los límites inferiores. "
+        st.caption("Los perfiles mixtos (suelo fino no drenado con granular/drenado en entorno de punta) utilizan una cota conservadora explícita. "
                    "No es un método de homogeneización mixto prescrito literalmente por el CTE.")
         st.markdown("**Memoria Word**: hipótesis, estratigrafía, tensiones, formulación, matrices, "
                     "auditoría por tramo, RN y limitaciones.")
@@ -556,7 +409,7 @@ def main():
                     seleccion=st.session_state.get("resultado_aud_v3",resultados[0])
                     geo_desc=seleccion.seccion.descripcion
                     doc=generar_informe(estratos,cfg,situacion,motivo_gamma,geo_desc,resultados,
-                                        seleccion,errs,{"proyecto":proyecto,"sondeo":sondeo},estilos=estilos)
+                                        seleccion,errs,{"proyecto":proyecto,"sondeo":sondeo})
                     st.session_state.word_buffer_v3=doc
                 except Exception as exc:
                     st.error(f"No se pudo generar la memoria: {exc}")
@@ -571,4 +424,3 @@ def main():
 
 if __name__=="__main__":
     main()
-

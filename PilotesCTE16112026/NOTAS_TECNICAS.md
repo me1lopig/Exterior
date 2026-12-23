@@ -5,7 +5,7 @@
 | Función | Fuente | Implementación | Tests | Revisión profesional |
 |---|---|---|---|---|
 | `tensiones`, `perfil_tensiones` | Geostática hidrostática | Suma exacta por estrato de σv, u, σ'v; z≤zsondeo | `test_nf_*`, `test_tension_*` | Hipótesis hidrogeológicas pendientes |
-| `punta` (granular) | DB-SE-C F.30, 5.3.4.1.2 | qp ponderada en 6D/3D, tope local 20 MPa | `test_f30_*` | Mezcla de materiales: advertencia |
+| `punta` (granular) | DB-SE-C F.30, 5.3.4.1.2 | φ ponderado en 6D/3D, qp tope 20 MPa | `test_f30_*` | Mezcla de materiales: advertencia |
 | `punta` (fino sin drenaje) | DB-SE-C F.32 | cu ponderado en 2D/2D, Np=9 | `test_f32_*` | Verificar representatividad de cu |
 | `punta` (capa inferior fina) | DB-SE-C 5.11 | qp≤6(1+H/D)²cu | `test_511_*` | Datos bajo punta deben ser reconocidos |
 | `fuste_y_negativo` | DB-SE-C F.31 y F.33 | Integración F31 por tramos; tope 100/120; F33 | `test_f31_*`, `test_f33_*` | Selección de modelo y escenarios |
@@ -16,15 +16,11 @@
 
 ## Hipótesis de implementación no directamente normativas
 
-- Método B. Media previa = Σ(hᵢ·qpᵢ)/Σhᵢ. Se recorta en superficie. Se calcula cada F.30 con su propio φ y la tensión efectiva de punta, limitando a 20 MPa antes de ponderar. Para F.32 se usa 9cu. La condición de punta fija la ventana (drenada 6D/3D, no drenada 2D/2D). Es una hipótesis de ingeniería que no sustituye el estudio separado de escenarios drenados y no drenados ni la verificación de capas débiles.
-- Se conserva el mínimo local para tramos de régimen distinto bajo la punta y después la comprobación 5.11. La entrada de una capa inferior o el cambio de material de apoyo aún pueden causar discontinuidades. Revisar expresamente los casos mixtos en Auditoría.
+- En transición dentro de la ventana activa de punta entre formulación drenada y no drenada, se calcula el modelo del material de apoyo y se adopta el menor entre dicha resistencia y la aportada por materiales de otro tipo presentes en la ventana. Esta **cota conservadora no equivale a un método mixto oficial del CTE**. Se indica en la auditoría.
 - Para la punta de hormigón `fp=2,5` se mantiene la tipología original perforado in situ; para hincado `fp=3`. En tipo de suelo granular el programa requiere modelo drenado.
 - En condiciones persistentes/transitorias si la estratigrafía integra zonas a corto y largo plazo se adopta **γR=3,0**; el uso de γR=2,0 solo se aplica automáticamente si todas las unidades responden al modelo a corto plazo. Esto **no sustituye** la comprobación de situaciones de dimensionado completas.
 - Para RN el factor de acción por defecto 1,0 se considera únicamente un valor de análisis; el usuario debe verificar si corresponde a la combinación del proyecto.
-- DB-SE-C 5.3.4.1.2(5). El criterio operativo de detección es una hipótesis del programa. La norma no fija este algoritmo. Se comparan unidades adyacentes en cada contacto del perfil reconocido desde la punta (tolerancia geométrica 1e-9 m, H=0 en contacto). Para F.30/F.32 se conserva la asignación al estrato inferior.
-- Entre finos en corto plazo, o en largo plazo con igual φ, se evalúa 5.11 si disminuye cu respecto a la unidad inmediatamente superior. No se fija un porcentaje de contraste. Subdividir una unidad idéntica no genera límites adicionales. El valor de cu por sí solo no caracteriza la resistencia drenada.
-- Ante un fino bajo granular, cambio de régimen o distinto φ drenado se mantiene el límite preventivo con aviso de revisión. Confirmar la naturaleza arcillosa y la debilidad real, especialmente en perfiles alternantes o con penetración incipiente en un nivel blando. Un contacto ya atravesado fuera de tolerancia queda fuera de esta comprobación.
-- Se toma el mínimo de qp inicial y los límites evaluados, sin extrapolar. Ejemplo de regresión: D=0,60 m, L=10 m, cu uniforme de 100 kPa, corto plazo. Con y sin división en la punta se obtienen 900 kPa. Con cu inferior de 50 kPa y H=0 el límite es 300 kPa.
+- El límite por capa cohesiva inferior se evalúa sobre las unidades finas que empiezan debajo de la punta y que han sido declaradas en el sondeo, sin establecer un umbral inventado de "arcilla blanda". El mínimo de (5.11) gobierna solo si reduce qp.
 
 ## No implementado en esta versión
 

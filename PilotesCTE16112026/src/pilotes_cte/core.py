@@ -87,25 +87,6 @@ class Resultado:
     detalles_rn: list[dict] = field(default_factory=list)
     observaciones: list[str] = field(default_factory=list)
 
-    @property
-    def margen_geotecnico_rn(self) -> float:
-        """Margen firmado (kN) antes de aplicar carga de cabeza."""
-        return self.r_cd - self.rn_d
-
-    @property
-    def margen_estructural_rn(self) -> float:
-        """Margen firmado (kN) respecto al tope axial simplificado."""
-        return self.r_estructural - self.rn_d
-
-
-    @property
-    def punta_mixta(self) -> bool:
-        return len({f["Fórmula"] for f in self.aportes_punta}) > 1
-
-    @property
-    def aportes_punta(self):
-        return [f for f in self.detalles_punta if "Fórmula" in f]
-
 
 def _finito(valor: float, nombre: str) -> float:
     try:
@@ -115,22 +96,6 @@ def _finito(valor: float, nombre: str) -> float:
     if not math.isfinite(x):
         raise ErrorDatos(f"{nombre}: no se admiten NaN ni infinitos.")
     return x
-
-
-def comprobar_carga_axial(resultado: Resultado, carga_cabeza_ed: float) -> dict:
-    """Comprueba una acción de cabeza de cálculo sin RN, en kN.
-
-    No genera combinaciones ni constituye una comprobación estructural completa.
-    """
-    carga = _finito(carga_cabeza_ed, "Carga de cabeza Ed")
-    if carga < 0:
-        raise ErrorDatos("La carga de cabeza debe ser de compresión, Ed ≥ 0 kN.")
-    demanda = carga + resultado.rn_d
-    return {"ed_cabeza": carga, "rn_d": resultado.rn_d, "demanda": demanda,
-            "margen_geotecnico": resultado.r_cd - demanda,
-            "margen_tope": resultado.r_estructural - demanda,
-            "cumple_geotecnico": demanda <= resultado.r_cd,
-            "cumple_tope": demanda <= resultado.r_estructural}
 
 
 def comprobar_estratos(estratos: list[Estrato]) -> float:
@@ -349,76 +314,77 @@ def _nq(phi: float) -> float:
 def punta(estratos: list[Estrato], seccion:Seccion, L:float, cfg:Configuracion):
     """Devuelve qp inicial, qp final, tope 5.11 y detalle/auditoría.
 
-    En perfiles mixtos se distingue la influencia superior de los límites inferiores.
+    Criterio explícito en perfiles mixtos: rama de estrato en punta y tope conservador
+    por el otro material dentro del entorno. No se proclama fórmula normativa exacta
+    para transiciones de material: queda avisado para revisión geotécnica.
     """
     D=seccion.d_equivalente
     tip=estrato_en(L,estratos)
     sv,u,sve=tensiones(L,estratos,cfg.nivel_freatico)
     detalle=[]; avisos=[]
-    corto = tip.condicion == "Corto Plazo"
-    a = max(0, L - (2 if corto else 6)*D)
-    b = L + (2 if corto else 3)*D
-    tramos = [(e, _superposicion(a,b,top,bot), top)
-              for top,bot,e in capas_con_cotas(estratos)]
-    espesor = math.fsum(h for _,h,_ in tramos)
-    if espesor <= 0 or espesor < b-a-1e-9:
-        raise ErrorDatos("Reconocimiento insuficiente para el promedio de punta.")
-    inferior = math.inf
-    for e,h,top in tramos:
-        if h <= 0:
-            continue
-        nd = e.condicion == "Corto Plazo"
-        local = 9*e.cu if nd else min(20000., cfg_to_fp(cfg)*max(0.,sve)*_nq(e.phi))
-        w = h/espesor
-        detalle.append({"Estrato":e.nombre, "Fórmula":"F.32" if nd else "F.30",
-                        "h (m)":h, "Peso (%)":100*w, "qp local (kPa)":local,
-                        "Aporte (kPa)":w*local})
-        if nd != corto and top >= L-1e-9 and b-top > 1e-9:
-            inferior = min(inferior, local)
-    qp = math.fsum(f["Aporte (kPa)"] for f in detalle)
-    mixto = len({f["Fórmula"] for f in detalle}) > 1
-    entorno = "2D/2D" if corto else "6D/3D"
-    detalle.append({"Estrato":"Método B","Entorno":entorno,"Peso (m)":espesor,
-                    "Parámetro":"qp medio antes de topes (kPa)","Valor":qp})
-    if corto and not mixto:
-        detalle.append({"Estrato":"Equivalente","Entorno":entorno,"Peso (m)":espesor,
-                        "Parámetro":"cu equivalente","Valor":qp/9})
-    if mixto:
-        avisos.append("Transición mixta: método B preliminar. Validar escenarios y estratos débiles antes de dimensionar.")
-    if math.isfinite(inferior):
-        detalle.append({"Estrato":"Inferior mixto","Entorno":entorno,"Peso (m)":None,
-                        "Parámetro":"Tope local (kPa)","Valor":inferior})
-        if inferior < qp:
-            avisos.append("El tope local inferior reduce la media del método B.")
-        qp = min(qp,inferior)
+    if tip.tipo=="Fino" and tip.condicion=="Corto Plazo":
+        a=max(0,L-2*D); b=L+2*D
+        aporte=0.0; h_fina=0.0; otros=[]
+        for top,bot,e in capas_con_cotas(estratos):
+            h=_superposicion(a,b,top,bot)
+            if h<=0: continue
+            if e.tipo=="Fino" and e.condicion=="Corto Plazo":
+                aporte+=h*e.cu; h_fina+=h
+                detalle.append({"Estrato":e.nombre,"Entorno":"2D/2D","Peso (m)":h,
+                                "Parámetro":"cu","Valor":e.cu})
+            else:
+                otros.append(e)
+                detalle.append({"Estrato":e.nombre,"Entorno":"2D/2D","Peso (m)":h,
+                                "Parámetro":"φ (mezcla)","Valor":e.phi})
+        if h_fina<=0:
+            raise ErrorDatos("Falta cu evaluable en el entorno 2D/2D.")
+        cu_eq=aporte/h_fina
+        qp=9*cu_eq
+        detalle.append({"Estrato":"Equivalente","Entorno":"F.32","Peso (m)":h_fina,
+                        "Parámetro":"cu equivalente","Valor":cu_eq})
+        if otros:
+            q_dren=min(min(cfg_to_fp(cfg)*max(0,sve)*_nq(e.phi),20000) for e in otros)
+            qp=min(qp,q_dren)
+            avisos.append("Transición de suelo en 2D/2D: tope conservador por unidad distinta; revisar modelo de heterogeneidad.")
+    else:
+        a=max(0,L-6*D);b=L+3*D
+        suma_phi=0.0; h_dren=0.0; capas_cortas=[]
+        for top,bot,e in capas_con_cotas(estratos):
+            h=_superposicion(a,b,top,bot)
+            if h<=0: continue
+            if e.condicion=="Largo Plazo":
+                suma_phi+=e.phi*h;h_dren+=h
+                detalle.append({"Estrato":e.nombre,"Entorno":"6D/3D","Peso (m)":h,
+                                "Parámetro":"φ","Valor":e.phi})
+            else:
+                capas_cortas.append(e)
+                detalle.append({"Estrato":e.nombre,"Entorno":"6D/3D","Peso (m)":h,
+                                "Parámetro":"cu (mezcla)","Valor":e.cu})
+        if h_dren<=0:
+            raise ErrorDatos("No hay ángulo de rozamiento en 6D/3D para la punta drenada.")
+        phi_eq=suma_phi/h_dren
+        qp=min(cfg_to_fp(cfg)*max(0.0,sve)*_nq(phi_eq),20000.0)
+        detalle.append({"Estrato":"Equivalente","Entorno":"F.30","Peso (m)":h_dren,
+                        "Parámetro":"φ equivalente","Valor":phi_eq})
+        if capas_cortas:
+            qp=min(qp,min(9*e.cu for e in capas_cortas))
+            avisos.append("Transición de suelo en 6D/3D: resistencia acotada por unidad fina no drenada; criterio conservador no explicitado por el CTE.")
     qp_sin=qp
-    # El contacto se evalúa por ambos lados, independientemente de estrato_en.
-    limites = []
-    capas = list(capas_con_cotas(estratos))
-    for (_, _, superior), (top, _, e) in zip(capas, capas[1:]):
-        if e.tipo != "Fino" or top < L - 1e-9:
-            continue
-        h = 0.0 if abs(top - L) <= 1e-9 else top - L
-        comparable = (superior.tipo == "Fino" and superior.condicion == e.condicion
-                      and (e.condicion == "Corto Plazo" or superior.phi == e.phi))
-        evaluar = not comparable or e.cu < superior.cu
-        if not comparable:
-            avisos.append(f"5.11 en {e.nombre}: contraste no resuelto por cu. "
-                          "Se evalúa por prudencia. Revisar la transición geotécnica.")
-        motivo = ("contraste incierto" if not comparable else
-                  f"cu superior={superior.cu:g} kPa, " + ("descenso" if evaluar else "sin descenso"))
-        detalle.append({"Estrato":e.nombre, "Entorno":"5.11 evaluada" if evaluar else "5.11 descartada",
-                        "Peso (m)":None, "Parámetro":f"cu (kPa), H={h:.4g} m, {motivo}", "Valor":e.cu})
-        if evaluar:
-            limite = 6*(1+h/D)**2*e.cu
-            limites.append(limite)
-            detalle.append({"Estrato":e.nombre, "Entorno":"5.11 inferior", "Peso (m)":None,
-                            "Parámetro":f"qp límite (kPa), H={h:.4g} m, D={D:.4g} m", "Valor":limite})
-    q_lim = min(limites, default=None)
+    limites=[]
+    # 5.11 se aplica a niveles finos por DEBAJO de punta (no al mismo estrato portante).
+    for top,bot,e in capas_con_cotas(estratos):
+        if e.tipo=="Fino" and top>=L-1e-9:
+            h=max(0.0,top-L)
+            limite=6*(1+h/D)**2*e.cu
+            limites.append((limite,e.nombre,h,e.cu))
+    q_lim=min([c[0] for c in limites], default=None)
     if q_lim is not None:
-        qp = min(qp_sin, q_lim)
-        if qp < qp_sin:
-            avisos.append("La expresión 5.11 limita la resistencia de punta.")
+        qp=min(qp,q_lim)
+        for lim,name,h,cu in limites:
+            detalle.append({"Estrato":name,"Entorno":"5.11 inferior","Peso (m)":h,
+                            "Parámetro":"qp límite (kPa)","Valor":lim})
+        if qp < qp_sin-1e-8:
+            avisos.append("Aplicada la limitación de punta por capa cohesiva blanda inferior, CTE 5.11.")
     return qp_sin,max(0.0,qp),q_lim,detalle,avisos
 
 
@@ -527,4 +493,3 @@ def matriz_calculo(estratos:list[Estrato], cfg:Configuracion,
             except ErrorDatos as exc:
                 errores.append({"D_eq (m)":sec.d_equivalente,"L (m)":float(l),"Causa":str(exc)})
     return resultados,errores
-

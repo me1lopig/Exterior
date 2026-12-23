@@ -11,7 +11,6 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from matplotlib.figure import Figure
 
-from .perfil import automaticos, imagen_perfil
 from .core import Configuracion, Estrato, Resultado, perfil_tensiones, NORMA
 
 
@@ -31,7 +30,7 @@ def _tabla(doc: Document, cabeceras: list[str], filas: list[list[str]], tam=8) -
                 for run in p.runs: run.font.size=Pt(tam)
 
 
-def _imagen_tensiones(estratos:list[Estrato],cfg:Configuracion,estilos)->io.BytesIO:
+def _imagen_tensiones(estratos:list[Estrato],cfg:Configuracion)->io.BytesIO:
     zs,sv,u,se=perfil_tensiones(estratos,cfg.nivel_freatico,paso=.25)
     fig=Figure(figsize=(8.3,4.6),dpi=125)
     ax=fig.subplots()
@@ -40,7 +39,6 @@ def _imagen_tensiones(estratos:list[Estrato],cfg:Configuracion,estilos)->io.Byte
     ax.plot(se,zs,label="σ'v efectiva")
     y=0.
     for e in estratos:
-        ax.axhspan(y,y+e.espesor,color=estilos[e.nombre][0],alpha=.35)
         ax.axhline(y,linewidth=.5,color="gray",alpha=.7)
         y+=e.espesor
     ax.axhline(y,linewidth=.5,color="gray",alpha=.7)
@@ -80,7 +78,6 @@ def _formatear_detalle(rows:list[dict],decimales=2):
         vals=[]
         for c in cab:
             v=row.get(c,"")
-            if v is None: v=""
             vals.append(f"{v:.{decimales}f}" if isinstance(v,float) else str(v))
         filas.append(vals)
     return cab,filas
@@ -88,8 +85,7 @@ def _formatear_detalle(rows:list[dict],decimales=2):
 
 def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
                     motivo_gamma:str,geo_desc:str,resultados:list[Resultado],
-                    auditoria:Resultado,errores:list[dict],metadatos:dict|None=None,estilos=None)->bytes:
-    estilos = estilos or automaticos(estratos)
+                    auditoria:Resultado,errores:list[dict],metadatos:dict|None=None)->bytes:
     if not resultados:
         raise ValueError("No hay resultados calculables para memoria Word.")
     info=metadatos or {}
@@ -130,10 +126,10 @@ def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
     doc.add_heading("3. Metodología y alcance",1)
     for p in [
         "Rck = Rpk + Rfk; Rpk = qp·Ap; Rfk = ∫τf·p dz (CTE 5.8–5.10).",
-        "F.30: qp = fp·σ'v(punta)·Nq (máximo 20 MPa). Por estrato, con tensión efectiva común en punta.",
-        "F.32: qp local = 9·cu. Ventana 2D/2D en punta no drenada y 6D/3D en punta drenada.",
-        "Método B: qp medio = Σ(hᵢ·qpᵢ)/Σhᵢ. Después se aplican los topes inferiores y 5.11. Hipótesis de ingeniería pendiente de validación.",
-        "5.11: qp ≤ 6·(1+H/D)²·cu del estrato fino inferior; se evalúan descensos de cu entre finos comparables y, por prudencia, transiciones inciertas. Se adopta el mínimo con qp inicial.",
+        "F.30: qp = fp·σ'v(punta)·Nq (máximo 20 MPa). Parámetro φ equivalente ponderado por espesor en 6D/3D.",
+        "F.32: qp = 9·cu equivalente. Para punta fina sin drenaje, cu ponderado en 2D/2D.",
+        "Terreno mixto dentro de la ventana: cota conservadora por el otro tipo de suelo; hipótesis de ingeniería no textualmente prescrita por el CTE. Revisar en proyecto.",
+        "5.11: qp ≤ 6·(1+H/D)²·cu del estrato fino inferior; se aplica el mínimo de los límites de capas inferiores reconocidas.",
         "F.31: τf = min(σ'v·Kf·f·tgφ, 120 kPa en granular / 100 kPa en fino drenado). F.33: τf = 100cu/(100+cu).",
         "El fuste se integra por tramos de σ'v y por cambios de estrato, NF y zonas de fricción; no se extrapola por debajo del sondeo.",
         "5.2.2 (5.4): RN opcional = ∫β·σ'v·p dz en el intervalo definido; se elimina allí el fuste resistente para evitar doble cómputo. La zona de asiento relativo debe justificarse externamente.",
@@ -144,7 +140,7 @@ def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
 
     doc.add_heading("4. Tensiones verticales y nivel freático",1)
     zs,sv,u,se=perfil_tensiones(estratos,cfg.nivel_freatico,paso=.2)
-    doc.add_picture(_imagen_tensiones(estratos,cfg,estilos),width=Cm(16))
+    doc.add_picture(_imagen_tensiones(estratos,cfg),width=Cm(16))
     valores=[];prof_total=sum(e.espesor for e in estratos)
     zshow={0.,prof_total}
     acum=0
@@ -158,8 +154,6 @@ def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
 
     doc.add_heading("5. Matriz de resistencias y estados N/D",1)
     doc.add_paragraph(f"Combinaciones calculables: {len(resultados)}; rechazadas N/D: {len(errores)}.")
-    if any(r.punta_mixta for r in resultados):
-        doc.add_paragraph("* Punta mixta. Estimación preliminar pendiente de validación geotécnica antes de dimensionar.")
     ds=sorted({round(r.diametro,5) for r in resultados} | {round(e["D_eq (m)"],5) for e in errores})
     ls=sorted({round(r.longitud,5) for r in resultados} | {round(e["L (m)"],5) for e in errores})
     lookup={(round(r.longitud,5),round(r.diametro,5)):r for r in resultados}
@@ -167,7 +161,7 @@ def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
         dc=ds[inicio:inicio+6]
         if len(ds)>6:doc.add_paragraph(f"Submatriz {inicio//6+1}: D equivalentes {dc[0]:.2f}–{dc[-1]:.2f} m")
         _tabla(doc,["L / D eq"]+[f"{d:.2f} m" for d in dc],
-               [[f"{l:.2f}"]+[f"{lookup[(l,d)].r_cabeza_orientativa:.0f}" + ("*" if lookup[(l,d)].punta_mixta else "") if (l,d) in lookup else "N/D" for d in dc] for l in ls])
+               [[f"{l:.2f}"]+[f"{lookup[(l,d)].r_cabeza_orientativa:.0f}" if (l,d) in lookup else "N/D" for d in dc] for l in ls])
     doc.add_paragraph("Valores en kN: capacidad de carga de cabeza ORIENTATIVA con descuento de RN si procede. "
                       "La matriz íntegra y los errores están disponibles en la aplicación.")
     if resultados:
@@ -175,13 +169,12 @@ def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
 
     doc.add_heading("6. Auditoría detallada de una combinación",1)
     r=auditoria
-    doc.add_picture(io.BytesIO(imagen_perfil(estratos,cfg,r,estilos)),width=Cm(16))
     _tabla(doc,["Magnitud","Resultado"],[
         ["Longitud",f"{r.longitud:.2f} m"],["Diámetro equivalente",f"{r.diametro:.3f} m"],
         ["Área punta",f"{r.seccion.area_punta:.4f} m²"],["Área estructural",f"{r.seccion.area_estructural:.4f} m²"],
         ["Perímetro fuste",f"{r.seccion.perimetro_fuste:.4f} m"],
         ["qp antes de 5.11",f"{r.q_p_sin_limite:.1f} kPa"],
-        ["Límite 5.11", "Sin contactos candidatos en el perfil" if r.q_limite_511 is None else f"{r.q_limite_511:.1f} kPa"],
+        ["Límite 5.11", "No aplicable (sin capas inferiores finas)" if r.q_limite_511 is None else f"{r.q_limite_511:.1f} kPa"],
         ["qp adoptado",f"{r.q_p:.1f} kPa"],
         ["Rpk",f"{r.r_pk:.2f} kN"],["Rfk",f"{r.r_fk:.2f} kN"],
         ["Rck",f"{r.r_ck:.2f} kN"],["Rcd",f"{r.r_cd:.2f} kN"],
@@ -190,8 +183,7 @@ def generar_informe(estratos:list[Estrato],cfg:Configuracion,situacion:str,
         ["Carga cabeza orientativa",f"{r.r_cabeza_orientativa:.2f} kN"],
         ["Control",r.control],
     ])
-    for titulo,datos in (("6.1. Método B · Aportaciones por estrato",r.aportes_punta),
-                         ("6.1.1. Promedio y límites",[f for f in r.detalles_punta if "Fórmula" not in f]),
+    for titulo,datos in (("6.1. Punta y parámetros equivalentes",r.detalles_punta),
                          ("6.2. Fuste por tramo",r.detalles_fuste),
                          ("6.3. Rozamiento negativo por tramo",r.detalles_rn)):
         doc.add_heading(titulo,2)
