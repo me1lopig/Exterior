@@ -88,6 +88,8 @@ Los datos iniciales de la pantalla son **sintéticos** y solo sirven para aprend
 
 **Resistencia axial:** se presentan `Rpk`, `Rfk`, `Rck`, `Rcd = Rck/γR`, tope axial estructural simplificado y, si procede, `Fneg,k` y `Fneg,d`. La **capacidad de cabeza orientativa** descuenta el rozamiento negativo del mínimo entre `Rcd` y el tope axial simplificado. **No equivale a una comprobación completa `Ed≤Rd`** y no debe interpretarse como carga admisible de proyecto.
 
+En Auditoría puede introducirse opcionalmente una acción de compresión de cabeza `Ed` de una combinación ya definida por el proyectista, **sin incluir** el rozamiento negativo. Se compara `Ed + Fneg,d` con `Rcd` y con el tope axial simplificado; se muestran también los márgenes con signo. La aplicación no genera combinaciones, no realiza la comprobación estructural completa y esta comprobación puntual no se incluye en el Word. El peso específico indicado como seco se utiliza por encima del nivel freático y debe representar las condiciones naturales adoptadas.
+
 ## Precauciones importantes
 
 1. **Apoyo en roca deshabilitado:** no se implementan F.41–F.43.
@@ -111,3 +113,4 @@ Para saber el número exacto de pruebas superadas en un entorno, ejecute `python
 ## Fuente normativa
 
 [CTE DB-SE-C, documento oficial PDF (20 de diciembre de 2019)](https://www.codigotecnico.org/pdf/Documentos/SE/DBSE-C.pdf), especialmente tabla 2.1, apartados 5.2.2, 5.3.4.1.2 y anexo F.2.1. Confirmar condiciones normativas del proyecto y vigencia antes de utilizarlo.
+

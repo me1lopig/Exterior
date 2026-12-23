@@ -18,7 +18,7 @@ import streamlit as st
 
 from pilotes_cte.core import (
     CLASES_RN, Configuracion, ErrorDatos, Estrato, Geometria,
-    comprobar_estratos, comprobar_nf, crear_seccion, matriz_calculo,
+    comprobar_carga_axial, comprobar_estratos, comprobar_nf, crear_seccion, matriz_calculo,
     perfil_tensiones, seleccionar_gamma, tensiones,
 )
 from pilotes_cte.report import generar_informe
@@ -241,6 +241,7 @@ def main():
     zw=st.sidebar.number_input("Profundidad N.F. (m)",min_value=0.,value=3.,step=.5) if existe_nf else None
     if not existe_nf:
         st.sidebar.caption("Sin nivel freático: γ seco y u=0 hasta fondo del reconocimiento.")
+    st.sidebar.caption("γ seco se usa por encima del nivel freático: introduzca un peso específico representativo del estado natural, si procede.")
     z_nulo=st.sidebar.number_input("Fuste nulo (m)",min_value=0.,value=1.5,step=.5)
     rn_act=st.sidebar.checkbox("Activar rozamiento negativo (CTE 5.2.2)",value=False)
     rn_desde=rn_hasta=0.; factor_rn=1.
@@ -453,6 +454,26 @@ def main():
                  else f"**Punta qp:** {r.q_p:.1f} kPa (sin límite 5.11 aplicable en el perfil)")
         st.write(f"**Carga admisible orientativa:** {r.r_cabeza_orientativa:,.1f} kN · "
                  f"**Tope axial simplificado:** {r.r_estructural:,.1f} kN · Gobierno: {r.control}")
+        if rn_act:
+            st.write(f"**Margen firmado antes de carga de cabeza:** geotécnico {r.margen_geotecnico_rn:,.1f} kN · "
+                     f"tope simplificado {r.margen_estructural_rn:,.1f} kN")
+            if min(r.margen_geotecnico_rn, r.margen_estructural_rn) < 0:
+                st.error("El rozamiento negativo supera una resistencia incluso sin carga de cabeza.")
+        if st.checkbox("Comprobar una carga axial de cálculo", value=False):
+            st.caption("Ed es la compresión de cabeza de una combinación definida por el proyectista, sin incluir Fneg,d. "
+                       "No se generan combinaciones y esta comprobación no se incorpora al informe Word.")
+            ed = st.number_input("Carga de cabeza Ed sin rozamiento negativo (kN)", min_value=0., value=0., step=10.)
+            comprobacion = comprobar_carga_axial(r, ed)
+            st.write(f"Demanda Ed + Fneg,d = {comprobacion['demanda']:.1f} kN · "
+                     f"Margen geotécnico = {comprobacion['margen_geotecnico']:.1f} kN · "
+                     f"Margen frente al tope simplificado = {comprobacion['margen_tope']:.1f} kN")
+            if comprobacion['cumple_geotecnico']:
+                st.success("La demanda no supera Rcd para este escenario.")
+            else:
+                st.error("La demanda supera Rcd para este escenario.")
+            if not comprobacion['cumple_tope']:
+                st.error("La demanda supera el tope axial simplificado.")
+            st.warning("No es una verificación estructural completa ni sustituye las restantes comprobaciones del CTE.")
         for mensaje in r.observaciones:st.warning(mensaje)
         firma_grafica = _firma([firma, estilos, sel])
         if st.session_state.get("firma_grafica") != firma_grafica:
@@ -550,3 +571,4 @@ def main():
 
 if __name__=="__main__":
     main()
+

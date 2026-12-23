@@ -87,6 +87,16 @@ class Resultado:
     detalles_rn: list[dict] = field(default_factory=list)
     observaciones: list[str] = field(default_factory=list)
 
+    @property
+    def margen_geotecnico_rn(self) -> float:
+        """Margen firmado (kN) antes de aplicar carga de cabeza."""
+        return self.r_cd - self.rn_d
+
+    @property
+    def margen_estructural_rn(self) -> float:
+        """Margen firmado (kN) respecto al tope axial simplificado."""
+        return self.r_estructural - self.rn_d
+
 
     @property
     def punta_mixta(self) -> bool:
@@ -105,6 +115,22 @@ def _finito(valor: float, nombre: str) -> float:
     if not math.isfinite(x):
         raise ErrorDatos(f"{nombre}: no se admiten NaN ni infinitos.")
     return x
+
+
+def comprobar_carga_axial(resultado: Resultado, carga_cabeza_ed: float) -> dict:
+    """Comprueba una acción de cabeza de cálculo sin RN, en kN.
+
+    No genera combinaciones ni constituye una comprobación estructural completa.
+    """
+    carga = _finito(carga_cabeza_ed, "Carga de cabeza Ed")
+    if carga < 0:
+        raise ErrorDatos("La carga de cabeza debe ser de compresión, Ed ≥ 0 kN.")
+    demanda = carga + resultado.rn_d
+    return {"ed_cabeza": carga, "rn_d": resultado.rn_d, "demanda": demanda,
+            "margen_geotecnico": resultado.r_cd - demanda,
+            "margen_tope": resultado.r_estructural - demanda,
+            "cumple_geotecnico": demanda <= resultado.r_cd,
+            "cumple_tope": demanda <= resultado.r_estructural}
 
 
 def comprobar_estratos(estratos: list[Estrato]) -> float:
@@ -501,3 +527,4 @@ def matriz_calculo(estratos:list[Estrato], cfg:Configuracion,
             except ErrorDatos as exc:
                 errores.append({"D_eq (m)":sec.d_equivalente,"L (m)":float(l),"Causa":str(exc)})
     return resultados,errores
+
