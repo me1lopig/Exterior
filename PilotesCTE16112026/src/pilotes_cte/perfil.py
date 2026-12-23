@@ -1,7 +1,7 @@
 """Representación de resultados. La litología gráfica no interviene en el cálculo."""
 from io import BytesIO
 from matplotlib.figure import Figure
-from matplotlib.patches import Rectangle, Arc
+from matplotlib.patches import Rectangle, Ellipse
 from matplotlib.colors import to_rgba
 import numpy as np
 from .core import capas_con_cotas
@@ -58,30 +58,36 @@ def imagen_perfil(estratos,cfg,r,estilos=None):
             ax.text(8,(a+b)/2,nombre+(f"  ·  {etiqueta}\n{par}" if fr>.065 else ""),
                     va="center",fontsize=9,color=tinta,parse_math=False,
                     bbox=dict(fc="white",alpha=.85,ec="none",pad=2))
-    # Dos semielipses con las cotas reales de la ventana y ancho simbólico.
-    x, y = np.meshgrid(np.linspace(-1,1,450), np.linspace(0,1,220))
-    for extremo,c,angulo in ((inicio,verde,180),(fin,azul,0)):
+    # Un contorno común, como en la figura 5.5. Compensar la escala gráfica
+    # horizontal y limitar el ancho al espacio reservado para la sección.
+    centro = (inicio+fin)/2
+    radio = (fin-inicio)/2
+    rx = min(21, 100*radio/fondo*ax.bbox.height/ax.bbox.width)
+    eje = 67.5
+    ancho = max(1.6,rx*r.diametro/radio)
+    x,y = np.meshgrid(np.linspace(-1,1,320),np.linspace(inicio,fin,320))
+    mascara = x*x+((y-centro)/radio)**2 <= 1
+    rgba = np.where((y<L)[:,:,None],to_rgba(verde),to_rgba(azul))
+    rgba[:,:,3] = mascara*np.where(y<L,.18,.27)
+    ax.imshow(rgba,extent=(eje-rx,eje+rx,fin,inicio),origin="upper",aspect="auto",zorder=1.1)
+    ax.add_patch(Ellipse((eje,centro),2*rx,2*radio,fc="none",ec=tinta,lw=1.15,zorder=1.3))
+    for extremo,c in ((inicio,verde),(fin,azul)):
         alto = abs(extremo-L)
         if alto == 0:
             continue
-        rgba = np.empty((*x.shape,4))
-        rgba[:,:,:] = to_rgba(c)
-        rgba[:,:,3] = .42 * np.clip(1-x*x-y*y,0,1)**.65
-        ax.imshow(rgba,extent=(48,87,L,extremo),origin="lower",aspect="auto",zorder=1.1)
-        ax.add_patch(Arc((67.5,L),39,2*alto,theta1=angulo,theta2=angulo+180,
-                         color=c,alpha=.72,lw=1.1,zorder=1.2))
+        ax.plot([eje,91],[extremo]*2,ls=":",color=c,lw=.7)
         ax.plot([91,91],[L,extremo],color=c,lw=1.1)
         ax.plot([89.8,92.2],[extremo]*2,color=c,lw=1.1)
-        ax.plot([87,91],[extremo]*2,ls=":",color=c,lw=.8)
+
         if alto/fondo>.028:
             ax.text(93,(extremo+L)/2,f"{alto/r.diametro:g}D",va="center",
                     fontsize=8,color=c,weight="bold")
-    ax.plot([89.8,92.2],[L,L],color=tinta,lw=1.1)
+    ax.plot([eje-rx,92.2],[L,L],color=tinta,lw=.85,ls="--")
     if nf is not None:
         ax.axhline(nf,color="#0679BD",ls="--",lw=1.5)
         ax.plot(97,nf,"v",color="#0679BD",clip_on=False)
-    ax.add_patch(Rectangle((63,0),9,L,zorder=1.6,fc="#EEF2F5",ec=tinta,lw=1.7))
-    ax.add_patch(Rectangle((63,0),9,min(cfg.fuste_nulo,L),zorder=1.7,fc="#CBD4DC",ec="#657383",hatch="///"))
+    ax.add_patch(Rectangle((eje-ancho,0),2*ancho,L,zorder=1.6,fc="#EEF2F5",ec=tinta,lw=1.7))
+    ax.add_patch(Rectangle((eje-ancho,0),2*ancho,min(cfg.fuste_nulo,L),zorder=1.7,fc="#CBD4DC",ec="#657383",hatch="///"))
     ax.plot([67.5]*2,[0,L],ls="-.",lw=.75,color=tinta)
     def flecha(x,y,dy,c):
         ax.annotate("",(x,y+dy),(x,y),arrowprops=dict(arrowstyle="-|>",color=c,lw=1.7))
@@ -99,16 +105,16 @@ def imagen_perfil(estratos,cfg,r,estilos=None):
                         centro = (lo+hi)/2
                         dy = signo*min(abs(dy),.75*(hi-lo))
                     flecha(x,centro-dy/2,dy,c)
-    for x in (64,67.5,71):
+    for x in ([eje] if ancho<2.5 else [eje-.75*ancho,eje,eje+.75*ancho]):
         h=min(.06*fondo,.85*(fin-L))
         flecha(x,L+h,-h,azul)
     def txt(y,s,c=tinta,size=10,bold=False):
         fig.text(.714,y,s,color=c,fontsize=size,weight="bold" if bold else "normal",parse_math=False)
     txt(.855,"INFLUENCIA DE PUNTA",tinta,11,True)
     txt(.81,f"Ventana {entorno}  ·  {fin-inicio:.2f} m")
-    txt(.757,f"Inicio     {inicio:.2f} m",verde,12,True)
+    txt(.757,f"Pasiva superior   |   {inicio:.2f} m",verde,10,True)
     txt(.711,f"Punta     {L:.2f} m",tinta,12,True)
-    txt(.665,f"Fin          {fin:.2f} m",azul,12,True)
+    txt(.665,f"Activa inferior     |   {fin:.2f} m",azul,10,True)
     txt(.595,"MÉTODO B   /   ESPESORES",tinta,10,True)
     for i,f in enumerate(r.aportes_punta[:6]):
         y=.55-i*.038
@@ -121,7 +127,7 @@ def imagen_perfil(estratos,cfg,r,estilos=None):
     if r.detalles_rn:
         txt(.175,"↓  Rozamiento negativo",naranja)
     txt(.125,f"qp adoptada   {r.q_p:.1f} kPa",tinta,11,True)
-    fig.text(.055,.044,"Ancho esquemático. Los contornos indican el intervalo de cálculo, no isobaras. Flechas sin escala de fuerzas.",fontsize=9,color=tinta)
+    fig.text(.055,.044,"Ancho esquemático. El contorno indica el intervalo de cálculo, no isobaras. Flechas sin escala de fuerzas.",fontsize=9,color=tinta)
     out=BytesIO()
     fig.savefig(out,format="png")
     return out.getvalue()
